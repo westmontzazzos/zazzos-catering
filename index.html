@@ -216,6 +216,7 @@ body{background:#fff;color:#161616}
 @media(min-width:900px){#s-home,#s-menu,#s-calendar,#s-report,#s-upload,#s-cancelled,#s-changes{max-width:900px;margin-left:auto;margin-right:auto}#s-calendar .list,#s-calendar .empty{max-width:none}}
 .cgrp{padding:10px 14px 4px;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:.05em;border-top:2px solid var(--ink)}.cgrp:first-of-type{border-top:0}
 .row.cdoubt{background:var(--g100)}
+.dcnt{font-family:'DM Mono',monospace;font-size:.72em;letter-spacing:0;font-weight:500;white-space:nowrap}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -422,7 +423,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.4 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -470,7 +471,7 @@ function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]
 const showLoc=false;
 let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl}</span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
+  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
 function render(){
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7),all=rows(),days=byDay(all);
@@ -1017,7 +1018,7 @@ function card(lbl,os,cls){
     ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table></details>`}).join('');
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const pi=PRINT_SETS.push({lbl,os})-1;
-    return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${secs}
+    return `<section class="bday${cls}"><h3><span>${lbl} <span class="dcnt">(${os.length} · ${fm(os.reduce((s,o)=>s+o.amount,0))})</span></span><small><button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${secs}
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
 let brange='0';
 function keyLines(os){const {food,sauce}=tally(os);const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
