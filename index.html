@@ -189,6 +189,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 #ball{display:grid;grid-template-columns:1fr 1fr;width:100%;flex-basis:100%}#ball button{justify-content:center;text-align:center;width:100%}
 #pbdRow{flex-basis:100%;width:100%}#pbdRow #brange{width:100%;max-width:100%;display:flex}#pbdRow #brange button{flex:1 1 0;text-align:center;padding:0 4px}#pbdRow #brange button[data-r="c"]{flex:2 1 0}#brange{display:flex;flex-wrap:nowrap;overflow-x:auto}#brange button{padding:0 9px;min-width:34px;font-size:15px}#brange{width:max-content;max-width:100%}
 #s-breakdown .bar.rng{padding-top:16px!important}
+.hidepz{flex-basis:100%;margin-top:2px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -285,6 +286,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 <section class="screen" id="s-breakdown">
 <div class="bar rng">
   <div class="seg" id="ball"><button id="allBtn" type="button">All days</button><button id="pbdBtn" type="button">Pick by date</button></div>
+  <label class="chk hidepz"><input type="checkbox" id="hidePz"> Hide pizzas</label>
   <div id="pbdRow" hidden><div class="seg" id="brange"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="6">6</button><button data-r="7">7</button><button data-r="c">Range</button></div></div>
   <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
@@ -719,7 +721,7 @@ function catName(item,sub){
   if(/^chicken tetrazzini$/i.test(it))return 'Chicken – Tetrazzini';
   if(/^chicken fettuccine$/i.test(it))return 'Pasta – Chicken Fettuccine';
   if(/^(mostaccioli|spaghetti|fettuccine|penne|rigatoni|pasta|mac & cheese|meat lasagna|lasagna)$/i.test(it))return 'Pasta – '+it;
-  if(/^wings( tray)?$/i.test(it))return 'Wings';
+  if(/^wings( tray)?$/i.test(it))return 'Chicken – Wings';
   if(/^italian beef$/i.test(it))return 'Italian Beef';
   return it;
 }
@@ -763,7 +765,7 @@ function mathFor(k,rows,pkgName,n,o){
     if(fam&&/^(mostaccioli|pasta|spaghetti|mixed veggies|mashed)/i.test(k))return `${t} tables × 1 Half`;
     if(/^pizza – /i.test(k))return `${q} on the package list`;
     if(/^chicken – broasted/i.test(k)&&!fam)return `${n} × 2 = ${n*2}`;
-    if(/^wings$/i.test(k))return `${n} × 2 = ${n*2}`;
+    if(/wings$/i.test(k))return `${n} × 2 = ${n*2}`;
     if(/broasted/i.test(k))return `${n} × 2 = ${n*2}`;
     if(/italian beef/i.test(k))return up(n,5)+' lb';
     if(/^bread/i.test(k))return up(n,12)+' dozen';
@@ -814,9 +816,10 @@ function whereFrom(os){
   return out;
 }
 let PRINT_SETS=[];
+const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^pizza/i.test(Array.isArray(r)?r[0]:catName(r.item,r.sub))):rows;
 function printSheet(lbl,os){
   DRESS_LOG=[];const {food,sauce,checks}=tally(os);const dlog=DRESS_LOG;DRESS_LOG=null;const dsum={};dlog.forEach(([n,v])=>{const k=dressLabel(n);dsum[k]=(dsum[k]||0)+v});
-  const tot=dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])),bd=whereFrom(os);
+  const tot=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd=whereFrom(os);
   const ordered=[...os].sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const multiDay=new Set(os.map(o=>o.event_date)).size>1;
   const typ=o=>o.order_type==='Dine-in'?'Dine-in':o.order_type;
@@ -852,7 +855,7 @@ function card(lbl,os,cls){
     const sn=Object.keys(sauce).sort((a,b)=>sName(a).localeCompare(sName(b)));
     DRESS_LOG=[];tally(os);const dlog=DRESS_LOG;DRESS_LOG=null;
     const dsum={};dlog.forEach(([n,v])=>{const k=dressLabel(n);dsum[k]=(dsum[k]||0)+v});
-    const key=dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]));
+    const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(os);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{const parts=bd[a]||[];
       return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li><span>${esc(p[0])}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
@@ -860,8 +863,8 @@ function card(lbl,os,cls){
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'bundles'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const pi=PRINT_SETS.push({lbl,os})-1;
     return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${keyHTML}
-    <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${food.map(tr).join('')}</tbody>
-    ${pies?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
+    <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${noPz(food).map(tr).join('')}</tbody>
+    ${pies&&!$('#hidePz').checked?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
     ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
 let brange='0';
@@ -904,6 +907,7 @@ $('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
 $('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
 $('#bpast').addEventListener('change',renderBreakdown);
+$('#hidePz').addEventListener('change',renderBreakdown);
 // ---------- Upload screen ----------
 let upSets=[];
 $('#upFile').addEventListener('change',async()=>{
