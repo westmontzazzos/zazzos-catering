@@ -288,8 +288,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
 </div>
 <div class="bar rng">
-  <div class="seg" id="ball"><button data-r="0">All days</button><button id="pbdBtn" type="button">Pick by day</button></div>
-  <div id="pbdRow" hidden><div class="seg" id="brange"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="6">6</button><button data-r="7">7</button><button data-r="c">Pick dates</button></div></div>
+  <div class="seg" id="ball"><button id="pbdBtn" type="button">Pick by day</button></div>
+  <div id="pbdRow" hidden><div class="seg" id="brange"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="6">6</button><button data-r="7">7</button><button data-r="c">Range</button></div></div>
   <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
 </div>
@@ -867,7 +867,7 @@ function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(
 function renderBreakdown(){
   PRINT_SETS=[];
   document.querySelectorAll('#brange button,#ball button[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
-  $('#pbdRow').hidden=!(pbdOpen||brange!=='0');$('#pbdBtn').setAttribute('aria-pressed',String(!$('#pbdRow').hidden));
+  $('#pbdRow').hidden=!pbdOpen;$('#pbdBtn').setAttribute('aria-pressed',String(!$('#pbdRow').hidden));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
   const monthMode=brange==='0';
@@ -893,7 +893,7 @@ function renderBreakdown(){
 }
 for(const id of ['#brange','#ball'])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;brange=b.dataset.r;if(brange==='0')pbdOpen=false;renderBreakdown()});
 let pbdOpen=false;
-$('#pbdBtn').addEventListener('click',()=>{pbdOpen=!pbdOpen;renderBreakdown()});
+$('#pbdBtn').addEventListener('click',()=>{pbdOpen=!pbdOpen;if(!pbdOpen)brange='0';renderBreakdown()});
 ['#bfrom','#bto'].forEach(s=>$(s).addEventListener('change',renderBreakdown));
 $('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>0&&v<=366){brange=String(v);renderBreakdown()}});
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
