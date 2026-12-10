@@ -737,7 +737,7 @@ function dayTotals(food){
       const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>o[s]+' '+s).join(', ')}
     else if(/^pizza – /i.test(k)){const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});const ks=Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0));const tq=rs.reduce((s,r)=>s+r.qty,0);v=ks.length===1?(ks[0]?tq+' × '+ks[0]:String(tq)):tq+' · '+ks.map(s=>o[s]+(s?' × '+s:'')).join(', ')}
     else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+(Object.keys(o).length===1?' · '+Object.keys(o)[0]:'')+(Object.keys(o).length===1?'':' · '+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', '))}
-    else{const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});v=Object.keys(o).map(s=>fq(o[s])+(s?' '+s:'')).join(', ');
+    else{const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});v=Object.keys(o).map(s=>fq(o[s])+(s?(/^\d/.test(s)?' × ':' ')+s:'')).join(', ');
       if(/sausage (&|and) peppers?/i.test(k)){const l=rs.reduce((s,r)=>s+(/^small$/i.test(r.size)?7:/^large$/i.test(r.size)?14:0)*r.qty,0);if(l)v+=' · '+l}
       if(/^catering package$/i.test(k)){const b=rs.reduce((s,r)=>s+r.qty,0);v=b+' bundle'+(b>1?'s':'')}
       if(/individual pizza/i.test(k))v=rs.reduce((s,r)=>s+r.qty,0)+' × '+(rs[0].size||'');
@@ -782,12 +782,13 @@ function mathFor(k,rows,pkgName,n,o){
   return `ticket: ${q}${r.size&&!/^\d/.test(r.size)?' '+r.size:''}`;
 }
 function whereFrom(os){
-  const out={};
+  const out={};const multi=new Set(os.map(o=>o.event_date)).size>1;
+  const dt=o=>multi?o.event_date.slice(5).replace('-','/').replace(/^0/,'')+' · ':'';
   for(const o of os){
     DRESS_LOG=[];const t=tally([o]);const dl=DRESS_LOG;DRESS_LOG=null;const tot=dayTotals(t.food);
     {let w=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!w||/^[\d(]/.test(w))w='order';
      const g={};dl.forEach(([n,v,how])=>{const k=dressLabel(n);(g[k]=g[k]||[]).push(`${how} = ${fq(v)}`)});
-     for(const k in g)(out[k]=out[k]||[]).push([`#${o.ticket} ${w}`,g[k].join(' + ')])}
+     for(const k in g)(out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${w}`,g[k].join(' + ')])}
     const pk=t.food.filter(r=>r.size==='people');
     let who=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!who||/^[\d(]/.test(who))who='order';
     for(const [k] of tot){
@@ -800,10 +801,10 @@ function whereFrom(os){
         if(pm||/^from /.test(r.detail)){const name=pm?pm[2].trim():r.detail.replace(/^from /,'').split(',')[0];(byPkg[name]=byPkg[name]||[]).push(r)}
         if(/ordered/.test(r.detail)||(!pm&&!/^from /.test(r.detail)))own.push(r)}
       for(const [name,rs] of Object.entries(byPkg)){const p=pk.find(x=>x.item.replace(/ \((catering|banquet)\)$/,'')===name);const n=p?p.qty:0;
-        (out[k]=out[k]||[]).push([`#${o.ticket} ${name.replace(/ Package$/,'')} ${n}`,mathFor(k,rs,name,n,o)])}
-      if(own.length&&/catering package/i.test(k)&&pk.length&&!o.items.some(i=>/^catering package$/i.test(i.name))){const names=pk.map(x=>x.item.replace(/ \((catering|banquet)\)$/,'').replace(/ Package$/,'')+' '+x.qty).join(' + ');(out[k]=out[k]||[]).push([`#${o.ticket} ${names}`,mathFor(k,own,'',0,o)]);continue}
+        (out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${name.replace(/ Package$/,'')} ${n}`,mathFor(k,rs,name,n,o)])}
+      if(own.length&&/catering package/i.test(k)&&pk.length&&!o.items.some(i=>/^catering package$/i.test(i.name))){const names=pk.map(x=>x.item.replace(/ \((catering|banquet)\)$/,'').replace(/ Package$/,'')+' '+x.qty).join(' + ');(out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${names}`,mathFor(k,own,'',0,o)]);continue}
       if(own.length){const tray=own.find(r=>/tray$/i.test(r.item)&&r.size);
-        (out[k]=out[k]||[]).push([`#${o.ticket} ${tray?tray.size+' tray':who}`,mathFor(k,own,'',0,o)])}
+        (out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${tray?tray.size+' tray':who}`,mathFor(k,own,'',0,o)])}
     }
   }
   return out;
@@ -876,7 +877,7 @@ function renderBreakdown(){
     const rs=rows().filter(r=>r.event_date>=from&&r.event_date<=to),days=byDay(rs),ks=Object.keys(days).sort();
     const title=(brange==='c'?'':(brange==='1'?'Today: ':'Next '+brange+' days: '))+dayLabel(from).replace(/^\w+, /,'')+' – '+dayLabel(to).replace(/^\w+, /,'');
     if(!ks.length){$('#bout').innerHTML=`<div class="empty">No caterings for ${esc(loc)} ${esc(title)}.</div>`;return}
-    $('#bout').innerHTML=card(title+' (all combined)',rs,' combo')+ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
+    $('#bout').innerHTML=card(title,rs,' combo');
     return;
   }
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
