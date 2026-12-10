@@ -198,8 +198,9 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
 .ovchg{display:grid;gap:8px;background:#FFF3E0;border:1px solid #F5B66B;border-radius:12px;padding:10px 12px;font-weight:700;color:#8A4B00}
-.uplbl{margin:14px 0 8px;font-weight:700}.upst{display:grid;grid-template-columns:1fr 1fr;width:100%}.upst button{justify-content:center;text-align:center;width:100%}
-.pastebox{display:grid;gap:10px;margin:12px 0;padding:16px;border:1px solid #EFEDEA;border-radius:14px;background:#fff;box-shadow:var(--sh)}.pastebox>b{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;color:var(--burg,#590D0D);text-align:center}.pastebox .btn{width:100%;justify-content:center}.pastebox textarea{width:100%;font:14px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical}
+.pick.two{grid-template-columns:1fr 1fr;padding-bottom:4px}.pick.two .tile{min-height:110px}.pick.two .tile[aria-pressed=true]{background:#E31010;border-color:#E31010}.pick.two .tile[aria-pressed=true] b,.pick.two .tile[aria-pressed=true] i{color:#fff}
+.upin{display:grid;gap:12px}
+.pastebox{display:grid;gap:10px;margin:0;padding:16px;border:1px solid #EFEDEA;border-radius:14px;background:#fff;box-shadow:var(--sh)}.pastebox>b{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;color:var(--burg,#590D0D);text-align:center}.pastebox .btn{width:100%;justify-content:center}.pastebox textarea{width:100%;font:14px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical}
 .cxf{display:grid;gap:8px}.cxf input{width:100%}.cxc .row2{display:flex;gap:8px;flex-wrap:wrap}
 .ovch{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.ovch .ovtot{margin-top:4px}
 .ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
@@ -231,7 +232,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </section>
 
 <style>
-.upw{padding:8px 16px 40px;max-width:760px;display:grid;gap:14px}
+.upw{padding:12px 12px 40px;display:grid;gap:12px}
 .drop{display:grid;place-items:center;gap:6px;text-align:center;border:1px solid #EFEDEA;border-radius:14px;padding:24px 16px;background:#fff;box-shadow:var(--sh);cursor:pointer}
 .drop b{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;color:var(--burg,#590D0D)}
 .drop span{font-size:14px;color:var(--mut)}
@@ -247,12 +248,14 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .donebox{background:#E7F6EE;color:#1E8449;border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
 <section class="screen" id="s-upload">
-  <p class="lead">Upload a report</p>
+  <p class="lead">1. Pick the store</p>
+  <div class="pick two" id="upStore">
+    <button type="button" class="tile" data-st="Darien"><i>🍕</i><b>Darien</b></button>
+    <button type="button" class="tile" data-st="Westmont"><i>🍕</i><b>Westmont</b></button>
+  </div>
+  <p class="lead">2. Add the report</p>
   <div class="upw">
-    <p class="uplbl">1. Pick the store</p>
-    <div class="seg upst" id="upStore"><button type="button" data-st="Darien">Darien</button><button type="button" data-st="Westmont">Westmont</button></div>
-    <p class="uplbl">2. Add the report</p>
-    <div id="upIn" class="upin dim">
+    <div id="upIn" class="upin">
     <label class="drop"><input type="file" id="upFile" accept="application/pdf,.pdf"><b>Tap to pick the PDF</b><span>Deferred Tickets report "with ticket details" from the POS.</span></label>
     <div class="pastebox"><b>Or paste the report</b><button type="button" class="btn" id="upClip">Paste report</button><textarea id="upPaste" rows="3" placeholder="…or press and hold here and tap Paste"></textarea><button type="button" class="btn ghost" id="upPasteGo">Read pasted report</button></div>
     </div>
@@ -368,7 +371,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.8 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.9 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -992,7 +995,7 @@ $('#upFile').addEventListener('change',async()=>{
   showUpload();
 });
 let upStore='';
-function setUpStore(s){upStore=s;document.querySelectorAll('#upStore button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===s));$('#upIn').classList.toggle('dim',!s);
+function setUpStore(s){upStore=s;document.querySelectorAll('#upStore button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===s));
   upSets.forEach(x=>{x.store=s;x.rows.forEach(r=>r.location=s)});if(upSets.length)showUpload()}
 $('#upStore').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)setUpStore(b.dataset.st)});
 function needStore(){if(upStore)return false;$('#upOut').innerHTML='<div class="ucard"><div class="ub warn">Pick Darien or Westmont first.</div></div>';$('#upStore').scrollIntoView({block:'center'});return true}
