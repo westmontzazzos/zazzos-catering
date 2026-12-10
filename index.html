@@ -799,8 +799,8 @@ function PKG(c,raw,food,addS){
 // Dressings: every salad gets 2. One dressing listed = 2 of it; two listed = 1 each; Caesar with none listed = 2 Caesar.
 let DRESS_LOG=null;
 const isDress=n=>/^(house dressing|house|ranch|balsamic( vinaigrette)?|caesar dressing|italian|french|blue cheese|dressing not on ticket.*)$/i.test(n);
-const tcase=s=>String(s).toLowerCase().replace(/\b([a-z])/g,(m,c)=>c.toUpperCase()).replace(/\bBbq\b/g,'BBQ');
-const sName=n=>String(n).startsWith('SD|')?'Salad Dressing – '+tcase(String(n).slice(3).replace(/\s*dressing$/i,'').replace(/^balsamic vinaigrette$/i,'Balsamic').replace(/^dressing not on ticket.*/i,'Not on ticket'))
+const tcase=s=>String(s).toLowerCase().replace(/\b([a-z])/g,(m,c)=>c.toUpperCase()).replace(/\bBbq\b/g,'BBQ').replace(/(\d) Oz\b/g,'$1 oz');
+const sName=n=>String(n).startsWith('SD|')?'Salad Dressing – '+tcase(String(n).slice(3).replace(/\s*dressing$/i,'').replace(/^balsamic vinaigrette$/i,'Balsamic').replace(/^dressing not on ticket.*/i,'Not on ticket')).replace(/Not On Ticket$/,'Not on ticket')
   :'Sauce – '+tcase(String(n).replace(/^(.+?)\s+sauce$/i,'$1'));
 const dressLabel=n=>sName('SD|'+n);const _oldDress=n=>'Dressing – '+String(n).replace(/\s*dressing$/i,'').replace(/^balsamic vinaigrette$/i,'Balsamic').replace(/^dressing not on ticket.*/i,'Not on ticket');
 function saladDress(addS,list,sub,q){
