@@ -162,26 +162,29 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .bday.today .prbtn,.bday.combo .prbtn{border-color:rgba(255,255,255,.5);background:transparent;color:#fff}
 #printArea{display:none}
 @media print{
-  @page{size:letter;margin:.45in .5in}
+  @page{size:letter;margin:.5in .55in}
   body{background:#fff;padding:0}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block!important}
-  .ps{font:10pt/1.35 'Inter',Arial,sans-serif;color:#161616}
-  .ps-h{display:flex;align-items:center;gap:14px}
-  .ps-h img{height:62px;width:auto}
-  .ps-h h1{margin:0;font:400 26pt/1.05 'DM Serif Display',Georgia,serif;color:#E31010;text-transform:none;letter-spacing:0}
-  .ps-h p{margin:3px 0 0;font-size:9.5pt;color:#555153}
-  .ps-rule{height:3px;background:#E31010;margin:8px 0 10px}
-  .ps-sum{display:flex;gap:18px;font-size:10pt;margin-bottom:6px}.ps-sum b{font-weight:700}
-  .ps h2{font:400 14pt 'DM Serif Display',Georgia,serif;color:#590D0D;margin:12px 0 4px;text-transform:none;letter-spacing:0}
-  .ps-t{width:100%;border-collapse:collapse;font-size:9.5pt;page-break-inside:auto}
-  .ps-t th{background:#0D0D0D;color:#fff;text-align:left;font-weight:600;padding:4px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .ps-t td{padding:3px 6px;border-bottom:1px solid #DDD;vertical-align:top}
+  .ps{font:400 9.5pt/1.4 'Inter',Arial,sans-serif;color:#161616;font-variant-numeric:tabular-nums}
+  .ps *{font-family:'Inter',Arial,sans-serif}
+  .ps-h{display:flex;align-items:center;gap:16px}
+  .ps-h img{height:64px;width:auto}
+  .ps-h h1{margin:0;font:400 24pt/1.05 'DM Serif Display',Georgia,serif!important;color:#E31010;letter-spacing:0;text-transform:none}
+  .ps-h p{margin:4px 0 0;font-size:9pt;color:#555153;letter-spacing:.02em}
+  .ps-rule{height:2px;background:#E31010;margin:10px 0 12px}
+  .ps-sum{display:flex;gap:22px;font-size:9.5pt;color:#555153;margin:0 0 4px}.ps-sum b{font-weight:600;color:#161616}
+  .ps h2{font:400 13pt/1.2 'DM Serif Display',Georgia,serif!important;color:#590D0D;margin:16px 0 6px;letter-spacing:0;text-transform:none}
+  .ps-t{width:100%;border-collapse:collapse;font-size:9.5pt}
+  .ps-t th{background:#0D0D0D;color:#fff;text-align:left;font-weight:500;font-size:8.5pt;letter-spacing:.04em;text-transform:uppercase;padding:5px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ps-t td{padding:3.5px 8px;border-bottom:1px solid #E2E0DC;vertical-align:top;font-weight:400}
   .ps-t tr{page-break-inside:avoid}
   .ps-t .r{text-align:right}.ps-t .nw{white-space:nowrap}
-  .ps-p td.from{font-size:8pt;color:#555153}
-  .ps-chk{margin:0;padding-left:16px;font-size:9pt}
-  .ps-f{margin-top:12px;font-size:8pt;color:#888;border-top:1px solid #DDD;padding-top:4px}
+  .ps-t td b{font-weight:500}
+  .ps-p td:first-child{width:30%}.ps-p td:nth-child(2){width:18%}
+  .ps-p td.from{font-size:8.5pt;color:#6B6660;line-height:1.35}
+  .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
+  .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
@@ -702,7 +705,7 @@ function dayTotals(food){
     else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?String(lb*4):lb+' lb'}
     else if(rs.some(r=>/pan$/i.test(r.size))){const o={};rs.forEach(r=>{const s=/pan$/i.test(r.size)?r.size.replace(/ pan$/i,''):(r.size||'ea');o[s]=(o[s]||0)+r.qty});
       const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>o[s]+' '+s).join(', ')}
-    else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+' · '+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', ')}
+    else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+(Object.keys(o).length===1?' · '+Object.keys(o)[0]:'')+(Object.keys(o).length===1?'':' · '+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', '))}
     else{const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});v=Object.keys(o).map(s=>fq(o[s])+(s?' '+s:'')).join(', ');
       if(/sausage (&|and) peppers?/i.test(k)){const l=rs.reduce((s,r)=>s+(/^small$/i.test(r.size)?7:/^large$/i.test(r.size)?14:0)*r.qty,0);if(l)v+=' · '+l}
       if(/^catering package$/i.test(k)){const b=rs.reduce((s,r)=>s+r.qty,0);v=b+' bundle'+(b>1?'s':'')}
@@ -777,13 +780,13 @@ function printSheet(lbl,os){
   const ordered=[...os].sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const multiDay=new Set(os.map(o=>o.event_date)).size>1;
   const typ=o=>o.order_type==='Dine-in'?'Dine-in':o.order_type;
-  const who=o=>{let w=String(o.customer||'').trim();return /^[\d(]/.test(w)?'':w};
+  const who=o=>{let w=String(o.customer||'').trim();if(/^[\d(]/.test(w))return '';return w.toLowerCase().replace(/(^|[\s,(/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\*+/g,'').replace(/,\s*$/,'')};
   const sum=os.reduce((s,o)=>s+o.amount,0);
   const sn=Object.keys(sauce).sort((a,b)=>a.localeCompare(b));
   const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   $('#printArea').innerHTML=`
   <div class="ps">
-    <header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(lbl)}</h1><p>Zazzo's Pizza &amp; Catering · ${esc(loc)} · Catering prep sheet</p></div></header>
+    <header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(lbl)}</h1><p>Zazzo's Pizza &amp; Catering · ${esc(loc)} · Catering prep sheet · Printed ${esc(now)}</p></div></header>
     <div class="ps-rule"></div>
     <div class="ps-sum"><span><b>${os.length}</b> orders</span><span><b>${os.filter(o=>o.order_type==='Delivery').length}</b> delivery</span><span><b>${os.filter(o=>o.order_type==='Pickup').length}</b> pickup</span><span><b>${os.filter(o=>o.order_type==='Dine-in').length}</b> dine-in</span><span><b>${fm(sum)}</b></span></div>
     <h2>Orders</h2>
@@ -796,7 +799,6 @@ function printSheet(lbl,os){
     </tbody></table>
     ${sn.length?`<h2>Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${sn.map(n=>`<tr><td>${esc(n)}</td><td class="r">${sauce[n]}</td></tr>`).join('')}</tbody></table>`:''}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
-    <footer class="ps-f">Printed ${esc(now)} · zazzos-catering.netlify.app</footer>
   </div>`;
   const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);
   if(img&&!img.complete){img.onload=go;img.onerror=go}else go();
