@@ -151,6 +151,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .tile{border:1px solid #EFEDEA}
 .dh{color:var(--burg)}
 .chkbox{margin:0;padding:10px 14px;background:#FFF4E0;border-top:2px solid var(--gold,#F4AC3D);font-size:14px}.chkbox b{display:block;color:var(--burg,#590D0D);font-family:'DM Serif Display',serif;font-weight:400;font-size:17px;margin-bottom:2px}.chkbox div{padding:2px 0}
+.top{position:relative}.upbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:600 13px 'Inter',sans-serif;letter-spacing:.02em}
+.upbtn:active{background:rgba(255,255,255,.15)}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -160,6 +162,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </style>
 <header class="top">
   <div class="hd"><img class="logo" src="apple-touch-icon.png" alt="Zazzo's"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
+  <button class="upbtn" id="upBtn" data-go="upload" aria-label="Upload a report">⬆ Upload</button>
   <div class="ctrl" id="calCtrl" hidden>
     <div class="seg" id="views"><button data-v="grid">Month</button><button data-v="list">List</button></div>
     <button class="btn" id="addBtn">+ Add</button>
@@ -173,7 +176,6 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="pick">
     <button class="tile" data-go="darien"><i>🍕</i><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
     <button class="tile alt" data-go="westmont"><i>🍕</i><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
-    <button class="tile" data-go="upload"><i>⬆️</i><b>Upload</b><span>Add the Deferred Tickets report</span></button>
   </div>
 </section>
 
@@ -794,7 +796,7 @@ function go(){
   if(h==='upload')scr='upload';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
-  $('#back').hidden=scr==='home';$('#calCtrl').hidden=scr!=='calendar';
+  $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';$('#calCtrl').hidden=scr!=='calendar';
   $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':"Zazzo's "+store;
   if(scr==='calendar')render();
