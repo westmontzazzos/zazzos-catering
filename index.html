@@ -131,6 +131,19 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 .br .d{grid-column:1/-1;font-size:13px;color:var(--mut);margin-top:-3px}
 .bnone{padding:10px 14px;color:var(--mut);font-size:14px}
 .bord{font-size:13px;color:var(--mut);padding:8px 14px;border-top:1px dashed var(--line)}
+.pt{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
+.pt col.c2{width:78px}.pt col.c3{width:42px}.pt col.c4{width:100px}
+.pt th{font-size:12px;color:var(--mut);font-weight:600;text-align:left;padding:8px 6px 4px}
+.pt td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+.pt th:first-child,.pt td:first-child{padding-left:14px}.pt th:last-child,.pt td:last-child{padding-right:14px}
+.pt td small{display:block;font-size:12px;color:var(--mut)}
+.pt .sz{white-space:nowrap;color:var(--mut);font-weight:600}
+.pt .n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt .t{text-align:right;font-size:13px;font-weight:600}
+.pt td.t{color:var(--red)}
+.pt .sum td{background:var(--cell);font-weight:800}
+.pt .sc th{background:var(--slbg);color:var(--sl);font-size:13px;padding:7px 14px;border-top:2px solid var(--line)}
+.pt .sc td{background:var(--slbg)}
 </style>
 <section class="screen" id="s-breakdown">
 <div class="bar">
@@ -313,6 +326,48 @@ $('#next').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0]
 db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 const SZ=s=>{const m=String(s).match(/^(\d+)/);if(m)return +m[1];const o={small:1,medium:2,large:3,'x-large':4,'half pan':5,'small pan':5,'large pan':6,'x-large pan':7,'full pan':8,lb:0};return o[String(s).toLowerCase()]??50};
+// Prep rules from the kitchen chart: pieces per pan / per lb / bags per salads
+const PAN={half:/^(half|small)/i,full:/^(full|large)/i,xl:/^x-?large|^xl/i};
+const CHART=[
+  [/chicken parm/i,{half:5,full:10,xl:15},'pc, cut in ½'],[/lemon chicken/i,{half:5,full:10,xl:15},'pc, cut in ½'],
+  [/egg ?plant/i,{half:20,full:40,xl:60},'pc'],[/grilled chicken/i,{half:10,full:20,xl:30},'pc'],
+  [/sausage (&|and) peppers?/i,{half:8,full:15},'sausage, cut in ½'],[/italian (roasted )?potato/i,{half:5,full:10,xl:15},'potatoes, cut in 4'],
+  [/mashed/i,{xl:3},'bags powder'],[/wing tray|^wings?$/i,{half:32,xl:72},'wings']
+];
+function totalFor(r){
+  const n=r.qty,sz=String(r.size||'');let m;
+  if((m=sz.match(/^(\d+)\s*(pc|half-size)$/)))return (n*+m[1])+' pc';
+  if(/meatball/i.test(r.item)&&sz==='lb')return (n*4)+' meatballs';
+  if(/^sausage$/i.test(r.item)&&sz==='lb')return (n*2)+' links';
+  if(r.item==='Salad')return Math.ceil(n/2)+(Math.ceil(n/2)>1?' bags':' bag');
+  for(const[re,per,unit]of CHART)if(re.test(r.item)){
+    const k=Object.keys(PAN).find(k=>PAN[k].test(sz));if(k&&per[k])return (n*per[k])+' '+unit}
+  return '';
+}
+function sauceName(x){x=String(x).replace(/^catering\s+/i,'').trim();
+  if(/^(marinara|red sauce|red)$/i.test(x))return'Red sauce cups';
+  if(/cheese sauce/i.test(x))return'Cheese sauce cups';
+  if(/^(house|hse)$/i.test(x))return'House dressing';
+  if(/^ranch$/i.test(x))return'Ranch';
+  if(/ca?e?sar/i.test(x))return'Caesar dressing';
+  if(/^b\.?b\.?q$|barbe/i.test(x))return'BBQ sauce';
+  return x.replace(/\b\w/g,c=>c.toUpperCase());}
+function tally(os){
+  const food={},sauce={};let missing=0;
+  const addS=(n,q)=>{sauce[n]=(sauce[n]||0)+q};
+  for(const o of os){
+    if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
+    for(const raw of o.items){const c=cleanItem(raw);if(!c)continue;
+      let det=c.detail.split(', ').filter(Boolean);
+      if(c.item==='Salad'){det.forEach(d=>addS(sauceName(d),c.qty));det=[]}
+      det=det.filter(d=>{let m=d.match(/^w\/\s*(.+)$/i);if(m){addS(sauceName(m[1]),c.qty);return false}
+        if(/^catering\s/i.test(d)){addS(sauceName(d),c.qty);return false}return true});
+      const row={item:c.item,sub:c.sub,size:c.size,detail:det.join(', ')};
+      const id=[row.item,row.sub,row.size,row.detail].join('|');(food[id]=food[id]||{...row,qty:0}).qty+=c.qty}
+  }
+  return{food:Object.values(food),sauce,missing};
+}
+const alpha=(a,b)=>a.localeCompare(b);
 function renderBreakdown(){
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
   $('#bmon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
@@ -321,23 +376,20 @@ function renderBreakdown(){
   const ks=Object.keys(days).sort();
   if(!ks.length){$('#bout').innerHTML=`<div class="empty">No ${past?'':'upcoming '}caterings for ${esc(loc)} this month.</div>`;return}
   $('#bout').innerHTML=ks.map(k=>{
-    const os=days[k],agg={};let missing=0;
-    for(const o of os){
-      if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
-      for(const raw of o.items){const c=cleanItem(raw);if(!c)continue;
-        const id=[c.item,c.sub,c.size,c.detail].join('|');(agg[id]=agg[id]||{...c,qty:0}).qty+=c.qty}
-    }
-    const items={};Object.values(agg).forEach(r=>(items[r.item]=items[r.item]||[]).push(r));
-    const names=Object.keys(items).sort((a,b)=>a.localeCompare(b));
+    const os=days[k],{food,sauce,missing}=tally(os);
+    food.sort((a,b)=>alpha(a.item,b.item)||alpha(a.sub,b.sub)||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
+    const pies=food.filter(r=>r.item==='Pizza').reduce((s,r)=>s+r.qty,0);
+    const salads=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+r.qty,0),bags=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+Math.ceil(r.qty/2),0);
+    const sn=Object.keys(sauce).sort(alpha);
     const[yy,mm,dd]=k.split('-').map(Number);
     const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
-    const body=names.map(n=>{
-      const rs=items[n].sort((a,b)=>a.sub.localeCompare(b.sub)||SZ(a.size)-SZ(b.size)||a.detail.localeCompare(b.detail));
-      const tot=n==='Pizza'?`<span>${rs.reduce((s,r)=>s+r.qty,0)} pies</span>`:'';
-      return `<div class="bi"><b>${esc(n)}${tot}</b>${rs.map(r=>{
-        return `<div class="br"><span>${esc(r.sub||r.size||'—')}</span><span class="s">${r.sub?esc(r.size):''}</span><span class="q">${r.qty}</span>${r.detail?`<span class="d">${esc(r.detail)}</span>`:''}</div>`}).join('')}</div>`}).join('');
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
-    return `<section class="bday${k===todayK?' today':''}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}</small></h3>${body||''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}).join('');
+    const tr=r=>`<tr><td>${esc(r.item)}${r.sub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(r.size)}</td><td class="n">${r.qty}</td><td class="t">${esc(totalFor(r))}</td></tr>`;
+    return `<section class="bday${k===todayK?' today':''}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}</small></h3>
+    <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${food.map(tr).join('')}</tbody>
+    ${pies||salads?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}${salads?`<tr><td>Salad total</td><td></td><td class="n">${salads}</td><td class="t">${bags} bag${bags>1?'s':''}</td></tr>`:''}</tbody>`:''}
+    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(n)}</td><td></td><td class="n">${sauce[n]}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
+    ${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}).join('');
 }
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
 $('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
