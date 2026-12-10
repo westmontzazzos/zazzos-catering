@@ -104,7 +104,7 @@
             const ch = []; for (let j = i; j < L.length && j < i + 25; j++) { const m = L[j].match(/^(.+?) (\(?-?\$?[\d,]+\.\d{1,2}\)?)$/); if (!m) continue; const v = Number(m[2].replace(/[$,()-]/g, '')); ch.push([m[1], /[(-]/.test(m[2]) ? -v : v]); if (/^total$/i.test(m[1])) break; } return ch; })();
           return its; })()
       });
-      const last = out[out.length - 1]; last.check = last.items.check; last.charges = last.items.charges; last.items = Array.from(last.items);
+      const last = out[out.length - 1]; last.check = last.items.check; last.charges = last.items.charges; last.lines = lines.filter(l => !/^(https?:\/\/|Page \d+ of \d+$)/i.test(l) && !/^https?:|km\.2k-designs/i.test(l)); last.items = Array.from(last.items);
     });
     return out;
   }
