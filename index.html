@@ -186,6 +186,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
+.pbd{font-weight:600;font-size:14px;color:var(--mut);margin-left:4px}
+#brange{flex-wrap:wrap}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -287,8 +289,10 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
 </div>
 <div class="bar rng">
-  <div class="seg" id="brange"><button data-r="0">By day</button><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="7">7</button><button data-r="c">Dates</button></div>
-  <label class="chk">Next <input type="number" id="bn" min="1" max="60" inputmode="numeric" style="width:4.5em"> days</label>
+  <div class="seg" id="ball"><button data-r="0">All days</button></div>
+  <span class="pbd">Pick by day:</span>
+  <div class="seg" id="brange"><button data-r="1">1 day</button><button data-r="2">2 days</button><button data-r="3">3 days</button><button data-r="4">4 days</button><button data-r="5">5 days</button><button data-r="7">7 days</button><button data-r="c">Dates</button></div>
+  <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
 </div>
 <div class="bdw" id="bout"></div>
@@ -860,11 +864,11 @@ function card(lbl,os,cls){
     ${pies?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
     ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
-let brange=(()=>{try{return localStorage.getItem('zc-brange')||'0'}catch(e){return'0'}})();
+let brange='0';
 function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}
 function renderBreakdown(){
   PRINT_SETS=[];
-  document.querySelectorAll('#brange button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
+  document.querySelectorAll('#brange button,#ball button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
   const monthMode=brange==='0';
@@ -888,9 +892,9 @@ function renderBreakdown(){
   if(!ks.length){$('#bout').innerHTML=`<div class="empty">No ${past?'':'upcoming '}caterings for ${esc(loc)} this month.</div>`;return}
   $('#bout').innerHTML=ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
 }
-$('#brange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brange=b.dataset.r;try{localStorage.setItem('zc-brange',brange)}catch(x){}renderBreakdown()});
+for(const id of ['#brange','#ball'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brange=b.dataset.r;renderBreakdown()});
 ['#bfrom','#bto'].forEach(s=>$(s).addEventListener('change',renderBreakdown));
-$('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>0&&v<=366){brange=String(v);try{localStorage.setItem('zc-brange',brange)}catch(x){}renderBreakdown()}});
+$('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>0&&v<=366){brange=String(v);renderBreakdown()}});
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
 $('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
 $('#bpast').addEventListener('change',renderBreakdown);
@@ -963,7 +967,7 @@ function go(){
   $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':"Zazzo's "+store;
   if(scr==='calendar')render();
-  if(scr==='breakdown')renderBreakdown();
+  if(scr==='breakdown'){brange='0';renderBreakdown()}
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
