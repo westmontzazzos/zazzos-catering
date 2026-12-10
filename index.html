@@ -419,7 +419,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.0 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.1 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -559,7 +559,7 @@ async function pdfText(file){
 function showPreview(){
   const L=$('#imLoc').value,tix=new Set(parsed.map(p=>p.ticket));
   const dates=parsed.map(p=>p.date).sort(),lo=dates[0],hi=dates[dates.length-1];
-  const gone=DATA.filter(r=>r.location===L&&r.ticket&&!tix.has(r.ticket)&&r.event_date>=todayK&&r.event_date<=hi);
+  const gone=DATA.filter(r=>r.location===L&&r.ticket&&!tix.has(r.ticket)&&r.event_date>todayK&&r.event_date<=hi);
   const isNew=p=>!DATA.some(r=>r.location===L&&r.ticket===p.ticket);
   $('#imOut').innerHTML=`<b>${parsed.length} tickets · ${fm(parsed.reduce((s,p)=>s+p.amount,0))}</b>
   <table class="prev">${parsed.map(p=>`<tr><td>${esc(p.date.slice(5))} ${ft(p.time)}</td><td>${p.type||'<b style="color:var(--red)">?</b>'}</td><td>#${esc(p.ticket)}${isNew(p)?' <b>new</b>':''}</td><td class="money">${fm(p.amount)}</td></tr>`).join('')}</table>
@@ -1111,7 +1111,7 @@ function showUpload(){
     const changed=s.rows.filter(r=>{const m=mine.find(m=>m.ticket===r.ticket);if(!m)return false;return tkSig(m.event_date,m.event_time,m.order_type,m.amount,m.tlines?m.tlines:null)!==tkSig(r.date,r.time,r.type||'Delivery',r.amount,m.tlines?r.lines:null)});
     s.changed=new Set(changed.map(r=>r.ticket));
     const hi=s.rows.map(r=>r.date).sort().pop();
-    const gone=mine.filter(m=>m.ticket&&!tix.has(m.ticket)&&m.event_date>=todayK&&m.event_date<=hi);
+    const gone=mine.filter(m=>m.ticket&&!tix.has(m.ticket)&&m.event_date>todayK&&m.event_date<=hi);
     s.gone=gone.map(g=>g.id);
     const total=s.rows.reduce((a,r)=>a+r.amount,0);
     const noType=s.rows.filter(r=>!r.type),badSub=s.rows.filter(r=>r.check&&r.check.ok===false);
