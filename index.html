@@ -137,7 +137,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .top .logo{height:64px;width:auto;display:block;flex:none}
 .top .hd{gap:12px}
 .top h1{font-size:clamp(26px,6vw,36px);letter-spacing:.01em;color:#fff}
-.top .sub{color:#BDB8B3;font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+.top .sub{display:none}
 .top .back{background:transparent;border:1px solid rgba(255,255,255,.4)}
 .lead{color:var(--burg);font-size:22px;padding:18px 16px 2px}
 .bday>h3,.ld h3{background:#fff;color:var(--burg);font-size:22px;border-bottom:2px solid var(--burg)}
@@ -860,7 +860,7 @@ function go(){
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';$('#calCtrl').hidden=scr!=='calendar';
-  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='calendar'?store+' Calendar':scr==='breakdown'?store+' Breakdown':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='breakdown')renderBreakdown();
