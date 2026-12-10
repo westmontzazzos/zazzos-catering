@@ -156,7 +156,8 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
   <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
 </div>
 <div class="bar rng">
-  <div class="seg" id="brange"><button data-r="0">By day</button><button data-r="3">Next 3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="7">7 days</button><button data-r="c">Custom</button></div>
+  <div class="seg" id="brange"><button data-r="0">By day</button><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="7">7</button><button data-r="c">Dates</button></div>
+  <label class="chk">Next <input type="number" id="bn" min="1" max="60" inputmode="numeric" style="width:4.5em"> days</label>
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
 </div>
 <div class="bdw" id="bout"></div>
@@ -351,6 +352,7 @@ function totalFor(r){
   if(/veggie tray|vegetable tray/i.test(r.item))return `${3*n} broccoli, ${2*n} cauliflower, ${4*n} carrots, ${n} celery`;
   if(/app(etizer)? tray/i.test(r.item)){if(/^(half|small)/i.test(sz))return (3*n)+' small bags';if(/^(xl|x-?large|large)/i.test(sz))return (6*n)+' small bags'}
   if(/sausage (&|and) peppers?/i.test(r.item)&&/^(small|large)$/i.test(sz))return (n*(/^small$/i.test(sz)?7:14))+' links, cut in ½';
+  if(/^catering package$/i.test(r.item))return 'forks, knives, plates, napkins';
   if(r.item==='Salad')return Math.ceil(n/2)+(Math.ceil(n/2)>1?' bags':' bag');
   for(const[re,per,unit]of CHART)if(re.test(r.item)){
     const k=Object.keys(PAN).find(k=>PAN[k].test(sz));if(k&&per[k]){const c=n*per[k];return unit==='HALVES'?`${c} breasts, cut in ½ = ${c*2} halves`:c+' '+unit}}
@@ -386,7 +388,7 @@ function tally(os){
   for(const o of os){
     if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
     const cl=o.items.map(raw=>({raw,c:cleanItem(raw)})).filter(x=>x.c);
-    const heads=new Set(cl.filter(x=>x.c.size==='people').map(x=>x.c.qty));
+    const hq=cl.filter(x=>x.c.size==='people').map(x=>x.c.qty),heads=new Set(hq);if(hq.length>1)heads.add(hq.reduce((a,b)=>a+b,0));
     const choices=[];let upgrade='';
     if(heads.size){
       for(const x of cl){
@@ -400,11 +402,13 @@ function tally(os){
         if(ch.length){choices.push(...ch);x.c.detail=x.c.detail.split(', ').filter(d=>!ch.some(m=>m.toLowerCase()===d.toLowerCase())).join(', ')}
       }
     }
-    const people=o.order_type==='Dine-in'&&!heads.size?Math.max(0,...cl.filter(x=>PERPERSON.test(x.c.item)&&!x.c.size).map(x=>x.c.qty)):0;
+    const famStyle=/family\s*style/i.test(JSON.stringify(o.items)+' '+(o.notes||'')+' '+(o.customer||''));
+    const people=o.order_type==='Dine-in'&&!heads.size?Math.max(0,...cl.filter(x=>isPP(x)).map(x=>x.c.qty)):0;
     for(const x of cl){if(x.skip)continue;const raw=x.raw,c=x.c;
       if(c.item==='SAUCE'){addS(sauceName(c.sub)+' ('+c.size+')',c.qty);continue}
       if(PKG(c,{...raw,mods:[...(raw.mods||[]),...choices,...(upgrade?[upgrade]:[])],up:upgrade},food,addS))continue;
-      if(people>=8&&PERPERSON.test(c.item)&&!c.size&&c.qty===people){perPerson(c,food,addS);continue}
+      if(people>=8&&isPP(x)&&c.qty===people){perPerson(c,food,addS,famStyle);continue}
+      if(/^catering package$/i.test(c.item)){const b=Math.ceil(c.qty/10);const id='Catering Package||bundles of 10|for '+c.qty+' people';(food[id]=food[id]||{item:'Catering Package',sub:'',size:'bundles of 10',detail:'for '+c.qty+' people',qty:0}).qty+=b;continue}
       let det=c.detail.split(', ').filter(Boolean);
       if(c.item==='Salad'){det.forEach(d=>addS(/^side\s/i.test(d)?d:sauceName(d),c.qty));det=[]}
       if(/pc$/.test(c.size)&&/sticks|breadsticks/i.test(c.item))det=det.filter(d=>{if(/^marinara$/i.test(d)){addS('Red sauce cups',c.qty);return false}return true});
@@ -420,7 +424,6 @@ function tally(os){
     let det=r.detail.split(', ').filter(Boolean),sub=r.sub;
     if(/pan$/i.test(r.size)&&!sub&&det.length&&SAUCE_SUB.test(det[0])){sub=det[0].replace(/\b\w/g,x=>x.toUpperCase());det=det.slice(1)}
     const src=det.filter(d=>/^(from |for \d+ people)/i.test(d));det=det.filter(d=>!/^(from |for \d+ people)/i.test(d));
-    if(/^catering package$/i.test(r.item)&&!det.length)det=['plates & napkins'];
     const id=[r.item,sub,r.size].join('|');
     const m=merged[id]=merged[id]||{item:r.item,sub,size:r.size,qty:0,det:new Set(),src:{}};
     m.qty+=r.qty;det.forEach(d=>m.det.add(d));
@@ -444,9 +447,19 @@ const TOP=/^(pepperoni|sausage|cheese|veggie special|mushrooms?|onions?|green pe
 const DRESS=/^(house|ranch|balsamic( vinaigrette)?|italian|french|blue cheese|tossed|chopped|caesar|ceasar)$/i;
 const PERPERSON=/^(broasted chicken|sausage & peppers|appetizer tray|grilled veggies|lemon chicken\/rice|mixed veggies|mashed potatoes|mostaccioli)$|salad tray$/i;
 // Dine-in party items sold per person: served family style (tables of up to 10)
-function perPerson(c,food,addS){
-  const n=c.qty,t=Math.ceil(n/10),from=`for ${n} people · ${t} tables`;
+// Dine-in party items sold per person. Family style (ticket says so): food on the table, tables of up to 10.
+// Anything else is a buffet: chicken 2 pc / person, sausage & peppers trays (small 15 / large 30), pans to cover headcount.
+const isPP=x=>!x.c.size&&(PERPERSON.test(x.c.item)||(x.c.item==='Salad'&&/tray$/i.test(x.raw.name)));
+function perPerson(c,food,addS,fam){
+  const n=c.qty,t=Math.ceil(n/10),from=fam?`for ${n} people · ${t} tables`:`for ${n} people`;
   const add=(item,sub,size,qty,detail)=>{if(!qty)return;const id=[item,sub,size,detail].join('|');(food[id]=food[id]||{item,sub,size,detail,qty:0}).qty+=qty};
+  if(!fam){
+    if(/broasted chicken/i.test(c.item))return add('Broasted Chicken','','1 pc',n*2,from);
+    if(/sausage/i.test(c.item)){let lg=Math.floor(n/30),r=n-lg*30,sm=0;if(r>15)lg++;else if(r>0)sm++;add('Sausage & Peppers','','Large',lg,from);add('Sausage & Peppers','','Small',sm,from);return}
+    if(/appetizer/i.test(c.item)){let xl=Math.floor(n/30),r=n-xl*30,hf=0;if(r>10)xl++;else if(r>0)hf++;add('Appetizer Tray','','XL',xl,from);add('Appetizer Tray','','Half',hf,from);return}
+    if(c.item==='Salad'){const ns=Math.ceil(n/20);add('Salad',c.sub.replace(/ \(banquet\)$/,'')+' (banquet)','',ns,from);const ds=c.detail.split(', ').filter(Boolean);ds.forEach(d=>addS(sauceName(d),ns));if(!ds.length&&!/caprese|caesar/i.test(c.sub))addS('Dressing not on ticket ('+c.sub+')',ns);if(!ds.length&&/caesar/i.test(c.sub))addS('Caesar dressing',ns);return}
+    const p=pans(n);add(c.item,c.sub,'XL pan',p.xl,from);add(c.item,c.sub,'Full pan',p.full,from);add(c.item,c.sub,'Half pan',p.half,from);return;
+  }
   if(/broasted chicken/i.test(c.item))return add('Broasted Chicken','','1 pc',n+5*t+FAMILY_EXTRA,from);
   if(/sausage/i.test(c.item))return add('Sausage & Peppers','','pieces',n+5*t+FAMILY_EXTRA,from);
   if(/appetizer/i.test(c.item)){let xl=Math.floor(n/30),r=n-xl*30,hf=0;if(r>10)xl++;else if(r>0)hf++;add('Appetizer Tray','','XL',xl,from);add('Appetizer Tray','','Half',hf,from);return}
@@ -467,7 +480,10 @@ function PKG(c,raw,food,addS){
     const st=raw.up||parts.find(p=>/^(tossed|house|chopped|caesar|ceasar)$/i.test(p));
     const sub=(st?(/tossed|house/i.test(st)?'Tossed':/chop/i.test(st)?'Chopped':'Caesar'):'Package salad')+(banq?' (banquet)':'');
     const ns=Math.ceil(n/20);add('Salad',sub,'',ns,'');
-    parts.filter(p=>/^(ranch|balsamic|italian|french|blue cheese)/i.test(p)).forEach(d=>addS(sauceName(d),ns));
+    const ds=parts.filter(p=>/^(ranch|balsamic|italian|french|blue cheese)/i.test(p)||(/^house$/i.test(p)&&st&&!/house/i.test(st)));
+    [...new Set(ds.map(sauceName))].forEach(d=>addS(d,ns));
+    if(!ds.length&&!/caesar|ceasar/i.test(st||''))addS('Dressing not on ticket ('+c.item+')',ns);
+    if(/caesar|ceasar/i.test(st||'')&&!ds.length)addS('Caesar dressing',ns);
   };
   add(c.item,'','people',n,'');
   if(/zazzo'?s package/i.test(c.item)){
@@ -559,16 +575,18 @@ let brange=(()=>{try{return localStorage.getItem('zc-brange')||'0'}catch(e){retu
 function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}
 function renderBreakdown(){
   document.querySelectorAll('#brange button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
+  if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
   const monthMode=brange==='0';
   ['#bprev','#bnext','#bmon'].forEach(s=>$(s).style.visibility=monthMode?'':'hidden');
   $('#bpast').parentElement.hidden=!monthMode;
   if(!monthMode){
     let from=todayK,to;
+    if(brange==='1')to=todayK;
     if(brange==='c'){from=$('#bfrom').value||todayK;to=$('#bto').value||addDays(from,6);if(!$('#bfrom').value)$('#bfrom').value=from;if(!$('#bto').value)$('#bto').value=to}
     else to=addDays(todayK,+brange-1);
     const rs=rows().filter(r=>r.event_date>=from&&r.event_date<=to),days=byDay(rs),ks=Object.keys(days).sort();
-    const title=(brange==='c'?'':'Next '+brange+' days: ')+dayLabel(from).replace(/^\w+, /,'')+' – '+dayLabel(to).replace(/^\w+, /,'');
+    const title=(brange==='c'?'':(brange==='1'?'Today: ':'Next '+brange+' days: '))+dayLabel(from).replace(/^\w+, /,'')+' – '+dayLabel(to).replace(/^\w+, /,'');
     if(!ks.length){$('#bout').innerHTML=`<div class="empty">No caterings for ${esc(loc)} ${esc(title)}.</div>`;return}
     $('#bout').innerHTML=card(title+' (all combined)',rs,' combo')+ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
     return;
@@ -583,6 +601,7 @@ function renderBreakdown(){
 }
 $('#brange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brange=b.dataset.r;try{localStorage.setItem('zc-brange',brange)}catch(x){}renderBreakdown()});
 ['#bfrom','#bto'].forEach(s=>$(s).addEventListener('change',renderBreakdown));
+$('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>0&&v<=366){brange=String(v);try{localStorage.setItem('zc-brange',brange)}catch(x){}renderBreakdown()}});
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
 $('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
 $('#bpast').addEventListener('change',renderBreakdown);

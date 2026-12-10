@@ -106,7 +106,7 @@
     const tr = name.match(/^(Small|Large|Half|Full)\s+Tray$/i);
     if (tr) return withNote({ item: cap(fix(more.replace(/\s*tray$/i, '') || 'Tray')) + (/wing/i.test(more) ? ' Tray' : /tray$/i.test(more) ? ' Tray' : ''), sub: '', size: cap(tr[1]) + ' tray', qty: it.qty, detail: mods.map(cap).join(', ') });
     // Chicken by the piece
-    if (/^chicken per piece$/i.test(name)) return withNote({ item: (mods.some(m => /broast/i.test(m)) ? 'Broasted ' : '') + 'Chicken', sub: '', size: '1 pc', qty: it.qty, detail: mods.filter(m => !/broast/i.test(m)).map(cap).join(', ') });
+    if (/^chicken per piece$/i.test(name)) return withNote({ item: (mods.some(m => /broast/i.test(m)) ? 'Broasted ' : '') + 'Chicken', sub: '', size: '1 pc', qty: it.qty * 2, people: it.qty, detail: ['for ' + it.qty + ' people', ...mods.filter(m => !/broast/i.test(m)).map(cap)].join(', ') });
     // "Open Food" + "UPGRADE TO CHOPPED SALAD"
     if (/^open food$/i.test(name)) return { item: cap(note || more || 'Open Food'), sub: '', size: '', qty: it.qty, detail: '' };
     // Dozen breads
