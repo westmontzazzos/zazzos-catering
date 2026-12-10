@@ -188,7 +188,9 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   .ps-p td:first-child{width:30%}.ps-p td:nth-child(2){width:18%}
   .ps-p td.from{font-size:8.5pt;color:#6B6660;line-height:1.35}
   .pb{padding:5px 0;border-bottom:1px solid #E2E0DC;page-break-inside:avoid}.pb .rh,.pb .rl{display:flex;justify-content:space-between}.pb .rh{font-weight:600;font-size:10.5pt}.pb .rl{padding-left:14pt;color:#555153}.pb.rtot{border-top:2px solid #161616;border-bottom:0;margin-top:4px}
-  .s2{display:grid;grid-template-columns:1fr 1fr;gap:18pt}.s2>*:nth-child(2){border-left:1px solid #E2E0DC;padding-left:18pt}.shd{margin:4px 0}.sh b{display:block;font:400 13pt 'DM Serif Display',Georgia,serif!important;color:#590D0D}.sh small{color:#555153;font-size:8.5pt}.pb.sb .sl{font-weight:600;font-size:10.5pt}.pb.sb .sc .rh,.pb.sb .sc .rl{display:flex;justify-content:space-between}.pb.sb .sc .rh{font-weight:600}.pb.sb .sc .rl{color:#555153}
+  .ps3{font-size:9.5pt}.ps3 th,.ps3 td{padding:2.5px 8px}.ps3 thead th{border-bottom:1.5px solid #161616;font-size:8.5pt;color:#555153;padding:6px 8px}.ps3 thead b{display:block;font:400 13pt 'DM Serif Display',Georgia,serif!important;color:#590D0D}.ps3 thead small{font-size:8pt}.ps3 thead th.d{width:30%}
+  .ps3 td{font-family:'DM Mono',monospace!important}.ps3 .cv{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}.ps3 td .n{color:#555153}.ps3 th,.ps3 td{vertical-align:middle}.ps3 td:nth-child(2),.ps3 td:nth-child(3),.ps3 thead th:nth-child(2),.ps3 thead th:nth-child(3){border-left:1px solid #E2E0DC}
+  .ps3 tr.st th,.ps3 tr.st td{font-weight:600;border-top:1px solid #E2E0DC;padding-top:6px}.ps3 tr.sr th{font-weight:400;color:#555153;padding-left:18pt}.ps3 tbody{page-break-inside:avoid}.ps3 tbody.stot tr.st th,.ps3 tbody.stot tr.st td{border-top:2px solid #161616}
   .ps-r td b,.ps-r td small{display:block}.ps-r td small{font-size:8.5pt;color:#555153}.ps-r tfoot td{border-top:2px solid #161616;font-weight:600}.ps-note{font-size:8.5pt;color:#555153;margin:6px 0 0}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
@@ -212,8 +214,13 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'Inter',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
 .rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .rb{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:3px}.rb .rh,.rb .rl{display:flex;justify-content:space-between;gap:10px}.rb .rh{font-weight:800;font-size:16px}.rb .rl{font-size:15px;color:var(--mut);padding-left:14px}.rb .rl .money{color:var(--ink)}.rb.rtot{border-top:2px solid var(--ink)}
-.s2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.s2>*:nth-child(2){border-left:1px solid var(--line);padding-left:12px}.shd{padding:10px 14px;border-top:1px solid var(--line)}.sh b{display:block;font-family:'DM Serif Display',serif;font-weight:400;font-size:20px;color:var(--burg)}.sh small{font-size:12px;color:var(--mut)}
-.sb .sl{font-weight:800;font-size:15px;margin-bottom:2px}.sb .sc{display:grid;gap:2px}.sb .sc .rh{font-weight:700;font-size:13px}.sb .sc .rl{font-size:12.5px;padding-left:0}.sb .sc .rh,.sb .sc .rl{display:flex;justify-content:space-between;gap:4px}.sb.rtot .sl{font-size:17px}.rb.rtot .rh{font-size:18px}
+.s3{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}.s3 th,.s3 td{padding:4px 4px;text-align:left;vertical-align:middle;line-height:20px}.s3 .cv{display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+.s3 thead th{padding:10px 6px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut);font-weight:600;vertical-align:bottom}.s3 thead th.d{width:29%}.s3 thead b{display:block;font-family:'DM Serif Display',serif;font-weight:400;font-size:19px;color:var(--burg)}.s3 thead small{font-size:12px}
+.s3 th:first-child{padding-left:12px}.s3 td:last-child,.s3 th:last-child{padding-right:10px}.s3 td:nth-child(3),.s3 thead th:nth-child(3){border-left:1px solid var(--line)}.s3 td:nth-child(2),.s3 thead th:nth-child(2){border-left:1px solid var(--line)}
+.s3 td{font-family:'DM Mono',monospace;font-size:11.5px}.s3 td .n{color:var(--mut)}
+.s3 tr.st th,.s3 tr.st td{padding-top:10px;font-weight:800;border-top:1px solid var(--line)}.s3 tr.st th{font-size:13.5px;white-space:nowrap}.s3 tr.st td .n{color:var(--ink)}
+.s3 tr.sr th{font-weight:400;color:var(--mut);padding-left:20px}.s3 tbody tr:last-child th,.s3 tbody tr:last-child td{padding-bottom:10px}
+.s3 tbody.stot tr.st th,.s3 tbody.stot tr.st td{border-top:2px solid var(--ink);font-size:15px}.rb.rtot .rh{font-size:18px}
 .rt{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.rt th{font-size:11px;color:var(--mut);font-weight:600;text-align:left;padding:8px 3px 4px}.rt td{padding:8px 3px;border-top:1px solid var(--line);vertical-align:top}.rt th:first-child{width:19%}
 .rt th:first-child,.rt td:first-child{padding-left:10px}.rt th:last-child,.rt td:last-child{padding-right:10px}.rt .r{text-align:right}
 .rt td b{display:block;font-family:'DM Mono',monospace;font-weight:700}.rt td small{display:block;font-family:'DM Mono',monospace;font-size:10.5px;color:var(--mut);white-space:nowrap}
@@ -399,7 +406,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.7 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.8 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1139,15 +1146,15 @@ function rptBlock(lbl,rs,cls){const tot=rs.reduce((s,r)=>s+r.amount,0);
 function rptList(R,cls){return (R.rows.length?R.rows.map(x=>rptBlock(x.lbl,x.rs,cls)).join(''):`<div class="${cls}"><div class="rl"><span>No caterings.</span></div></div>`)+rptBlock((rby==='month'?'Year':'Month')+' total',R.all,cls+' rtot')}
 function rptBoth(){const days=new Set();if(rby==='day')for(const st of ['Darien','Westmont'])rptRows(st).rows.forEach(x=>days.add(x.k));
   const A=rptRows('Darien',rby==='day'?days:null),B=rptRows('Westmont',rby==='day'?days:null);return{A,B}}
-function cellBlock(lbl,rs){const tot=rs.reduce((s,r)=>s+r.amount,0);
-  return `<div class="sc"><div class="rh"><span>${esc(lbl)} (${rs.length})</span><span class="money">${fm(tot)}</span></div>${TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return `<div class="rl"><span>${l} (${x.length})</span><span class="money">${fm(x.reduce((s,r)=>s+r.amount,0))}</span></div>`}).join('')}</div>`}
-function bothHTML(A,B,cls){const hd=(n,R)=>`<div class="sh"><b>${n}</b><small>${R.all.length} order${R.all.length===1?'':'s'}</small></div>`;
-  const row=(lbl,a,b,tot)=>`<div class="${cls}${tot?' rtot':''}"><div class="sl">${esc(lbl)}</div><div class="s2">${cellBlock('Total',a)}${cellBlock('Total',b)}</div></div>`;
-  return `<div class="s2 shd">${hd('Darien',A)}${hd('Westmont',B)}</div>`+(A.rows.length?A.rows.map((x,i)=>row(x.lbl,x.rs,B.rows[i].rs)).join(''):`<div class="${cls}"><div class="rl"><span>No caterings.</span></div></div>`)+row((rby==='month'?'Year':'Month')+' total',A.all,B.all,true)}
+function bothHTML(A,B,cls){const c=rs=>`<td><div class="cv"><span class="n">(${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></td>`;
+  const grp=(lbl,a,b,tot)=>`<tbody class="${tot?'stot':''}"><tr class="st"><th>${esc(lbl)}</th>${c(a)}${c(b)}</tr>${TYPES.map(([k,l])=>`<tr class="sr"><th>${l}</th>${c(a.filter(r=>r.order_type===k))}${c(b.filter(r=>r.order_type===k))}</tr>`).join('')}</tbody>`;
+  const hd=(n,R)=>`<th><b>${n}</b><small>${R.all.length} order${R.all.length===1?'':'s'}</small></th>`;
+  return `<table class="${cls}"><thead><tr><th class="d">${rby==='day'?'Date':rby==='week'?'Week':'Month'}</th>${hd('Darien',A)}${hd('Westmont',B)}</tr></thead>`+
+    (A.rows.length?A.rows.map((x,i)=>grp(x.lbl,x.rs,B.rows[i].rs)).join(''):`<tbody><tr><td colspan="3">No caterings.</td></tr></tbody>`)+grp((rby==='month'?'Year':'Month')+' total',A.all,B.all,true)+`</table>`}
 function renderReport(){document.querySelectorAll('#rby button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===rby));
   $('#rboth').setAttribute('aria-pressed',rboth);
   const R=rptRows();$('#rmon').textContent=R.short;
-  if(rboth){const{A,B}=rptBoth();$('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span></h3>${bothHTML(A,B,'rb sb')}</section>`;return}
+  if(rboth){const{A,B}=rptBoth();$('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span></h3>${bothHTML(A,B,'s3')}</section>`;return}
   $('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span><small>${R.all.length} order${R.all.length===1?'':'s'}</small></h3><div class="rlist">${rptList(R,'rb')}</div></section>`}
 $('#rptBtn').addEventListener('click',()=>{location.hash=Object.keys(STORES).find(k=>STORES[k]===loc)+'-report'});
 $('#rby').addEventListener('click',e=>{const b=e.target.closest('[data-by]');if(!b)return;rby=b.dataset.by;if(rby==='month')ryr=ym[0];renderReport()});
@@ -1155,7 +1162,7 @@ $('#rprev').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])-1;el
 $('#rnext').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])+1;else ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderReport()});
 $('#rboth').addEventListener('click',()=>{rboth=!rboth;renderReport()});
 $('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${rboth?'Darien and Westmont':esc(loc)} · ${rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rboth?(()=>{const{A,B}=rptBoth();return bothHTML(A,B,'pb sb')})():rptList(R,'pb')}</div>`;
+  $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${rboth?'Darien and Westmont':esc(loc)} · ${rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rboth?(()=>{const{A,B}=rptBoth();return bothHTML(A,B,'s3 ps3')})():rptList(R,'pb')}</div>`;
   const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()});
 const STORES={darien:'Darien',westmont:'Westmont'};
 function go(){
