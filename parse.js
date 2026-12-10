@@ -100,9 +100,11 @@
         items: (() => { const its = parseItems(lines); const st = body.match(/Subtotal\s+([\d,]+\.\d{1,2})/i);
           const sub = st ? Number(st[1].replace(/,/g, '')) : null;
           its.check = { subtotal: sub, read: its.priceSum, ok: sub == null || Math.abs(sub - its.priceSum) < 0.1 };
+          its.charges = (() => { const L = body.split('\n').map(s => s.replace(/\s+/g, ' ').trim()); const i = L.findIndex(s => /^Subtotal [\d,]+\.\d{1,2}$/i.test(s)); if (i < 0) return [];
+            const ch = []; for (let j = i; j < L.length && j < i + 25; j++) { const m = L[j].match(/^(.+?) (\(?-?\$?[\d,]+\.\d{1,2}\)?)$/); if (!m) continue; const v = Number(m[2].replace(/[$,()-]/g, '')); ch.push([m[1], /[(-]/.test(m[2]) ? -v : v]); if (/^total$/i.test(m[1])) break; } return ch; })();
           return its; })()
       });
-      const last = out[out.length - 1]; last.check = last.items.check; last.items = Array.from(last.items);
+      const last = out[out.length - 1]; last.check = last.items.check; last.charges = last.items.charges; last.items = Array.from(last.items);
     });
     return out;
   }
