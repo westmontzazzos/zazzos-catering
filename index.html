@@ -13,6 +13,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#151312);--ink:light-dark(#1b1918,#f2eeea);--mut:light-dark(#6b6560,#a39c96);--line:light-dark(#e6e1dc,#2e2a27);--cell:light-dark(#faf8f6,#1d1a18);--red:light-dark(#c8281e,#ff6a5c);--redbg:light-dark(#fde8e6,#3a1714);--sl:light-dark(#2e5f7a,#7fb6d6);--slbg:light-dark(#e3eef4,#142630);--acc:#f2b705;--tagink:light-dark(#fff,#111)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -38,7 +39,7 @@ h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:800}
 .day.out{opacity:.35}.day.today{border:2px solid var(--acc)}
 .dn{font-size:13px;font-weight:800;display:flex;justify-content:space-between}
 .dn button{border:0;background:none;color:var(--mut);font-size:16px;line-height:1;padding:0 4px}
-.tk{display:grid;grid-template-columns:auto auto 1fr;gap:6px;align-items:center;font-size:13px;padding:3px 5px;border-radius:5px;border:0;text-align:left;width:100%}
+.tk{display:grid;grid-template-columns:auto auto 1fr;gap:4px;align-items:center;font-size:13px;padding:3px 4px;border-radius:5px;border:0;text-align:left;width:100%;overflow:hidden}
 .tk.Delivery{background:var(--redbg)}.tk.Pickup{background:var(--slbg)}
 .tk .tag{font-weight:800;font-size:11px;padding:1px 5px;border-radius:4px;color:var(--tagink)}
 .tk.Delivery .tag{background:var(--red)}.tk.Pickup .tag{background:var(--sl)}
@@ -76,16 +77,49 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 @media(max-width:520px){.row{grid-template-columns:64px 74px minmax(0,1fr) auto;gap:8px;padding:10px}.stats{margin-left:0;width:100%}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
+<style>
+.back{border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:0 12px;font-weight:600;align-self:center}
+.hd{display:flex;gap:12px;align-items:center}
+.screen{display:none}.screen.on{display:block}
+.pick{padding:clamp(24px,6vw,64px) max(4vw,14px);display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:900px}
+.tile{border:0;border-radius:18px;padding:28px 24px;min-height:150px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:16px;background:var(--red);color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.tile:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.tile.alt{background:var(--sl)}
+.tile b{font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:800}
+.tile span{font-size:15px;opacity:.9}
+.tile.soon{background:var(--cell);color:var(--ink);border:2px dashed var(--line);box-shadow:none}
+.lead{padding:20px max(4vw,14px) 0;margin:0;font-size:18px;color:var(--mut)}
+</style>
 <header class="top">
-  <div><h1>Zazzo's Catering</h1><div class="sub" id="sub">Loading…</div></div>
-  <div class="ctrl">
-    <div class="seg" id="locs"><button data-l="all">Both</button><button data-l="Darien">Darien</button><button data-l="Westmont">Westmont</button></div>
+  <div class="hd"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
+  <div class="ctrl" id="calCtrl" hidden>
     <div class="seg" id="views"><button data-v="grid">Month</button><button data-v="list">List</button></div>
     <button class="btn" id="addBtn">+ Add</button>
     <button class="btn ghost" id="impBtn">Import report</button>
   </div>
 </header>
 <div class="msg" id="msg"></div>
+
+<section class="screen" id="s-home">
+  <p class="lead">Which store?</p>
+  <div class="pick">
+    <button class="tile" data-go="darien"><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
+    <button class="tile alt" data-go="westmont"><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
+  </div>
+</section>
+
+<section class="screen" id="s-menu">
+  <div class="pick">
+    <button class="tile" data-go="calendar"><b>Calendar</b><span>Every catering by day: time, pickup or delivery, amount, daily total</span></button>
+    <button class="tile alt" data-go="breakdown"><b>Catering breakdown</b><span>Coming next</span></button>
+  </div>
+</section>
+
+<section class="screen" id="s-breakdown">
+  <div class="pick"><div class="tile soon"><b>Catering breakdown</b><span>Being built. Send Claude a sample of what you want here.</span></div></div>
+</section>
+
+<section class="screen" id="s-calendar">
 <div class="bar">
   <button class="nav" id="prev" aria-label="Previous month">‹</button>
   <div class="mon" id="mon"></div>
@@ -93,6 +127,7 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
   <div class="stats" id="stats"></div>
 </div>
 <main class="wrap" id="out"></main>
+</section>
 
 <dialog id="ed"><form id="edf" method="dialog">
   <div class="dh" id="edh">Add catering</div>
@@ -122,7 +157,7 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
   <div class="df"><span class="sp"></span><button type="button" class="btn ghost" id="imX">Cancel</button><button type="button" class="btn" id="imGo" disabled>Import</button></div>
 </div></dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
 <script>
@@ -139,26 +174,24 @@ const ft=t=>{let[h,m]=String(t).split(':').map(Number);const ap=h>=12?'pm':'am';
 const key=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const now=new Date(),todayK=key(now);
-let DATA=[],loc=store('zc-loc')||'all',view=store('zc-view')||(innerWidth<700?'list':'grid'),ym=[now.getFullYear(),now.getMonth()],editing=null;
+let DATA=[],loc='Darien',route='',view=store('zc-view')||(innerWidth<700?'list':'grid'),ym=[now.getFullYear(),now.getMonth()],editing=null;
 function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'none'}
 
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');DATA=data.map(r=>({...r,event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}));render();
+  err('');DATA=data.map(r=>({...r,event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}));counts();render();
 }
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
 function render(){
-  document.querySelectorAll('#locs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===loc));
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
   $('#mon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
-  $('#sub').textContent=loc==='all'?'Darien + Westmont':loc;
   const all=rows(),inM=all.filter(r=>r.event_date.startsWith(pre)),days=byDay(all);
   const sum=inM.reduce((s,r)=>s+r.amount,0),dl=inM.filter(r=>r.order_type==='Delivery').length;
   $('#stats').innerHTML=`<div class="stat big"><b class="money">${fm(sum)}</b><span>Month total</span></div><div class="stat"><b>${inM.length}</b><span>Caterings</span></div><div class="stat"><b>${dl} / ${inM.length-dl}</b><span>Delivery / pickup</span></div>`;
-  const showLoc=loc==='all';
+  const showLoc=false;
   if(view==='grid'){
     const start=new Date(y,mo,1-first.getDay());
     let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="dow">${d}</div>`).join('');
@@ -248,16 +281,34 @@ $('#imGo').addEventListener('click',async()=>{
   const g=$('#imGone');if(g&&g.checked){const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await db.from(T).delete().in('id',ids)}
   $('#im').close();load();
 });
-$('#impBtn').addEventListener('click',()=>{parsed=[];$('#imFile').value='';$('#imOut').innerHTML='';$('#imGo').disabled=true;$('#imLoc').value=loc==='Westmont'?'Westmont':'Darien';$('#im').showModal()});
+$('#impBtn').addEventListener('click',()=>{parsed=[];$('#imFile').value='';$('#imOut').innerHTML='';$('#imGo').disabled=true;$('#imLoc').value=loc;$('#im').showModal()});
 $('#imX').addEventListener('click',()=>$('#im').close());
 
-$('#locs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;loc=b.dataset.l;store('zc-loc',loc);render()});
 $('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;store('zc-view',view);render()});
 $('#prev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()});
 $('#next').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()});
 db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-render();load();
+function counts(){for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
+const STORES={darien:'Darien',westmont:'Westmont'};
+function go(){
+  const h=location.hash.slice(1).toLowerCase(),[s,page]=h.split('-');
+  const store=STORES[s];
+  let scr='home';
+  if(store){loc=store;scr=page==='calendar'||page==='breakdown'?page:'menu'}
+  route=scr;
+  document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
+  $('#back').hidden=scr==='home';$('#calCtrl').hidden=scr!=='calendar';
+  $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='calendar'?'Calendar':scr==='breakdown'?'Catering breakdown':store;
+  $('#sub').textContent=scr==='home'?'Pick a store':"Zazzo's "+store;
+  if(scr==='calendar')render();
+  scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
+  location.hash=STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
+$('#back').addEventListener('click',()=>{location.hash=route==='menu'?'':Object.keys(STORES).find(k=>STORES[k]===loc)});
+addEventListener('hashchange',go);
+go();load();
 }
 </script>
 </body></html>
