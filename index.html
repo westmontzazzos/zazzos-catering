@@ -188,7 +188,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 }
 #ball{display:grid;grid-template-columns:1fr 1fr;width:100%;flex-basis:100%}#ball button{justify-content:center;text-align:center;width:100%}
 #pbdRow{flex-basis:100%;width:100%}#pbdRow #brange{width:100%;max-width:100%;display:flex}#pbdRow #brange button{flex:1 1 0;text-align:center;padding:0 4px}#pbdRow #brange button[data-r="c"]{flex:2 1 0}#brange{display:flex;flex-wrap:nowrap;overflow-x:auto}#brange button{padding:0 9px;min-width:34px;font-size:15px}#brange{width:max-content;max-width:100%}
-#s-breakdown .bar.rng{padding-top:16px!important}
+#s-breakdown .bar.rng{padding-top:calc(10px + env(safe-area-inset-top))!important;padding-bottom:8px;position:sticky;top:0;z-index:15;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.05)}
 .hidepz{flex-basis:100%;margin-top:2px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
