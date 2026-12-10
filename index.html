@@ -214,6 +214,8 @@ body{background:#fff;color:#161616}
 .rbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.rbar .seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);width:100%}.rcust{grid-column:1/-1;display:flex;align-items:center;gap:8px}.rcust input{min-height:44px;flex:1;min-width:0}
 .rbar .nav:disabled{opacity:.35}
 @media(min-width:900px){#s-home,#s-menu,#s-calendar,#s-report,#s-upload,#s-cancelled,#s-changes{max-width:900px;margin-left:auto;margin-right:auto}#s-calendar .list,#s-calendar .empty{max-width:none}}
+.cgrp{padding:10px 14px 4px;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:.05em;border-top:2px solid var(--ink)}.cgrp:first-of-type{border-top:0}
+.row.cdoubt{background:var(--g100)}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -420,7 +422,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.2 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -457,6 +459,8 @@ function tkSig(date,time,type,amount,lines){const L=lines||[];const ti=L.findInd
 function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\d+)\s+\d+:\d+\s*(am|pm)\s+(.+)$/i);return m?{who:m[3],on:m[1]}:null}
 async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
   const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
+// cold orders: "COLD ORDER" on the ticket = cold; "cold" anywhere else = flag it
+const coldOf=r=>{const t=[...(r.tlines||[]),r.notes||'',r.customer||'',JSON.stringify(r.items||[])].join(' ');return /cold\s*order/i.test(t)?'cold':/\bcold\b/i.test(t)?'doubt':''};
 const TYPES=[['Delivery','Delivery'],['Dine-in','Dine-in'],['Pickup','Pickup']];
 function daySum(rs){const t=TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return[l,x.length,x.reduce((s,r)=>s+r.amount,0)]});
   return `<div class="dsum">${t.map(([l,n,a])=>`<div><span>${l} (${n})</span><span class="money">${fm(a)}</span></div>`).join('')}<div class="dst"><span>Total (${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></div>`}
@@ -466,7 +470,7 @@ function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]
 const showLoc=false;
 let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl}</span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>`<button class="row" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
+  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl}</span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
 function render(){
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7),all=rows(),days=byDay(all);
@@ -956,7 +960,10 @@ function whereFrom(os){
 let PRINT_SETS=[];
 const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^pizza/i.test(Array.isArray(r)?r[0]:catName(r.item,r.sub))):rows;
 function printSheet(lbl,os){
-  const {food,sauce,checks}=tally(os);const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
+  const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
+  const PGROUPS=(cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]]).map(([gt,gos])=>{const t=tally(gos);const ds={};Object.keys(t.sauce).forEach(n=>{const k=sName(n);ds[k]=(ds[k]||0)+t.sauce[n]});
+    return [gt,{tot:noPz(dayTotals(t.food).concat(Object.keys(ds).map(k=>[k,fq(ds[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd:whereFrom(gos),sauce:t.sauce,sn:Object.keys(t.sauce).sort((a,b)=>sName(a).localeCompare(sName(b)))}]});
+  const {food,sauce,checks}=tally(os);os.filter(o=>coldOf(o)==='doubt').forEach(o=>checks.push(`#${o.ticket} mentions "cold" but not "cold order". Check whether it's a cold order.`));const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
   const tot=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd=whereFrom(os);
   const ordered=[...os].sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const multiDay=new Set(os.map(o=>o.event_date)).size>1;
@@ -972,13 +979,14 @@ function printSheet(lbl,os){
     <div class="ps-sum"><span><b>${os.length}</b> orders</span><span><b>${os.filter(o=>o.order_type==='Delivery').length}</b> delivery</span><span><b>${os.filter(o=>o.order_type==='Pickup').length}</b> pickup</span><span><b>${os.filter(o=>o.order_type==='Dine-in').length}</b> dine-in</span><span><b>${fm(sum)}</b></span></div>
     <h2>Orders</h2>
     <table class="ps-t"><thead><tr>${multiDay?'<th>Date</th>':''}<th>Time</th><th>Type</th><th>Ticket</th><th>Customer</th><th class="r">Amount</th></tr></thead><tbody>
-      ${ordered.map(o=>`<tr>${multiDay?`<td>${esc(o.event_date.slice(5).replace('-','/'))}</td>`:''}<td>${ft(o.event_time)}</td><td>${typ(o)}</td><td>#${esc(o.ticket||'')}</td><td>${esc(who(o))}</td><td class="r">${fm(o.amount)}</td></tr>`).join('')}
+      ${ordered.map(o=>`<tr>${multiDay?`<td>${esc(o.event_date.slice(5).replace('-','/'))}</td>`:''}<td>${ft(o.event_time)}</td><td>${typ(o)}</td><td>#${esc(o.ticket||'')}${coldOf(o)==='cold'?' ❄':coldOf(o)==='doubt'?' ❄?':''}</td><td>${esc(who(o))}</td><td class="r">${fm(o.amount)}</td></tr>`).join('')}
     </tbody></table>
-    <h2>Prep totals</h2>
+    ${PGROUPS.map(([gt,g])=>`
+    <h2>${gt?esc(gt)+' · ':''}Prep totals</h2>
     <table class="ps-t ps-p"><thead><tr><th>Item</th><th class="r">Total</th><th>From</th></tr></thead><tbody>
-      ${tot.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="r nw"><b>${esc(v)}</b></td><td class="from">${(bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`).join('')}
+      ${g.tot.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="r nw"><b>${esc(v)}</b></td><td class="from">${(g.bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`).join('')}
     </tbody></table>
-    ${sn.length?`<h2>Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td class="r">${fq(sauce[n])}</td></tr>`).join('')}</tbody></table>`:''}
+    ${g.sn.length?`<h2>${gt?esc(gt)+' · ':''}Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${g.sn.map(n=>`<tr><td>${esc(sName(n))}</td><td class="r">${fq(g.sauce[n])}</td></tr>`).join('')}</tbody></table>`:''}`).join('')}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   </div>`;
   const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);
@@ -986,23 +994,30 @@ function printSheet(lbl,os){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
 function card(lbl,os,cls){
-    const {food,sauce,missing,checks}=tally(os);
+    const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
+    const groups=cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]];
+    const {missing,checks}=tally(os);
+    os.filter(o=>coldOf(o)==='doubt').forEach(o=>checks.push(`#${o.ticket} mentions "cold" but not "cold order". Check whether it's a cold order.`));
+    const secs=groups.map(([gt,gos])=>{
+    const {food,sauce}=tally(gos);
     food.sort((a,b)=>alpha(catName(a.item,a.sub),catName(b.item,b.sub))||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
     const pies=food.filter(r=>r.item==='Pizza').reduce((s,r)=>s+r.qty,0);
     const salads=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+r.qty,0),bags=Math.ceil(food.filter(r=>r.item==='Salad'&&!/caprese/i.test(r.sub)).reduce((s,r)=>s+r.qty,0)/2);
     const sn=Object.keys(sauce).sort((a,b)=>sName(a).localeCompare(sName(b)));
     const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
-    const bd=whereFrom(os);
-    const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,a,b);const parts=bd[a]||[];
+    const bd=whereFrom(gos);
+    const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a,b);const parts=bd[a]||[];
       return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li${p[2]?' class="pk"':''}><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
-    const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
-    const pi=PRINT_SETS.push({lbl,os})-1;
-    return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${keyHTML}
-    <details class="tbl" data-tbl="${esc(lbl)}"${TBL_OPEN.has(lbl)?' open':''}><summary><b>Table</b><span class="car">▾</span></summary><table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${noPz(food).map(tr).join('')}</tbody>
+    const tk=lbl+(gt||'');
+    return `${gt?`<div class="cgrp${gt==='Cold ❄'?' isc':''}">${esc(gt)}</div>`:''}${keyHTML}
+    <details class="tbl" data-tbl="${esc(tk)}"${TBL_OPEN.has(tk)?' open':''}><summary><b>Table</b><span class="car">▾</span></summary><table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${noPz(food).map(tr).join('')}</tbody>
     ${pies&&!$('#hidePz').checked?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
-    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table></details>
+    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table></details>`}).join('');
+    const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
+    const pi=PRINT_SETS.push({lbl,os})-1;
+    return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${secs}
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
 let brange='0';
 function keyLines(os){const {food,sauce}=tally(os);const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
@@ -1012,7 +1027,8 @@ PREP_SYNC=()=>{clearTimeout(prepT);prepT=setTimeout(syncPrep,1200)};
 async function syncPrep(){if(prepBusy){PREP_SYNC();return}
   const want={};
   for(const L of ['Darien','Westmont']){const os=DATA.filter(r=>r.location===L&&r.event_date>=todayK);const days={};os.forEach(o=>(days[o.event_date]=days[o.event_date]||[]).push(o));
-    for(const d in days)for(const [item,qty] of keyLines(days[d]))want[L+'|'+d+'|'+item]={store:L,prep_date:d,item,qty:String(qty)}}
+    for(const d in days){const c=days[d].filter(o=>coldOf(o)==='cold'),s=days[d].filter(o=>coldOf(o)!=='cold');
+      for(const [g,pre] of [[s,''],[c,'❄ ']])if(g.length)for(const [item,qty] of keyLines(g))want[L+'|'+d+'|'+pre+item]={store:L,prep_date:d,item:pre+item,qty:String(qty)}}}
   const sig=JSON.stringify(want);if(sig===prepSig)return;prepBusy=true;
   try{const{data,error}=await db.from(PT).select('id,store,prep_date,item,qty,assigned_to,done_at').gte('prep_date',todayK);if(error)return;
     const have={};(data||[]).forEach(r=>have[r.store+'|'+r.prep_date+'|'+r.item]=r);const now=new Date().toISOString();
