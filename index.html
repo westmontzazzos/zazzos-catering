@@ -407,7 +407,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.4 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -451,7 +451,7 @@ function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
 const showLoc=false;
 let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl}</span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>`<button class="row" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
 function render(){
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -533,7 +533,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dsum]');if(!b)return;const k=b.dataset.dsum;
   {DOPEN.has(k)?DOPEN.delete(k):DOPEN.add(k);render();return}
   const rs=rows().filter(r=>r.event_date===k);viewing=null;
-  $('#ovh').textContent=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});$('#ovb').innerHTML=daySum(rs);$('#ov').showModal()});
+  $('#ovh').textContent=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});$('#ovb').innerHTML=daySum(rs);$('#ov').showModal()});
 $('#ovX').addEventListener('click',()=>$('#ov').close());
 
 // import
@@ -869,7 +869,7 @@ function dayTotals(food){
   }
   return out;
 }
-function dayLabel(k){const[yy,mm,dd]=k.split('-').map(Number);return new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}
+function dayLabel(k){const[yy,mm,dd]=k.split('-').map(Number);return new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 // Where each Day-total number comes from: ticket number + the math, one line per ticket
 const up=(a,b)=>{const x=a/b;return Number.isInteger(x)?`${a} ÷ ${b} = ${x}`:`${a} ÷ ${b} = ${Math.round(x*100)/100} → ${RND(x)}`};
 const PAB={XL:'XL',Full:'F',Half:'H'};
