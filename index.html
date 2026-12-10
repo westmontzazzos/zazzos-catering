@@ -337,6 +337,7 @@ const CHART=[
 function totalFor(r){
   const n=r.qty,sz=String(r.size||'');let m;
   if((m=sz.match(/^(\d+)\s*(pc|half-size)$/)))return (n*+m[1])+' pc';
+  if(/wing/i.test(r.item)&&/tray$/i.test(sz))return (n*(/^small/i.test(sz)?32:72))+' wings';
   if(/meatball/i.test(r.item)&&sz==='lb')return (n*4)+' meatballs';
   if(/^sausage$/i.test(r.item)&&sz==='lb')return (n*2)+' links';
   if(/fruit tray/i.test(r.item))return `${n} cantaloupe, ${n} watermelon, ${n} pineapple, ${n} honeydew, ${n} grape`;
@@ -353,8 +354,10 @@ function totalFor(r){
 function feedsFor(r){
   const n=r.qty,sz=String(r.size||'');
   let m=sz.match(/^(\d+)\s*pc$/);
-  if(m&&/chicken (fingers|tenders)|wings|broasted/i.test(r.item))return +m[1]<10?0:Math.floor(n*+m[1]/2);
-  if(/tenderloin|^ham\b/i.test(r.item)&&/^(xl|x-?large)/i.test(sz))return n*15;
+  if(m&&/chicken (fingers|tenders)|wings|broasted/i.test(r.item))return (+m[1]<10&&!/broasted/i.test(r.item))?0:Math.floor(n*+m[1]/2);
+  if(/tenderloin|ham\b/i.test(r.item)&&/^(xl|x-?large)/i.test(sz))return n*15;
+  if(/(\d+) people$/.test(sz))return n*+sz.match(/(\d+) people$/)[1];
+  if(/wing/i.test(r.item)&&/tray$/i.test(sz))return n*(/^small/i.test(sz)?16:36);
   if(/pan$/i.test(sz)){const k=Object.keys(PAN).find(k=>PAN[k].test(sz));const per={half:10,full:20,xl:30}[k];if(per)return n*per}
   if(sz==='lb'){if(/meatball/i.test(r.item))return n*4;if(/^sausage$/i.test(r.item))return n*4;if(/^(beef|italian beef)$/i.test(r.item))return n*5}
   return 0;
@@ -366,6 +369,8 @@ function sauceName(x){x=String(x).replace(/^catering\s+/i,'').trim();
   if(/^ranch$/i.test(x))return'Ranch';
   if(/ca?e?sar/i.test(x))return'Caesar dressing';
   if(/^b\.?b\.?q$|barbe/i.test(x))return'BBQ sauce';
+  if(/balsamic/i.test(x))return'Balsamic vinaigrette';
+  if(/blue cheese/i.test(x))return'Blue cheese';
   return x.replace(/\b\w/g,c=>c.toUpperCase());}
 function tally(os){
   const food={},sauce={};let missing=0;
@@ -373,8 +378,11 @@ function tally(os){
   for(const o of os){
     if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
     for(const raw of o.items){const c=cleanItem(raw);if(!c)continue;
+      if(c.item==='SAUCE'){addS(sauceName(c.sub)+' ('+c.size+')',c.qty);continue}
       let det=c.detail.split(', ').filter(Boolean);
-      if(c.item==='Salad'){det.forEach(d=>addS(sauceName(d),c.qty));det=[]}
+      if(c.item==='Salad'){det.forEach(d=>addS(/^side\s/i.test(d)?d:sauceName(d),c.qty));det=[]}
+      if(/pc$/.test(c.size)&&/sticks|breadsticks/i.test(c.item))det=det.filter(d=>{if(/^marinara$/i.test(d)){addS('Red sauce cups',c.qty);return false}return true});
+      if(/wings?$/i.test(c.item))det=det.filter(d=>{if(/^(ranch|blue cheese)$/i.test(d)){addS(sauceName(d),c.qty);return false}return true});
       det=det.filter(d=>{let m=d.match(/^w\/\s*(.+)$/i);if(m){addS(sauceName(m[1]),c.qty);return false}
         if(/^catering\s/i.test(d)){addS(sauceName(d),c.qty);return false}return true});
       const row={item:c.item,sub:c.sub,size:c.size,detail:det.join(', ')};

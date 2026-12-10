@@ -73,10 +73,10 @@
     [/\bChese\b|\bChz\b|\bChez\b/gi, 'Cheese'], [/\bSaus\b/gi, 'Sausage'], [/\bPepp?\b|\bPep\b/gi, 'Pepperoni'],
     [/\bStks?\b|\bSTX\b/gi, 'Sticks'], [/\bChx\b/gi, 'Chicken'], [/\bFngrs?\b|\bfing\b/gi, 'Fingers'],
     [/\bPrtzl\b/gi, 'Pretzel'], [/\bItln\b/gi, 'Italian'], [/\bRstd\b/gi, 'Roasted'],
-    [/\bmt bl\b/gi, 'Meatballs'], [/\bAcct\b/gi, ''], [/\bSndwch\b/gi, 'Sandwich'], [/\bMac (n|and|&)\b/gi, 'Mac &']
+    [/\bmt bl\b/gi, 'Meatballs'], [/\bChs\b/gi, 'Cheese'], [/\bBrdsticks\b/gi, 'Breadsticks'], [/\bLemn\b/gi, 'Lemon'], [/\bChix\b/gi, 'Chicken'], [/\bBwlng\b/gi, 'Bowling'], [/\bPiza\b/gi, 'Pizza'], [/\bSasg\b/gi, 'Sausage'], [/\bDZN\b/gi, 'Dozen'], [/\bIND\b/g, 'Individual'], [/\bCaprs\b/gi, 'Caprese'], [/\bAcct\b/gi, ''], [/\bSndwch\b/gi, 'Sandwich'], [/\bMac (n|and|&)\b/gi, 'Mac &']
   ];
   const fix = s => { for (const [a, b] of WORDS) s = s.replace(a, b); return s.replace(/\s{2,}/g, ' ').trim(); };
-  const cap = s => s.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g, (_, p, c) => p + c.toUpperCase()).replace(/\bN\b/g, 'n').replace(/\bW\//g, 'w/').replace(/\bBbq\b/g, 'BBQ');
+  const cap = s => s.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g, (_, p, c) => p + c.toUpperCase()).replace(/\bN\b/g, 'n').replace(/\bW\//g, 'w/').replace(/\bBbq\b/g, 'BBQ').replace(/\bPd\b/g, 'PD').replace(/\bDgn\b/g, 'DGN').replace(/\bByo\b/g, 'BYO');
   const SIZE_MODS = /^(Small|Medium|Large|X-?Large|Half|Full)$/i;
   const PIZZA_SKIP = /^(Thin Crust|Double Dough|Pie Cut|Square Cut|Party Cut|Well Done|Light Bake|Extra Crispy)$/i;
 
@@ -85,42 +85,72 @@
     [/b\.?b\.?q|barbecue/i, 'BBQ Chicken'], [/buff/i, 'Buffalo Chicken'],
     [/(chx|chicken).*(cesr|caesar|ceasar)|(cesr|caesar|ceasar).*(chx|chicken)/i, 'Chicken Caesar'],
     [/cesr|caesar|ceasar/i, 'Caesar'], [/chpd|chopped/i, 'Chopped'], [/spin/i, 'Spinach'],
-    [/pasta/i, 'Pasta'], [/tsd|toss|house|hse/i, 'Tossed'], [/greek/i, 'Greek'], [/cobb/i, 'Cobb'], [/italian|itln/i, 'Italian']
+    [/pasta/i, 'Pasta'], [/tsd|toss|house|hse/i, 'Tossed'], [/greek/i, 'Greek'], [/capr/i, 'Caprese'], [/cobb/i, 'Cobb'], [/italian|itln/i, 'Italian']
   ];
 
   // returns null to hide the item, or { item, sub, size, qty, detail }
   function cleanItem(it) {
-    const mods = (it.mods || []).map(tidy);
-    const name = it.name.replace(/([a-z])([A-Z])/g, '$1 $2'), more = it.more || '';
+    let mods = (it.mods || []).map(tidy);
+    const name = it.name.replace(/([a-z])([A-Z])/g, '$1 $2');
+    let more = it.more || '', note = '';
+    // a shouted second line is a kitchen note, not part of the name
+    if (/special instructions|ketchup|extra |side if|on side/i.test(more) || (more.length > 14 && more === more.toUpperCase() && /[A-Z]{4}/.test(more))) { note = cap(more); more = ''; }
+    if (/^(BYO DESSERT FEE|Sc Upchrg|Service|Delivery|Gratuity)/i.test(name)) return null;
+    const withNote = r => { if (note) r.detail = [r.detail, note].filter(Boolean).join(', '); return r; };
+
+    // Packages: name is the package, the second line and add-ons are what's in it
+    if (/package|sports pack|buffet/i.test(name) && !/^catering package$/i.test(name)) {
+      return withNote({ item: cap(fix(name)), sub: '', size: 'people', qty: it.qty, detail: [more, ...mods].filter(Boolean).map(cap).join(', ') });
+    }
+    // Trays sized Small / Large: "Large Tray" + "Wings"
+    const tr = name.match(/^(Small|Large|Half|Full)\s+Tray$/i);
+    if (tr) return withNote({ item: cap(fix(more.replace(/\s*tray$/i, '') || 'Tray')) + (/wing/i.test(more) ? ' Tray' : /tray$/i.test(more) ? ' Tray' : ''), sub: '', size: cap(tr[1]) + ' tray', qty: it.qty, detail: mods.map(cap).join(', ') });
+    // Chicken by the piece
+    if (/^chicken per piece$/i.test(name)) return withNote({ item: (mods.some(m => /broast/i.test(m)) ? 'Broasted ' : '') + 'Chicken', sub: '', size: '1 pc', qty: it.qty, detail: mods.filter(m => !/broast/i.test(m)).map(cap).join(', ') });
+    // "Open Food" + "UPGRADE TO CHOPPED SALAD"
+    if (/^open food$/i.test(name)) return { item: cap(note || more || 'Open Food'), sub: '', size: '', qty: it.qty, detail: '' };
+    // Dozen breads
+    const dz = name.match(/^(?:dozen|dzn)\s+(.+)$/i);
+    if (dz) return withNote({ item: cap(fix(dz[1])), sub: '', size: 'dozen', qty: it.qty, detail: mods.map(cap).join(', ') });
+    // 12oz Dressing / 12oz Sauce -> listed with sauces
+    const oz2 = name.match(/^(\d+)\s*oz\s*(Dressing|Sauce)$/i);
+    if (oz2) return { item: 'SAUCE', sub: mods[0] || oz2[2], size: oz2[1] + ' oz', qty: it.qty, detail: '' };
+    const ppl = name.match(/^(.+?)\s+(\d+)\s+people$/i);
+    if (ppl) return withNote({ item: cap(fix(ppl[1])), sub: '', size: ppl[2] + ' people', qty: it.qty, detail: '' });
+    // DGN individual pizzas
+    if (/^DGN IND/i.test(name)) return { item: 'DGN Individual Pizza', sub: cap(mods[0] || 'Cheese'), size: (name.match(/\((\d+)\)/) || [, ''])[1] ? name.match(/\((\d+)\)/)[1] + '"' : '', qty: it.qty, detail: '' };
 
     // Salads: only catering (CT ...) or banquet salads count
     if (/s(a)?l(a)?d\b|\bsld\b/i.test(name)) {
-      const isCatering = /^(CT|catering)\b/i.test(name), isBanquet = /\b(BQ|bnqt|banq\w*)\b/i.test(name);
+      const isCatering = /^(CT|catering)\b/i.test(name) || /salad tray$/i.test(name), isBanquet = /\b(BQ|bnqt|banq\w*)\b/i.test(name);
       if (!isCatering && !isBanquet) return null;
-      const rest = name.replace(/^(CT|catering)\b|\b(BQ|bnqt|banq\w*)\b|salad|\bsld\b/gi, ' ');
+      const rest = name.replace(/\btray\b/gi, ' ').replace(/^(CT|catering)\b|\b(BQ|bnqt|banq\w*)\b|salad|\bsld\b/gi, ' ');
       const t = SALAD_TYPES.find(([re]) => re.test(rest));
       const sub = (t ? t[1] : cap(fix(rest)) || 'Salad') + (isBanquet ? ' (banquet)' : '');
       const size = cap(mods.find(m => SIZE_MODS.test(m)) || '');
-      const dressings = mods.filter(m => !SIZE_MODS.test(m)).map(m => /^(house|hse)$/i.test(m) ? 'House' : cap(fix(m)).replace(/Ceasar/i, 'Caesar'));
+      const dressings = mods.filter(m => !SIZE_MODS.test(m) && !/^catering$/i.test(m)).map(m => /^(house|hse)$/i.test(m) ? 'House' : cap(fix(m)).replace(/Ceasar/i, 'Caesar'));
       return { item: 'Salad', sub, size, qty: it.qty, detail: dressings.join(', ') };
     }
 
     // Pizza: 18" / 16" Acct Saus / -7" Chese Pizza
     const pz = name.match(/^-?(\d{1,2})"\s*(.*)$/);
     if (pz) {
-      let kind = fix(pz[2].replace(/\bPizza\b/i, ''));
-      const crust = /crust/i.test(more) && !/^thin crust$/i.test(more) ? cap(more) : '';
+      let kind = fix(pz[2].replace(/\bPizza\b/i, '').replace(/^thin$/i, ''));
+      const isCrust = /crust|deep dish|thin|pan$/i.test(more);
+      const crust = isCrust && !/^thin crust$/i.test(more) ? cap(more) : '';
+      if (more && !isCrust && !kind) kind = fix(more.replace(/\bPizza\b/i, ''));
+      mods = mods.filter(m => !/^thin crust$/i.test(m));
       const tops = mods.filter(m => !PIZZA_SKIP.test(m)).map(cap);
       if (!kind) kind = tops.length ? tops.join(', ') : 'Cheese';
       else if (tops.length) kind += ', ' + tops.join(', ');
       const notes = mods.filter(m => PIZZA_SKIP.test(m)).map(cap);
       if (crust) notes.unshift(crust);
-      return { item: 'Pizza', sub: cap(kind), size: pz[1] + '"', qty: it.qty, detail: notes.join(', ') };
+      return withNote({ item: 'Pizza', sub: cap(kind), size: pz[1] + '"', qty: it.qty, detail: notes.join(', ') });
     }
 
     // Pans: "Full Pan" then "Mostaccioli"
     const pan = name.match(/^(Full|Half|X-Large|Large|Small)\s+Pan$/i);
-    if (pan) return { item: cap(fix(more || 'Pan')), sub: '', size: (/^x-?large$/i.test(pan[1]) ? 'XL' : cap(pan[1])) + ' pan', qty: it.qty, detail: mods.map(cap).join(', ') };
+    if (pan) return withNote({ item: cap(fix(more || note || 'Pan')), sub: '', size: (/^x-?large$/i.test(pan[1]) ? 'XL' : cap(pan[1])) + ' pan', qty: it.qty, detail: mods.map(cap).join(', ') });
 
     // Counted pieces: "(100) Chx Fingers", "(3) Bosco Stks", "(501/2)Pretzel STX"
     const pc = name.match(/^\((\d+?)(1\/2)?\)\s*(.+)$/) || name.match(/^(\d+)()\s+(?!oz)(.+)$/i);
@@ -138,8 +168,8 @@
     if (oz) { size = oz[1] + ' oz'; item = cap(oz[2]); }
     const lb = name.match(/^per lb\s+(.+)$/i);
     if (lb) { item = cap(fix(lb[1])); size = 'lb'; }
-    item = item.replace(/\s+Tray$/i, '').replace(/^Sausage Peppers?$/i, 'Sausage & Peppers');
-    return { item, sub: '', size, qty: it.qty, detail: detail.join(', ') };
+    item = item.replace(/^Sausage Peppers?( Tray)?$/i, 'Sausage & Peppers');
+    return withNote({ item, sub: '', size, qty: it.qty, detail: detail.join(', ') });
   }
 
   const api = { parseDeferred, cleanItem };
