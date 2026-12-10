@@ -155,6 +155,7 @@ body{background:#fff;color:#161616}
 .chkbox{margin:0;padding:10px 14px;background:#fff;border-top:2px solid #E31010;font-size:14px}.chkbox b{display:block;color:var(--burg,#0D0D0D);font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:17px;margin-bottom:2px}.chkbox div{padding:2px 0}
 .top{position:relative}.upbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:600 13px 'DM Sans',sans-serif;letter-spacing:.02em}
 .upbtn:active{background:rgba(255,255,255,.15)}
+.tbl{border-top:1px solid var(--line)}.tbl>summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;list-style:none;cursor:pointer;min-height:44px;box-sizing:border-box}.tbl>summary::-webkit-details-marker{display:none}.tbl>summary b{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.06em;font-size:17px;color:var(--burg)}.tbl[open]>summary{border-bottom:1px solid var(--line)}
 .kd summary{display:flex;justify-content:space-between;gap:10px;font-size:15px;list-style:none;cursor:pointer;padding:1px 0}.kd summary::-webkit-details-marker{display:none}
 .kd[open] summary{color:var(--burg,#0D0D0D);font-weight:600}
 .kd ul{margin:2px 0 6px;padding:6px 10px;list-style:none;background:#fff;border-radius:8px;font-size:13px}.kd li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--mut)}.kd li b{color:var(--ink);font-family:'DM Mono',monospace;font-weight:500;white-space:nowrap}
@@ -407,7 +408,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.4 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.5 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -980,11 +981,13 @@ function card(lbl,os,cls){
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const pi=PRINT_SETS.push({lbl,os})-1;
     return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${keyHTML}
-    <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${noPz(food).map(tr).join('')}</tbody>
+    <details class="tbl" data-tbl="${esc(lbl)}"${TBL_OPEN.has(lbl)?' open':''}><summary><b>Table</b><span class="car">▾</span></summary><table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${noPz(food).map(tr).join('')}</tbody>
     ${pies&&!$('#hidePz').checked?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
-    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
+    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table></details>
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
 let brange='0';
+const TBL_OPEN=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('tbl')){d.open?TBL_OPEN.add(d.dataset.tbl):TBL_OPEN.delete(d.dataset.tbl);const c=d.querySelector('.car');if(c)c.textContent=d.open?'▴':'▾'}},true);
 function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}
 function renderBreakdown(){
   PRINT_SETS=[];
