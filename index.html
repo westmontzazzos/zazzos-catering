@@ -191,6 +191,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 #s-breakdown .bar.rng{padding-top:calc(10px + env(safe-area-inset-top))!important;padding-bottom:8px;position:sticky;top:0;z-index:15;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.05)}
 .hidepz{flex-basis:100%;margin-top:2px}
 .dock{position:fixed}.dockpz{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:600;white-space:nowrap;gap:8px;min-height:44px}.dockpz input{width:22px;height:22px;min-height:22px}
+.tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
+.ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -327,6 +329,12 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="df"><button type="button" class="btn del" id="edDel">Delete</button><span class="sp"></span><button type="button" class="btn ghost" id="edX">Cancel</button><button class="btn" id="edSave">Save</button></div>
 </form></dialog>
 
+<dialog id="ov"><div>
+  <div class="dh" id="ovh"></div>
+  <div class="db" id="ovb"></div>
+  <div class="df"><button type="button" class="btn ghost" id="ovEd">Edit</button><span class="sp"></span><button type="button" class="btn" id="ovX">Close</button></div>
+</div></dialog>
+
 <dialog id="im"><div>
   <div class="dh">Import Deferred Tickets</div>
   <div class="db">
@@ -339,7 +347,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v1.5 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v1.6 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -428,8 +436,23 @@ $('#edX').addEventListener('click',()=>$('#ed').close());
 $('#addBtn').addEventListener('click',()=>openEd(null));
 $('#out').addEventListener('click',e=>{
   const a=e.target.closest('[data-add]');if(a){openEd(null,a.dataset.add);return}
-  const b=e.target.closest('[data-id]');if(b)openEd(DATA.find(r=>r.id===b.dataset.id));
+  const b=e.target.closest('[data-id]');if(b)openOrder(DATA.find(r=>r.id===b.dataset.id));
 });
+let viewing=null;
+function openOrder(r){
+  if(!r)return;viewing=r;
+  const d=new Date(r.event_date+'T12:00');
+  $('#ovh').textContent=(r.ticket?'#'+r.ticket+' · ':'')+r.location;
+  const its=(r.items||[]).filter(i=>i&&!i.__check);
+  $('#ovb').innerHTML=`<div class="ovi"><b>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${ft(r.event_time)}</b><span class="tag ${r.order_type}">${esc(r.order_type)}</span></div>
+  ${r.customer?`<div>${esc(r.customer)}</div>`:''}${r.notes?`<div class="ovn">${esc(r.notes)}</div>`:''}
+  ${its.length?`<table class="ovt">${its.map(i=>`<tr><td class="n">${i.qty??''}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(esc).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td><td class="money">${i.price!=null?fm(i.price):''}</td></tr>`).join('')}</table>`:'<div class="ovn">No item list for this order. Re-upload the report to add it.</div>'}
+  <div class="ovi ovtot"><b>Total</b><span class="money">${fm(r.amount)}</span></div>`;
+  $('#ov').showModal();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;e.preventDefault();e.stopPropagation();openOrder(DATA.find(r=>r.location===loc&&String(r.ticket)===b.dataset.tk))});
+$('#ovX').addEventListener('click',()=>$('#ov').close());
+$('#ovEd').addEventListener('click',()=>{$('#ov').close();openEd(viewing)});
 
 // import
 let parsed=[];
@@ -863,7 +886,7 @@ function card(lbl,os,cls){
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(os);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{const parts=bd[a]||[];
-      return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li><span>${esc(p[0])}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
+      return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const pi=PRINT_SETS.push({lbl,os})-1;
