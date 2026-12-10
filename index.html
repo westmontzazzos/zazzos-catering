@@ -476,7 +476,7 @@ function tally(os){
     const people=o.order_type==='Dine-in'&&!heads.size?Math.max(0,...cl.filter(x=>isPP(x)).map(x=>x.c.qty)):0;
     for(const x of cl){if(x.skip)continue;const raw=x.raw,c=x.c;
       if(c.item==='SAUCE'){addS(sauceName(c.sub)+' ('+c.size+')',c.qty);continue}
-      if(PKG(c,{...raw,mods:[...(raw.mods||[]),...choices,...(upgrade?[upgrade]:[])],up:upgrade},food,addS))continue;
+      if(PKG(c,{...raw,mods:[...(raw.mods||[]),...choices,...(upgrade?[upgrade]:[])],up:upgrade,hasCP:cl.some(y=>/^catering package$/i.test(y.c.item))},food,addS))continue;
       if(people>=8&&isPP(x)&&c.qty===people){perPerson(c,food,addS,famStyle);continue}
       if(/^catering package$/i.test(c.item)){const b=Math.ceil(c.qty/10);const id='Catering Package||bundles of 10|for '+c.qty+' people';(food[id]=food[id]||{item:'Catering Package',sub:'',size:'bundles of 10',detail:'for '+c.qty+' people',qty:0}).qty+=b;continue}
       let det=c.detail.split(', ').filter(Boolean);
@@ -557,6 +557,8 @@ function PKG(c,raw,food,addS){
     if(/caesar|ceasar/i.test(st||'')&&!ds.length)addS('Caesar dressing',ns);
   };
   add(c.item,'','people',n,'');
+  // plates, napkins, forks, knives in bundles of 10 come with these packages
+  if(/ultimate|sports pack|zazzo'?s package|buffet|family style/i.test(c.item)&&!raw.hasCP){const id='Catering Package||bundles of 10|for '+n+' people';(food[id]=food[id]||{item:'Catering Package',sub:'',size:'bundles of 10',detail:'for '+n+' people',qty:0}).qty+=Math.ceil(n/10)}
   if(/zazzo'?s package/i.test(c.item)){
     add('Ham','','',Math.ceil(n/15),from);
     addPans('Mostaccioli',sauce?cap1(sauce):'Marinara');
