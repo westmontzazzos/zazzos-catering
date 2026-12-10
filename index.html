@@ -187,6 +187,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   .ps-t td b{font-weight:500}
   .ps-p td:first-child{width:30%}.ps-p td:nth-child(2){width:18%}
   .ps-p td.from{font-size:8.5pt;color:#6B6660;line-height:1.35}
+  .pb{padding:5px 0;border-bottom:1px solid #E2E0DC;page-break-inside:avoid}.pb .rh,.pb .rl{display:flex;justify-content:space-between}.pb .rh{font-weight:600;font-size:10.5pt}.pb .rl{padding-left:14pt;color:#555153}.pb.rtot{border-top:2px solid #161616;border-bottom:0;margin-top:4px}
   .ps-r td b,.ps-r td small{display:block}.ps-r td small{font-size:8.5pt;color:#555153}.ps-r tfoot td{border-top:2px solid #161616;font-weight:600}.ps-note{font-size:8.5pt;color:#555153;margin:6px 0 0}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
@@ -204,7 +205,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .dsum{display:grid;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.dsum>div{display:flex;justify-content:space-between}.dsum .dst{font-weight:800;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
 .dnb{cursor:pointer;text-decoration:underline}
 .rbar .seg{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%;flex-basis:100%}.rbar .seg button{justify-content:center;text-align:center;width:100%}
-.rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:8.6em}
+.rw{padding:0 max(4vw,14px) 40px}.rbar .mon{flex:1;min-width:0;white-space:nowrap}
+.rb{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:3px}.rb .rh,.rb .rl{display:flex;justify-content:space-between;gap:10px}.rb .rh{font-weight:800;font-size:16px}.rb .rl{font-size:15px;color:var(--mut);padding-left:14px}.rb .rl .money{color:var(--ink)}.rb.rtot{border-top:2px solid var(--ink)}.rb.rtot .rh{font-size:18px}
 .rt{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.rt th{font-size:11px;color:var(--mut);font-weight:600;text-align:left;padding:8px 3px 4px}.rt td{padding:8px 3px;border-top:1px solid var(--line);vertical-align:top}.rt th:first-child{width:19%}
 .rt th:first-child,.rt td:first-child{padding-left:10px}.rt th:last-child,.rt td:last-child{padding-right:10px}.rt .r{text-align:right}
 .rt td b{display:block;font-family:'DM Mono',monospace;font-weight:700}.rt td small{display:block;font-family:'DM Mono',monospace;font-size:10.5px;color:var(--mut);white-space:nowrap}
@@ -388,7 +390,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.4 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.5 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -414,7 +416,7 @@ function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'non
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();
+  err('');const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
 }
 function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel);
   return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
@@ -424,7 +426,7 @@ function tkSig(date,time,type,amount,lines){const L=lines||[];const ti=L.findInd
 function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\d+)\s+\d+:\d+\s*(am|pm)\s+(.+)$/i);return m?{who:m[3],on:m[1]}:null}
 async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
   const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
-const TYPES=[['Delivery','Delivery'],['Pickup','Pickup'],['Dine-in','Dine-in']];
+const TYPES=[['Delivery','Delivery'],['Dine-in','Dine-in'],['Pickup','Pickup']];
 function daySum(rs){const t=TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return[l,x.length,x.reduce((s,r)=>s+r.amount,0)]});
   return `<div class="dsum">${t.map(([l,n,a])=>`<div><span>${l} (${n})</span><span class="money">${fm(a)}</span></div>`).join('')}<div class="dst"><span>Total (${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></div>`}
 const DOPEN=new Set();
@@ -1110,19 +1112,18 @@ function rptRows(){const[y,mo]=ym;const all=rows();const out=[];
   else{let d=1;while(d<=last){const dow=new Date(y,mo,d).getDay(),e=Math.min(last,d+6-dow);const a=key(new Date(y,mo,d)),b=key(new Date(y,mo,e));out.push(pack(d===e?md(d):md(d)+' – '+new Date(y,mo,e).getDate(),inM.filter(r=>r.event_date>=a&&r.event_date<=b)));d=e+1}}
   return{title:new Date(y,mo,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}),rows:out,all:inM}}
 function rptCells(rs){return TYPES.map(([k])=>{const x=rs.filter(r=>r.order_type===k);return[x.length,x.reduce((s,r)=>s+r.amount,0)]}).concat([[rs.length,rs.reduce((s,r)=>s+r.amount,0)]])}
-function rptTable(R,cls){const c=(n,a)=>`<td class="r"><b>${n}</b><small>${fm(a)}</small></td>`;
-  return `<table class="${cls}"><thead><tr><th>${rby==='day'?'Day':rby==='week'?'Week':'Month'}</th><th class="r">Delivery</th><th class="r">Pickup</th><th class="r">Dine-in</th><th class="r">Total</th></tr></thead><tbody>
-  ${R.rows.length?R.rows.map(x=>`<tr><td>${esc(x.lbl)}</td>${rptCells(x.rs).map(([n,a])=>c(n,a)).join('')}</tr>`).join(''):'<tr><td colspan="5">No caterings.</td></tr>'}
-  </tbody><tfoot><tr><td>${rby==='month'?'Year':'Month'} total</td>${rptCells(R.all).map(([n,a])=>c(n,a)).join('')}</tr></tfoot></table>`}
+function rptBlock(lbl,rs,cls){const tot=rs.reduce((s,r)=>s+r.amount,0);
+  return `<div class="${cls}"><div class="rh"><span>${esc(lbl)} (${rs.length})</span><span class="money">${fm(tot)}</span></div>${TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return `<div class="rl"><span>${l} (${x.length})</span><span class="money">${fm(x.reduce((s,r)=>s+r.amount,0))}</span></div>`}).join('')}</div>`}
+function rptList(R,cls){return (R.rows.length?R.rows.map(x=>rptBlock(x.lbl,x.rs,cls)).join(''):`<div class="${cls}"><div class="rl"><span>No caterings.</span></div></div>`)+rptBlock((rby==='month'?'Year':'Month')+' total',R.all,cls+' rtot')}
 function renderReport(){document.querySelectorAll('#rby button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===rby));
   const R=rptRows();$('#rmon').textContent=R.title;
-  $('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span><small>${R.all.length} order${R.all.length===1?'':'s'}</small></h3>${rptTable(R,'rt')}</section>`}
+  $('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span><small>${R.all.length} order${R.all.length===1?'':'s'}</small></h3><div class="rlist">${rptList(R,'rb')}</div></section>`}
 $('#rptBtn').addEventListener('click',()=>{location.hash=Object.keys(STORES).find(k=>STORES[k]===loc)+'-report'});
 $('#rby').addEventListener('click',e=>{const b=e.target.closest('[data-by]');if(!b)return;rby=b.dataset.by;if(rby==='month')ryr=ym[0];renderReport()});
 $('#rprev').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])-1;else ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderReport()});
 $('#rnext').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])+1;else ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderReport()});
 $('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${esc(loc)} · ${rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rptTable(R,'ps-t ps-r')}</div>`;
+  $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${esc(loc)} · ${rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rptList(R,'pb')}</div>`;
   const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()});
 const STORES={darien:'Darien',westmont:'Westmont'};
 function go(){
