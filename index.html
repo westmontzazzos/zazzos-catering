@@ -439,7 +439,7 @@ function tally(os){
 //  Zazzo's: ham 1 / 15, mostaccioli + mashed potatoes + veggies in pans to cover headcount, 1 salad / 20, rolls by the dozen
 //  Sports Pack: sausage & peppers trays (small up to 15, large up to 30), Italian beef 1 lb / 5, wings 2 / person, mac & cheese pans, rolls by the dozen
 //  Family style: tables of 8-10 (fewest tables of up to 10); chicken & sausage/peppers = (table size + 5) per table + FAMILY_EXTRA;
-//    each table gets a half pan of mostaccioli, mixed veggies, mashed potatoes, 1 salad and 1 dozen rolls
+//    each table gets a half pan of mostaccioli, mixed veggies, mashed potatoes, 1 salad; bread 1 piece per person
 //  Buffet: like Zazzo's (mostaccioli / mashed / veggie pans, salad 1 / 20, rolls by the dozen) + chicken 2 pc / person + Italian beef 1 lb / 5
 //  Ultimate: Italian beef 1 lb / 5, broasted chicken 2 pc / person, mostaccioli pans to cover headcount, 1 salad / 20, bread rolls by the dozen
 const FAMILY_EXTRA=10;
@@ -500,7 +500,8 @@ function PKG(c,raw,food,addS){
     const t=Math.ceil(n/10),pcs=n+5*t+FAMILY_EXTRA;
     add('Broasted Chicken','','1 pc',pcs,from+` (${t} tables)`);
     add('Sausage & Peppers','','pieces',pcs,from+` (${t} tables)`);
-    add('Mostaccioli',sauce?cap1(sauce):'Marinara','Half pan',t,from);
+    const pasta=(parts.find(p=>/^(mostaccioli|spaghetti|fettuccine|penne|rigatoni)$/i.test(p))||'Pasta');
+    add(cap1(pasta),sauce?cap1(sauce):'','Half pan',t,from);
     add('Mixed Veggies','','Half pan',t,from);
     add('Mashed Potatoes','','Half pan',t,from);
     { const st=raw.up||parts.find(p=>/^(tossed|house|chopped|caesar|ceasar)$/i.test(p));
@@ -508,7 +509,7 @@ function PKG(c,raw,food,addS){
       add('Salad',sub,'',t,from+' (1 per table)');
       const ds=parts.filter(p=>/^(ranch|balsamic|italian|french|blue cheese)/i.test(p));
       ds.forEach(d=>addS(sauceName(d),t));if(!ds.length&&!/caesar/i.test(sub))addS('Dressing not on ticket ('+c.item+')',t);if(/caesar/i.test(sub))addS('Caesar dressing',t);
-      add('Bread Rolls','','dozen',t,from+' (1 dozen per table)'); }
+      add('Bread Rolls','','dozen',Math.ceil(n/12),from+` (1 per person = ${n})`); }
     return true;
   }
   if(/buffet/i.test(c.item)){
