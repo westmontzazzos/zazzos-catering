@@ -329,8 +329,8 @@ const SZ=s=>{const m=String(s).match(/^(\d+)/);if(m)return +m[1];const o={small:
 // Prep rules from the kitchen chart: pieces per pan / per lb / bags per salads
 const PAN={half:/^(half|small)/i,full:/^(full|large)/i,xl:/^x-?large|^xl/i};
 const CHART=[
-  [/chicken parm/i,{half:5,full:10,xl:15},'pc, cut in ½'],[/lemon chicken/i,{half:5,full:10,xl:15},'pc, cut in ½'],
-  [/egg ?plant/i,{half:20,full:40,xl:60},'pc'],[/grilled chicken/i,{half:10,full:20,xl:30},'pc'],
+  [/chicken parm/i,{half:5,full:10,xl:15},'HALVES'],[/lemon chicken/i,{half:5,full:10,xl:15},'HALVES'],
+  [/egg ?plant/i,{half:20,full:40,xl:60},'pc'],[/grilled chicken/i,{half:10,full:20,xl:30},'whole pieces'],
   [/sausage (&|and) peppers?/i,{half:8,full:15},'links, cut in ½'],[/italian (roasted )?potato/i,{half:5,full:10,xl:15},'potatoes, cut in 4'],
   [/mashed/i,{xl:3},'bags powder'],[/wing tray|^wings?$/i,{half:32,xl:72},'wings']
 ];
@@ -345,7 +345,7 @@ function totalFor(r){
   if(/sausage (&|and) peppers?/i.test(r.item)&&/^(small|large)$/i.test(sz))return (n*(/^small$/i.test(sz)?7:14))+' links, cut in ½';
   if(r.item==='Salad')return Math.ceil(n/2)+(Math.ceil(n/2)>1?' bags':' bag');
   for(const[re,per,unit]of CHART)if(re.test(r.item)){
-    const k=Object.keys(PAN).find(k=>PAN[k].test(sz));if(k&&per[k])return (n*per[k])+' '+unit}
+    const k=Object.keys(PAN).find(k=>PAN[k].test(sz));if(k&&per[k]){const c=n*per[k];return unit==='HALVES'?`${c} breasts, cut in ½ = ${c*2} halves`:c+' '+unit}}
   return '';
 }
 // Servings from the kitchen chart: pans half 10 / full 20 / XL 30; meatballs 1 per person (4/lb); sausage 2 links/lb, ½ link per person; beef 1 lb per 5;
