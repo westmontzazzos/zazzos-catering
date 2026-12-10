@@ -408,7 +408,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.6 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.7 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -658,7 +658,8 @@ function tally(os){
     const famStyle=/family\s*style/i.test(JSON.stringify(o.items)+' '+(o.notes||'')+' '+(o.customer||''));
     const people=o.order_type==='Dine-in'&&!pk.length?Math.max(0,...cl.filter(x=>isPP(x)).map(x=>x.c.qty)):0;
     for(const x of cl){if(x.skip)continue;const raw=x.raw,c=x.c;
-      if(c.item==='SAUCE'){addS(sauceName(c.sub)+' ('+c.size+')',c.qty);continue}
+      // à la carte containers: Speedline prints 12 oz, they're all 16 oz
+      if(c.item==='SAUCE'){const dr=/dressing/i.test(raw.name||'')||/ca?e?sar|ranch|house|balsamic|italian|french/i.test(c.sub);const nm=(dr?sauceName(c.sub).replace(/\s*dressing$/i,''):String(c.sub)).replace(/ceasar/i,'Caesar');addS((dr?'SD|':'')+nm+' (16 oz)',c.qty);continue}
       const fl=[];const isP=PKG(c,{...raw,multi:pk.length>1,flags:fl,up:upgrade,hasCP:cl.some(y=>/^catering package$/i.test(y.c.item)),dineIn:o.order_type==='Dine-in'},food,addS);fl.forEach(f=>checks.push('#'+o.ticket+' '+f));if(isP)continue;
       if(people>=8&&isPP(x)&&c.qty===people){perPerson(c,food,addS,famStyle);continue}
       if(/^catering package$/i.test(c.item)){const b=RND(c.qty/10);const id='Catering Package||bundles of 10|for '+c.qty+' people';(food[id]=food[id]||{item:'Catering Package',sub:'',size:'bundles of 10',detail:'for '+c.qty+' people',qty:0}).qty+=b;continue}
@@ -806,7 +807,7 @@ const dressLabel=n=>sName('SD|'+n);const _oldDress=n=>'Dressing – '+String(n).
 function saladDress(addS,list,sub,q){
   const ds=[...new Set((list||[]).filter(d=>d&&!/^side\s/i.test(d)&&!/^(catering|plain)$/i.test(d)).map(sauceName))];
   const sides=(list||[]).filter(d=>/^side\s/i.test(d));
-  sides.forEach(s=>{addS('SD|'+s,q);if(DRESS_LOG)DRESS_LOG.push([s,q,`${fq(q)} ${sub} side`])});
+  // anything ordered on the side doesn't count
   let parts;
   if(ds.length===1)parts=[[ds[0],2*q,`${fq(q)} ${sub} × 2`]];
   else if(ds.length>=2){const each=2/ds.length;parts=ds.map(d=>[d,each*q,`${fq(q)} ${sub} × ${fq(each)}`])}
