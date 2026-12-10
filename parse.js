@@ -150,7 +150,7 @@
 
     // Pans: "Full Pan" then "Mostaccioli"
     const pan = name.match(/^(Full|Half|X-Large|Large|Small)\s+Pan$/i);
-    if (pan) return withNote({ item: cap(fix(more || note || 'Pan')), sub: '', size: (/^x-?large$/i.test(pan[1]) ? 'XL' : cap(pan[1])) + ' pan', qty: it.qty, detail: mods.map(cap).join(', ') });
+    if (pan) return withNote({ item: cap(fix(more || note || 'Pan')).replace(/^Baked Mostaccioli$/, 'Mostaccioli'), sub: '', size: (/^x-?large$/i.test(pan[1]) ? 'XL' : cap(pan[1])) + ' pan', qty: it.qty, detail: mods.map(cap).join(', ') });
 
     // Counted pieces: "(100) Chx Fingers", "(3) Bosco Stks", "(501/2)Pretzel STX"
     const pc = name.match(/^\((\d+?)(1\/2)?\)\s*(.+)$/) || name.match(/^(\d+)()\s+(?!oz)(.+)$/i);
