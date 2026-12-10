@@ -147,14 +147,14 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .bday>h3,.ld h3{background:#fff;color:var(--burg);font-size:22px;border-bottom:2px solid var(--burg)}
 .ld.today h3,.bday.today>h3{background:var(--burg);color:#fff}
 .bday.combo>h3{background:#0D0D0D;color:#fff;font-size:20px}
-.bday .key{background:#FBF5EA}.bday .key>b{color:var(--burg);font-size:17px}
+.bday .key{background:#fff}.bday .key>b{color:var(--burg);font-size:17px}
 .seg button{white-space:nowrap}
-.pt .sc th{color:var(--burg);font-size:17px;background:#FBF5EA}
+.pt .sc th{color:var(--burg);font-size:17px;background:#fff}
 .pt td{color:#161616}.pt td small,.pt .sz{color:var(--mut)}
 .tile b{color:var(--burg);font-size:24px}
 .tile{border:1px solid #EFEDEA}
 .dh{color:var(--burg)}
-.chkbox{margin:0;padding:10px 14px;background:#FFF4E0;border-top:2px solid var(--gold,#F4AC3D);font-size:14px}.chkbox b{display:block;color:var(--burg,#590D0D);font-family:'DM Serif Display',serif;font-weight:400;font-size:17px;margin-bottom:2px}.chkbox div{padding:2px 0}
+.chkbox{margin:0;padding:10px 14px;background:#fff;border-top:2px solid #E31010;font-size:14px}.chkbox b{display:block;color:var(--burg,#590D0D);font-family:'DM Serif Display',serif;font-weight:400;font-size:17px;margin-bottom:2px}.chkbox div{padding:2px 0}
 .top{position:relative}.upbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:600 13px 'Inter',sans-serif;letter-spacing:.02em}
 .upbtn:active{background:rgba(255,255,255,.15)}
 .kd summary{display:flex;justify-content:space-between;gap:10px;font-size:15px;list-style:none;cursor:pointer;padding:1px 0}.kd summary::-webkit-details-marker{display:none}
@@ -197,7 +197,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .dock{position:fixed}.dockpz{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:600;white-space:nowrap;gap:8px;min-height:44px}.dockpz input{width:22px;height:22px;min-height:22px}
 .tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
-.ovchg{display:grid;gap:8px;background:#FFF3E0;border:1px solid #F5B66B;border-radius:12px;padding:10px 12px;font-weight:700;color:#8A4B00}
+.ovchg{display:grid;gap:8px;background:#fff;border:1px solid #E31010;border-radius:12px;padding:10px 12px;font-weight:700;color:#E31010}
 .pick.two{grid-template-columns:1fr 1fr;padding-bottom:4px}.pick.two .tile{min-height:110px}.pick.two .tile[aria-pressed=true]{background:#E31010;border-color:#E31010}.pick.two .tile[aria-pressed=true] b,.pick.two .tile[aria-pressed=true] i{color:#fff}
 .upin{display:grid;gap:12px}
 .cxf{display:grid;gap:8px}.cxf input{width:100%}.cxc .row2{display:flex;gap:8px;flex-wrap:wrap}
@@ -240,11 +240,11 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .ucard h3{margin:0;padding:12px 14px;font-family:'DM Serif Display',serif;font-weight:400;font-size:21px;color:var(--burg,#590D0D);border-bottom:2px solid var(--burg,#590D0D);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .ucard h3 small{font-family:'Inter',sans-serif;font-size:13px;color:var(--mut)}
 .ucard .ub{padding:10px 14px;display:grid;gap:6px;font-size:15px}
-.ucard .ok{color:#1E8449;font-weight:600}.ucard .warn{color:#B35900;font-weight:600}
+.ucard .ok{color:#161616;font-weight:600}.ucard .warn{color:#E31010;font-weight:600}
 .ucard ul{margin:0;padding-left:18px}.ucard li{margin:2px 0}
 .ucard .row2{display:flex;justify-content:space-between;gap:8px}
 .ucard select{width:auto;min-height:40px}
-.donebox{background:#E7F6EE;color:#1E8449;border-radius:12px;padding:12px 14px;font-weight:600}
+.donebox{background:#fff;border:1px solid #EFEDEA;box-shadow:var(--sh);color:#161616;border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
 <section class="screen" id="s-upload">
   <p class="lead">1. Pick the store</p>
@@ -369,7 +369,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.1 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.2 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
