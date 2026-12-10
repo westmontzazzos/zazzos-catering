@@ -211,6 +211,8 @@ body{background:#fff;color:#161616}
 .dnb{cursor:pointer;text-decoration:underline}
 .rbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.rbar .seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);width:100%}.rcust{grid-column:1/-1;display:flex;align-items:center;gap:8px}.rcust input{min-height:44px;flex:1;min-width:0}
 .rbar .nav:disabled{opacity:.35}
+.pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
+.key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
 .rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .rb{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:3px}.rb .rh,.rb .rl{display:flex;justify-content:space-between;gap:10px}.rb .rh{font-weight:800;font-size:16px}.rb .rl{font-size:15px;color:var(--mut);padding-left:14px}.rb .rl .money{color:var(--ink)}.rb.rtot{border-top:2px solid var(--ink)}
@@ -250,6 +252,7 @@ body{background:#fff;color:#161616}
     <button class="tile" data-go="darien"><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
     <button class="tile alt" data-go="westmont"><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
     <button class="tile cx" id="cxTile" data-go="cancelled"><i>✖</i><b>Cancelled tickets</b><span id="cntCx">&nbsp;</span></button>
+    <button class="tile cx" id="chTile" data-go="changes"><i>✎</i><b>Ticket changes</b><span id="cntCh">&nbsp;</span></button>
   </div>
 </section>
 
@@ -287,6 +290,10 @@ body{background:#fff;color:#161616}
 
 <section class="screen" id="s-cancelled">
   <div class="upw" id="cxOut"></div>
+</section>
+
+<section class="screen" id="s-changes">
+  <div class="upw" id="chOut"></div>
 </section>
 
 <section class="screen" id="s-menu">
@@ -351,11 +358,13 @@ body{background:#fff;color:#161616}
   <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
 </div>
-<div class="bar" style="padding-bottom:4px">
+<div class="bar pbar" style="padding-bottom:4px">
   <button class="nav" id="bprev" aria-label="Previous month">‹</button>
   <div class="mon" id="bmon"></div>
   <button class="nav" id="bnext" aria-label="Next month">›</button>
-  <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
+  <input type="checkbox" id="bpast" hidden>
+  <button class="rtile" id="bPastBtn" type="button">Past</button>
+  <button class="rtile" id="bShareBtn" type="button">Share</button>
 </div>
 <div class="bdw" id="bout"></div>
 </section>
@@ -408,7 +417,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.7 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.8 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -418,6 +427,7 @@ const SB_URL='https://bkrgefddyculihfdhjwb.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrcmdlZmRkeWN1bGloZmRoandiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNzM0ODEsImV4cCI6MjA5NTk0OTQ4MX0.YhIsgS3IkRyTSeVG011EPqhZvX0UbR-tXcCLGoOSMEI';
 const db=supabase.createClient(SB_URL,SB_KEY);
 const T='catering_orders';
+let PREP_SYNC=null,SHARE=false,PREP=[],PSTAFF=[];
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -978,7 +988,7 @@ function card(lbl,os,cls){
     const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(os);
-    const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{const parts=bd[a]||[];
+    const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,a,b);const parts=bd[a]||[];
       return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
@@ -989,11 +999,45 @@ function card(lbl,os,cls){
     ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table></details>
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
 let brange='0';
+function keyLines(os){const {food,sauce}=tally(os);const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
+  return dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]))}
+const PT='cat_prep_items',PS='cat_prep_staff';let prepSig='',prepT=null,prepBusy=false;
+PREP_SYNC=()=>{clearTimeout(prepT);prepT=setTimeout(syncPrep,1200)};
+async function syncPrep(){if(prepBusy){PREP_SYNC();return}
+  const want={};
+  for(const L of ['Darien','Westmont']){const os=DATA.filter(r=>r.location===L&&r.event_date>=todayK);const days={};os.forEach(o=>(days[o.event_date]=days[o.event_date]||[]).push(o));
+    for(const d in days)for(const [item,qty] of keyLines(days[d]))want[L+'|'+d+'|'+item]={store:L,prep_date:d,item,qty:String(qty)}}
+  const sig=JSON.stringify(want);if(sig===prepSig)return;prepBusy=true;
+  try{const{data,error}=await db.from(PT).select('id,store,prep_date,item,qty,assigned_to,done_at').gte('prep_date',todayK);if(error)return;
+    const have={};(data||[]).forEach(r=>have[r.store+'|'+r.prep_date+'|'+r.item]=r);const now=new Date().toISOString();
+    const ins=Object.keys(want).filter(k=>!have[k]).map(k=>want[k]);
+    if(ins.length){const{error:e}=await db.from(PT).upsert(ins,{onConflict:'store,prep_date,item',ignoreDuplicates:true});if(e)return}
+    for(const k in want){const e=have[k];if(e&&e.qty!==want[k].qty)await db.from(PT).update({qty:want[k].qty,prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,updated_at:now}).eq('id',e.id)}
+    for(const k in have){if(want[k])continue;const e=have[k];
+      if(!e.done_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
+      else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,updated_at:now}).eq('id',e.id)}
+    prepSig=sig;if(SHARE){await loadPrep();if(route==='breakdown')renderBreakdown()}}
+  finally{prepBusy=false}}
+async function loadPrep(){const[a,b]=await Promise.all([db.from(PT).select('*').gte('prep_date',todayK),db.from(PS).select('id,name,store').order('name')]);
+  if(a.error||b.error){err('Prep lists are not set up yet. Run the Cat Prep setup in Supabase.');PREP=[];PSTAFF=[];return}
+  PREP=a.data||[];PSTAFF=b.data||[]}
+let prepChan=null;
+function prepLive(){if(prepChan)return;try{prepChan=db.channel('prep-main').on('postgres_changes',{event:'*',schema:'public',table:PT},async()=>{if(SHARE){await loadPrep();if(route==='breakdown')renderBreakdown()}}).on('postgres_changes',{event:'*',schema:'public',table:PS},async()=>{if(SHARE){await loadPrep();if(route==='breakdown')renderBreakdown()}}).subscribe()}catch(e){}}
+prepLive();
+function shareLine(d,a,b){const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===a);const staff=PSTAFF.filter(s=>s.store===loc);const nm=id=>(PSTAFF.find(s=>s.id===id)||{}).name||'—';
+  const when=s=>new Date(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  return `<div class="kshare"><div class="kl"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>
+    <select data-asg="${esc(d)}|${esc(a)}" aria-label="Assign ${esc(a)}"><option value="">Not assigned</option>${staff.map(s=>`<option value="${s.id}"${r&&r.assigned_to===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select>
+    ${r&&r.done_at?`<small class="ok">✓ Done by ${esc(nm(r.done_by))} · ${esc(when(r.done_at))}</small>`:''}${r&&r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(r.prev_qty)}</small>`:''}</div>`}
+document.addEventListener('change',async e=>{const s=e.target.closest('[data-asg]');if(!s)return;const i=s.dataset.asg.indexOf('|'),d=s.dataset.asg.slice(0,i),item=s.dataset.asg.slice(i+1);
+  const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===item);const v=s.value||null;s.disabled=true;
+  const q=r?db.from(PT).update({assigned_to:v,updated_at:new Date().toISOString()}).eq('id',r.id):db.from(PT).upsert({store:loc,prep_date:d,item,qty:'',assigned_to:v},{onConflict:'store,prep_date,item'});
+  const{error}=await q;s.disabled=false;if(error){err('Could not save. Try again.');return}if(r)r.assigned_to=v;else await loadPrep()});
 const TBL_OPEN=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('tbl')){d.open?TBL_OPEN.add(d.dataset.tbl):TBL_OPEN.delete(d.dataset.tbl);const c=d.querySelector('.car');if(c)c.textContent=d.open?'▴':'▾'}},true);
 function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}
 function renderBreakdown(){
-  PRINT_SETS=[];
+  PRINT_SETS=[];$('#bPastBtn').setAttribute('aria-pressed',$('#bpast').checked);$('#bShareBtn').setAttribute('aria-pressed',SHARE);
   document.querySelectorAll('#brange button,#ball button[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
   $('#pbdRow').hidden=!pbdOpen;$('#pbdBtn').setAttribute('aria-pressed',String(pbdOpen));$('#allBtn').setAttribute('aria-pressed',String(!pbdOpen));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
@@ -1030,6 +1074,8 @@ $('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
 $('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
 $('#bpast').addEventListener('change',renderBreakdown);
+$('#bPastBtn').addEventListener('click',()=>{$('#bpast').checked=!$('#bpast').checked;renderBreakdown()});
+$('#bShareBtn').addEventListener('click',async()=>{SHARE=!SHARE;if(SHARE)await loadPrep();renderBreakdown()});
 $('#hidePz').addEventListener('change',renderBreakdown);
 // ---------- Upload screen ----------
 let upSets=[];
@@ -1096,9 +1142,40 @@ $('#upGo').addEventListener('click',async()=>{
   $('#upOut').innerHTML=`<div class="donebox">✓ Saved ${saved} tickets${removed?`, ${removed} moved to Cancelled tickets to verify`:''}. Calendar and Breakdown are up to date.</div>`;
   b.hidden=true;$('#upFile').value='';upSets=[];
 });
-function counts(){const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
+const chPend=()=>DATA.filter(r=>r.prev&&r.prev.length&&!r.prev[0].rev);
+function counts(){{const n=chPend().length,t=$('#chTile');if(t){t.classList.toggle('alert',n>0);$('#cntCh').textContent=n?n+' to review':'None to review'}if(route==='changes')renderCh();if(PREP_SYNC)PREP_SYNC()}
+  const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
   if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
-let cxOpen=null;
+let cxOpen=null,chOpen=null;
+function renderCh(){
+  const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const all=DATA.filter(r=>r.prev&&r.prev.length);
+  const pend=all.filter(r=>!r.prev[0].rev).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
+  const done=all.filter(r=>r.prev[0].rev).sort((a,b)=>b.prev[0].rev.at.localeCompare(a.prev[0].rev.at));
+  const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});const v=r.prev[0];
+    return `<div class="ucard cxc"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
+      <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
+      ${r.customer?`<div>${esc(r.customer)}</div>`:''}
+      <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
+      <div class="ovn">Changed on the ${esc(dd(v.at))} upload</div>
+      ${v.rev?`<div class="ok">✓ Reviewed by <b>${esc(v.rev.by)}</b> on ${esc(dd(v.rev.at))}</div>`:''}
+      <div class="row2"><button type="button" class="btn ghost" data-chview="${esc(r.id)}">View ticket</button>${v.rev?'':`<button type="button" class="btn" data-chrev="${esc(r.id)}">Mark reviewed</button>`}</div>
+      ${chOpen===r.id?`<div class="cxf"><label>Reviewed by<input id="chBy" autocomplete="off"></label><button type="button" class="btn" data-chsave="${esc(r.id)}">Save</button></div>`:''}
+    </div></div>`};
+  $('#chOut').innerHTML=`<p class="lead">To review (${pend.length})</p>${pend.length?pend.map(card).join(''):'<div class="ovn">Nothing to review.</div>'}
+    ${done.length?`<p class="lead">Reviewed (${done.length})</p>${done.map(card).join('')}`:''}`;
+  if(chOpen){const i=$('#chBy');if(i)i.focus()}
+}
+document.addEventListener('click',async e=>{
+  const v=e.target.closest('[data-chview]');if(v){openOrder(DATA.find(r=>r.id===v.dataset.chview));return}
+  const o=e.target.closest('[data-chrev]');if(o){chOpen=o.dataset.chrev;renderCh();return}
+  const s=e.target.closest('[data-chsave]');if(s){const by=($('#chBy').value||'').trim();if(!by){$('#chBy').focus();return}
+    const r=DATA.find(x=>x.id===s.dataset.chsave);if(!r)return;s.disabled=true;
+    const prev=[{...r.prev[0],rev:{by,at:new Date().toISOString()}},...r.prev.slice(1)];
+    const{error}=await db.from(T).update({items:[...r.raw,{__prev:prev}]}).eq('id',r.id);
+    if(error){s.disabled=false;err('Could not save. Try again.');return}
+    r.prev=prev;chOpen=null;counts();renderCh()}
+});
 function renderCx(){
   const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const pend=CXL.filter(r=>!r.cancel.vAt).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
@@ -1177,22 +1254,24 @@ function go(){
   if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:'menu'}
   if(h==='upload')scr='upload';
   if(h==='cancelled')scr='cancelled';
+  if(h==='changes')scr='changes';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';
-  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':scr==='report'?'Report':store;
-  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':"Zazzo's "+store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':scr==='report'?'Report':store;
+  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':scr==='changes'?'Review each change':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='report'){ryr=null;renderReport()}
   if(scr==='cancelled')renderCx();
+  if(scr==='changes')renderCh();
   if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
   if(scr==='breakdown'){brange='0';pbdOpen=false;renderBreakdown()}
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  location.hash=g==='upload'||g==='cancelled'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='menu'||route==='upload'||route==='cancelled'?'':route==='report'?sk+'-calendar':sk});
+  location.hash=g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
+$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
