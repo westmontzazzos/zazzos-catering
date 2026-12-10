@@ -349,7 +349,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v1.9 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.0 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -556,6 +556,7 @@ function tally(os){
   for(const o of os){
     if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
     const cl=o.items.map(raw=>({raw,c:cleanItem(raw)})).filter(x=>x.c);
+    for(const x of cl)if(/sausage (&|and) peppers?|wing/i.test(x.c.item)&&/^(x-?large|xl|extra large)$/i.test(String(x.c.size).trim()))x.c.size='Large';
     const hq=cl.filter(x=>x.c.size==='people').map(x=>x.c.qty),heads=new Set(hq);if(hq.length>1)heads.add(hq.reduce((a,b)=>a+b,0));
     let upgrade='';const pk=cl.filter(x=>x.c.size==='people');
     for(const x of cl){if(/upgrade to (chopped|caesar|tossed)/i.test(x.c.item)){upgrade=x.c.item.match(/to (\w+)/i)[1];x.skip=1}}
@@ -768,7 +769,7 @@ function dayTotals(food){
     else if(/^(bosco|pretzel|mozz|cheese bread)/i.test(k)&&pcsOnly)v=String(pcs);
     else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?String(lb*4):lb+' lb'}
     else if(rs.some(r=>/pan$/i.test(r.size))){const o={};rs.forEach(r=>{const s=/pan$/i.test(r.size)?r.size.replace(/ pan$/i,''):(r.size||'ea');o[s]=(o[s]||0)+r.qty});
-      const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>o[s]+' '+s).join(', ')}
+      const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>`${PAB[s]||s} (${fq(o[s])})`).join(', ')}
     else if(/^pizza – /i.test(k)){const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});const ks=Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0));const tq=rs.reduce((s,r)=>s+r.qty,0);v=ks.length===1?(ks[0]?tq+' × '+ks[0]:String(tq)):tq+' · '+ks.map(s=>o[s]+(s?' × '+s:'')).join(', ')}
     else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+(Object.keys(o).length===1?' · '+Object.keys(o)[0]:'')+(Object.keys(o).length===1?'':' · '+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', '))}
     else{const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});v=Object.keys(o).map(s=>fq(o[s])+(s?(/^\d/.test(s)?' × ':' ')+s:'')).join(', ');
@@ -779,7 +780,7 @@ function dayTotals(food){
     if(/^salad – /i.test(k)&&!/caprese/i.test(k)){const q=rs.reduce((s,r)=>s+r.qty,0);v=`${fq(q)} (${bagTxt(q)})`}
     if(/^chicken – (grilled|parm|lemon)|roasted potato/i.test(k)||/^sausage$/i.test(k)){
       const pc=rs.reduce((s,r)=>{const t=parseFloat(totalFor(r));return s+(isNaN(t)?0:t)},0);
-      if(pc)v+=` (${pc})`;
+      if(pc)v+=/\)$/.test(v)?` = ${pc}`:` (${pc})`;
     }
     v=String(v).replace(/ dozen\b/g,' DZ');
     out.push([k,v]);
@@ -789,7 +790,8 @@ function dayTotals(food){
 function dayLabel(k){const[yy,mm,dd]=k.split('-').map(Number);return new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}
 // Where each Day-total number comes from: ticket number + the math, one line per ticket
 const up=(a,b)=>{const x=a/b;return Number.isInteger(x)?`${a} ÷ ${b} = ${x}`:`${a} ÷ ${b} = ${Math.round(x*100)/100} → ${RND(x)}`};
-function panMath(n){const p=pans(n);const parts=[];if(p.xl)parts.push(p.xl+' XL');if(p.full)parts.push(p.full+' Full');if(p.half)parts.push(p.half+' Half');return `${n} people → ${parts.join(' + ')}`}
+const PAB={XL:'XL',Full:'F',Half:'H'};
+function panMath(n){const p=pans(n);const parts=[];if(p.xl)parts.push(`XL (${p.xl})`);if(p.full)parts.push(`F (${p.full})`);if(p.half)parts.push(`H (${p.half})`);return `${n} people → ${parts.join(' + ')}`}
 function mathFor(k,rows,pkgName,n,o){
   const q=rows.reduce((s,r)=>s+r.qty,0);
   if(pkgName){
@@ -893,7 +895,7 @@ function card(lbl,os,cls){
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{const parts=bd[a]||[];
       return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
-    const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
+    const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const pi=PRINT_SETS.push({lbl,os})-1;
     return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${keyHTML}
     <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${noPz(food).map(tr).join('')}</tbody>
