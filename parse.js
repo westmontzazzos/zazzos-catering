@@ -17,11 +17,18 @@
       seen.add(ticket);
       const body = text.slice(h.end, i + 1 < hits.length ? hits[i + 1].at : undefined);
       let H = +hh % 12; if (ap.toLowerCase() === 'pm') H += 12;
-      const type = /\*+\s*PICK\s*UP\s*\*+/i.test(body) ? 'Pickup' : /\*+\s*DELIVERY\s*\*+/i.test(body) ? 'Delivery' : null;
+      const type = /\*+\s*(PICK\s*UP|TO\s*GO)\s*\*+/i.test(body) ? 'Pickup'
+        : /\*+\s*DELIVERY\s*\*+/i.test(body) ? 'Delivery'
+        : /\*+\s*DINE\s*IN\s*\*+/i.test(body) ? 'Dine-in' : null;
+      const tidy = s => s.replace(/\s+/g, ' ').replace(/\s+,/g, ',').replace(/,$/, '').trim();
+      const lines = body.split('\n').map(tidy).filter(Boolean);
+      const bad = l => /^(\*|Visa|MasterCard|Amex|Discover|House Account|Print:|Required:|Assigned|https?:|Page \d|-{5})/i.test(l);
       let customer = '';
-      const lines = body.split('\n').map(s => s.trim()).filter(Boolean);
-      const pi = lines.findIndex(l => /^\(\d{3}\)\s*\d{3}-\d{4}$/.test(l));
-      if (pi >= 0 && lines[pi + 1]) customer = lines[pi + 1].replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ');
+      const pi = lines.findIndex(l => /^\(\d{3}\)\s*\d{3}-\d{4}/.test(l));
+      const di = lines.findIndex(l => /^\d{3}-\d{3}-\d{4}/.test(l));
+      if (pi >= 0 && lines[pi + 1] && !bad(lines[pi + 1])) customer = lines[pi + 1];
+      else if (di > 0 && !bad(lines[di - 1])) customer = lines[di - 1];
+      else { const ri = lines.findIndex(l => /^Required:/i.test(l)); if (ri >= 0 && lines[ri + 1] && !bad(lines[ri + 1]) && !/^-{5}/.test(lines[ri + 1])) customer = lines[ri + 1]; }
       out.push({
         location, ticket, type, customer,
         date: `${yr}-${pad(MON[mon])}-${pad(day)}`,

@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#151312);--ink:light-dark(#1b1918,#f2eeea);--mut:light-dark(#6b6560,#a39c96);--line:light-dark(#e6e1dc,#2e2a27);--cell:light-dark(#faf8f6,#1d1a18);--red:light-dark(#c8281e,#ff6a5c);--redbg:light-dark(#fde8e6,#3a1714);--sl:light-dark(#2e5f7a,#7fb6d6);--slbg:light-dark(#e3eef4,#142630);--acc:#f2b705;--tagink:light-dark(#fff,#111)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151312);--ink:light-dark(#1b1918,#f2eeea);--mut:light-dark(#6b6560,#a39c96);--line:light-dark(#e6e1dc,#2e2a27);--cell:light-dark(#faf8f6,#1d1a18);--red:light-dark(#c8281e,#ff6a5c);--redbg:light-dark(#fde8e6,#3a1714);--sl:light-dark(#2e5f7a,#7fb6d6);--slbg:light-dark(#e3eef4,#142630);--acc:#f2b705;--dn:light-dark(#2f7d4a,#7fd39b);--dnbg:light-dark(#e2f3e8,#13291b);--tagink:light-dark(#fff,#111)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -40,9 +40,9 @@ h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:800}
 .dn{font-size:13px;font-weight:800;display:flex;justify-content:space-between}
 .dn button{border:0;background:none;color:var(--mut);font-size:16px;line-height:1;padding:0 4px}
 .tk{display:grid;grid-template-columns:auto auto 1fr;gap:4px;align-items:center;font-size:13px;padding:3px 4px;border-radius:5px;border:0;text-align:left;width:100%;overflow:hidden}
-.tk.Delivery{background:var(--redbg)}.tk.Pickup{background:var(--slbg)}
+.tk.Delivery{background:var(--redbg)}.tk.Pickup{background:var(--slbg)}.tk.Dine-in{background:var(--dnbg)}
 .tk .tag{font-weight:800;font-size:11px;padding:1px 5px;border-radius:4px;color:var(--tagink)}
-.tk.Delivery .tag{background:var(--red)}.tk.Pickup .tag{background:var(--sl)}
+.tk.Delivery .tag{background:var(--red)}.tk.Pickup .tag{background:var(--sl)}.tk.Dine-in .tag{background:var(--dn)}
 .tk .money{text-align:right;font-weight:600}.tk .t{white-space:nowrap}
 .lo{font-size:10px;font-weight:800;color:var(--mut);margin-top:-3px}
 .tot{margin-top:auto;border-top:1px dashed var(--mut);padding-top:4px;display:flex;justify-content:space-between;font-size:13px;font-weight:800}
@@ -55,7 +55,7 @@ h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:800}
 .row{display:grid;grid-template-columns:76px 82px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left}
 .row .t{font-weight:800;white-space:nowrap}
 .row .tag{font-weight:800;font-size:12px;padding:3px 7px;border-radius:5px;text-align:center}
-.row .tag.Delivery{background:var(--redbg);color:var(--red)}.row .tag.Pickup{background:var(--slbg);color:var(--sl)}
+.row .tag.Delivery{background:var(--redbg);color:var(--red)}.row .tag.Pickup{background:var(--slbg);color:var(--sl)}.row .tag.Dine-in{background:var(--dnbg);color:var(--dn)}
 .row .who{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .money{font-weight:600;text-align:right}
 .ltot{display:flex;justify-content:space-between;padding:10px 14px;font-weight:800;font-size:17px}
@@ -134,7 +134,7 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
   <div class="db">
     <div class="two">
       <label>Store<select name="location"><option>Darien</option><option>Westmont</option></select></label>
-      <label>Type<select name="order_type"><option>Delivery</option><option>Pickup</option></select></label>
+      <label>Type<select name="order_type"><option>Delivery</option><option>Pickup</option><option>Dine-in</option></select></label>
       <label>Date<input type="date" name="event_date" required></label>
       <label>Time<input type="time" name="event_time" required></label>
       <label>Amount ($)<input type="number" name="amount" step="0.01" min="0" inputmode="decimal" required></label>
@@ -189,8 +189,8 @@ function render(){
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
   $('#mon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const all=rows(),inM=all.filter(r=>r.event_date.startsWith(pre)),days=byDay(all);
-  const sum=inM.reduce((s,r)=>s+r.amount,0),dl=inM.filter(r=>r.order_type==='Delivery').length;
-  $('#stats').innerHTML=`<div class="stat big"><b class="money">${fm(sum)}</b><span>Month total</span></div><div class="stat"><b>${inM.length}</b><span>Caterings</span></div><div class="stat"><b>${dl} / ${inM.length-dl}</b><span>Delivery / pickup</span></div>`;
+  const sum=inM.reduce((s,r)=>s+r.amount,0),cnt=t=>inM.filter(r=>r.order_type===t).length,dl=cnt('Delivery'),pu=cnt('Pickup'),di=cnt('Dine-in');
+  $('#stats').innerHTML=`<div class="stat big"><b class="money">${fm(sum)}</b><span>Month total</span></div><div class="stat"><b>${inM.length}</b><span>Caterings</span></div><div class="stat"><b>${dl} / ${pu}${di?' / '+di:''}</b><span>Delivery / pickup${di?' / dine-in':''}</span></div>`;
   const showLoc=false;
   if(view==='grid'){
     const start=new Date(y,mo,1-first.getDay());
@@ -199,10 +199,10 @@ function render(){
     for(let i=0;i<weeks*7;i++){
       const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=key(dt),rs=days[k]||[];
       h+=`<div class="day${dt.getMonth()!==mo?' out':''}${k===todayK?' today':''}"><div class="dn"><span>${dt.getDate()}</span><button data-add="${k}" aria-label="Add on ${k}">+</button></div>`+
-        rs.map(r=>`<button class="tk ${r.order_type}" data-id="${esc(r.id)}" title="${esc((r.ticket?'#'+r.ticket+' · ':'')+(r.customer||''))}"><span class="t">${ft(r.event_time)}</span><span class="tag">${r.order_type==='Delivery'?'DEL':'P/U'}</span><span class="money">${fm(r.amount)}</span></button>${showLoc?`<div class="lo">${esc(r.location)}</div>`:''}`).join('')+
+        rs.map(r=>`<button class="tk ${r.order_type}" data-id="${esc(r.id)}" title="${esc((r.ticket?'#'+r.ticket+' · ':'')+(r.customer||''))}"><span class="t">${ft(r.event_time)}</span><span class="tag">${{Delivery:'DEL',Pickup:'P/U','Dine-in':'DINE'}[r.order_type]||'?'}</span><span class="money">${fm(r.amount)}</span></button>${showLoc?`<div class="lo">${esc(r.location)}</div>`:''}`).join('')+
         (rs.length?`<div class="tot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div>`:'')+`</div>`;
     }
-    $('#out').innerHTML=`<div class="grid">${h}</div><div class="legend"><span><i style="background:var(--red)"></i>Delivery</span><span><i style="background:var(--sl)"></i>Pickup</span><span><i style="background:var(--acc)"></i>Today</span><span>Tap an order to edit it</span></div>`;
+    $('#out').innerHTML=`<div class="grid">${h}</div><div class="legend"><span><i style="background:var(--red)"></i>Delivery</span><span><i style="background:var(--sl)"></i>Pickup</span><span><i style="background:var(--dn)"></i>Dine-in</span><span><i style="background:var(--acc)"></i>Today</span><span>Tap an order to edit it</span></div>`;
   }else{
     const ks=Object.keys(days).filter(k=>k.startsWith(pre)).sort();
     $('#out').innerHTML=ks.length?`<div class="list">${ks.map(k=>{const rs=days[k],[yy,mm,dd]=k.split('-').map(Number);
@@ -260,7 +260,7 @@ function showPreview(){
   const isNew=p=>!DATA.some(r=>r.location===L&&r.ticket===p.ticket);
   $('#imOut').innerHTML=`<b>${parsed.length} tickets · ${fm(parsed.reduce((s,p)=>s+p.amount,0))}</b>
   <table class="prev">${parsed.map(p=>`<tr><td>${esc(p.date.slice(5))} ${ft(p.time)}</td><td>${p.type||'<b style="color:var(--red)">?</b>'}</td><td>#${esc(p.ticket)}${isNew(p)?' <b>new</b>':''}</td><td class="money">${fm(p.amount)}</td></tr>`).join('')}</table>
-  ${parsed.some(p=>!p.type)?'<p class="note">Tickets marked ? had no pickup/delivery tag; they will be saved as Delivery. Fix them after.</p>':''}
+  ${parsed.some(p=>!p.type)?'<p class="note">Tickets marked ? had no pickup/delivery/dine-in tag; they will be saved as Delivery. Fix them after.</p>':''}
   ${gone.length?`<label class="chk"><input type="checkbox" id="imGone"> Remove ${gone.length} ${L} order(s) not on this report (likely cancelled): ${gone.map(g=>'#'+esc(g.ticket)).join(', ')}</label>`:''}`;
   $('#imGo').disabled=!parsed.length;$('#imGo').dataset.gone=JSON.stringify(gone.map(g=>g.id));
 }

@@ -5,7 +5,7 @@ create table if not exists catering_orders (
   location text not null check (location in ('Darien','Westmont')),
   event_date date not null,
   event_time time not null,
-  order_type text not null check (order_type in ('Delivery','Pickup')),
+  order_type text not null check (order_type in ('Delivery','Pickup','Dine-in')),
   amount numeric(10,2) not null default 0,
   ticket text,
   customer text,
@@ -61,3 +61,7 @@ insert into catering_orders (location, event_date, event_time, order_type, amoun
 ('Darien','2026-12-26','14:00','Delivery',288.51,'17869','Hinsdale South (house acct)'),
 ('Darien','2026-12-28','11:30','Delivery',455.59,'17870','Hinsdale South (house acct)')
 on conflict do nothing;
+
+-- allow Dine-in on tables made before it existed
+alter table catering_orders drop constraint if exists catering_orders_order_type_check;
+alter table catering_orders add constraint catering_orders_order_type_check check (order_type in ('Delivery','Pickup','Dine-in'));
