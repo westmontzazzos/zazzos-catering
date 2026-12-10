@@ -156,7 +156,7 @@ body{background:#fff;color:#161616}
 .top{position:relative}.upbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:600 13px 'DM Sans',sans-serif;letter-spacing:.02em}
 .upbtn:active{background:rgba(255,255,255,.15)}
 .tbl{border-top:1px solid var(--line)}.tbl>summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;list-style:none;cursor:pointer;min-height:44px;box-sizing:border-box}.tbl>summary::-webkit-details-marker{display:none}.tbl>summary b{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.06em;font-size:17px;color:var(--burg)}.tbl[open]>summary{border-bottom:1px solid var(--line)}
-.kd li.pk,.kd li.pk b{color:var(--red);font-weight:700}
+.kd li.pk{background:var(--g100);border-radius:6px;padding-left:6px;padding-right:6px;font-weight:700}.kd li.pk b{font-weight:700}
 .kd summary{display:flex;justify-content:space-between;gap:10px;font-size:15px;list-style:none;cursor:pointer;padding:1px 0}.kd summary::-webkit-details-marker{display:none}
 .kd[open] summary{color:var(--burg,#0D0D0D);font-weight:600}
 .kd ul{margin:2px 0 6px;padding:6px 10px;list-style:none;background:#fff;border-radius:8px;font-size:13px}.kd li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--mut)}.kd li b{color:var(--ink);font-family:'DM Mono',monospace;font-weight:500;white-space:nowrap}
@@ -192,6 +192,7 @@ body{background:#fff;color:#161616}
   .ps3 td{font-family:'DM Mono',monospace!important}.ps3 .cv{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}.ps3 td .n{color:#555153}.ps3 th,.ps3 td{vertical-align:middle}.ps3 td:nth-child(2),.ps3 td:nth-child(3),.ps3 thead th:nth-child(2),.ps3 thead th:nth-child(3){border-left:1px solid #E2E0DC}
   .ps3 tr.st th,.ps3 tr.st td{font-weight:600;border-top:1px solid #E2E0DC;padding-top:6px}.ps3 tr.sr th{font-weight:400;color:#555153;padding-left:18pt}.ps3 tbody{page-break-inside:avoid}.ps3 tbody.stot tr.st th,.ps3 tbody.stot tr.st td{border-top:2px solid #161616}
   .ps-r td b,.ps-r td small{display:block}.ps-r td small{font-size:8.5pt;color:#555153}.ps-r tfoot td{border-top:2px solid #161616;font-weight:600}.ps-note{font-size:8.5pt;color:#555153;margin:6px 0 0}
+  .pkh{background:#E2E0DC;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
@@ -418,7 +419,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.9 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.0 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -974,7 +975,7 @@ function printSheet(lbl,os){
     </tbody></table>
     <h2>Prep totals</h2>
     <table class="ps-t ps-p"><thead><tr><th>Item</th><th class="r">Total</th><th>From</th></tr></thead><tbody>
-      ${tot.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="r nw"><b>${esc(v)}</b></td><td class="from">${(bd[k]||[]).map(p=>p[2]?`<b>${esc(p[0])}: ${esc(p[1])}</b>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`).join('')}
+      ${tot.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="r nw"><b>${esc(v)}</b></td><td class="from">${(bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`).join('')}
     </tbody></table>
     ${sn.length?`<h2>Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td class="r">${fq(sauce[n])}</td></tr>`).join('')}</tbody></table>`:''}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
