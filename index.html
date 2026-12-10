@@ -126,7 +126,7 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 .dock .ver{font-family:'DM Mono',monospace;font-size:11px;color:var(--g400)}
 .bday.combo>h3{font-size:18px;flex-wrap:wrap}.bday>h3 small{white-space:nowrap}
 .key strong{font-size:14px;text-align:right}.key span{flex:none;max-width:55%}.key div{align-items:baseline}
-.rng{padding-top:6px}
+.rng{padding-top:14px;padding-bottom:4px}
 
 /* ---- Zazzo's menu look: black header with logo, white screens, serif headings ---- */
 :root{--bg:#FFFFFF;--ink:#161616;--mut:#555153;--burg:#590D0D;--gold:#F4AC3D}
@@ -188,6 +188,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 }
 #ball{display:grid;grid-template-columns:1fr 1fr;width:100%;flex-basis:100%}#ball button{justify-content:center;text-align:center;width:100%}
 #pbdRow{flex-basis:100%;width:100%}#pbdRow #brange{width:100%;max-width:100%;display:flex}#pbdRow #brange button{flex:1 1 0;text-align:center;padding:0 4px}#pbdRow #brange button[data-r="c"]{flex:2 1 0}#brange{display:flex;flex-wrap:nowrap;overflow-x:auto}#brange button{padding:0 9px;min-width:34px;font-size:15px}#brange{width:max-content;max-width:100%}
+#s-breakdown .bar.rng{padding-top:16px!important}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -282,17 +283,17 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .pt .sc td{background:var(--slbg)}
 </style>
 <section class="screen" id="s-breakdown">
-<div class="bar" style="padding-bottom:4px">
-  <button class="nav" id="bprev" aria-label="Previous month">‹</button>
-  <div class="mon" id="bmon"></div>
-  <button class="nav" id="bnext" aria-label="Next month">›</button>
-  <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
-</div>
 <div class="bar rng">
   <div class="seg" id="ball"><button id="allBtn" type="button">All days</button><button id="pbdBtn" type="button">Pick by date</button></div>
   <div id="pbdRow" hidden><div class="seg" id="brange"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="6">6</button><button data-r="7">7</button><button data-r="c">Range</button></div></div>
   <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
+</div>
+<div class="bar" style="padding-bottom:4px">
+  <button class="nav" id="bprev" aria-label="Previous month">‹</button>
+  <div class="mon" id="bmon"></div>
+  <button class="nav" id="bnext" aria-label="Next month">›</button>
+  <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
 </div>
 <div class="bdw" id="bout"></div>
 </section>
