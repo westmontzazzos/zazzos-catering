@@ -112,7 +112,11 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 .dh{font-size:24px}
 /* home tiles */
 .pick{padding:12px 12px 20px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
-@media(min-width:700px){.pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pick{grid-template-columns:1fr}
+.pick .tile{aspect-ratio:auto;min-height:118px}
+.tile.cx.alert{animation:cxflash 1s ease-in-out infinite;background:#E31010;border-color:#E31010}
+.tile.cx.alert b,.tile.cx.alert span,.tile.cx.alert i{color:#fff}
+@keyframes cxflash{0%,100%{background:#E31010}50%{background:#7a0606}}
 .tile{aspect-ratio:1;background:#fff;color:var(--ink);border:0;border-radius:14px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;text-align:left}
 .tile.alt{background:#fff}
 .tile:active{transform:scale(.98);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -194,6 +198,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
 .ovchg{display:grid;gap:8px;background:#FFF3E0;border:1px solid #F5B66B;border-radius:12px;padding:10px 12px;font-weight:700;color:#8A4B00}
+.cxf{display:grid;gap:8px}.cxf input{width:100%}.cxc .row2{display:flex;gap:8px;flex-wrap:wrap}
 .ovch{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.ovch .ovtot{margin-top:4px}
 .ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
@@ -219,6 +224,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="pick">
     <button class="tile" data-go="darien"><i>🍕</i><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
     <button class="tile alt" data-go="westmont"><i>🍕</i><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
+    <button class="tile cx" id="cxTile" data-go="cancelled"><i>✖</i><b>Cancelled tickets</b><span id="cntCx">&nbsp;</span></button>
   </div>
 </section>
 
@@ -245,6 +251,10 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
     <div id="upOut"></div>
     <button class="btn" id="upGo" hidden>Save to the app</button>
   </div>
+</section>
+
+<section class="screen" id="s-cancelled">
+  <div class="upw" id="cxOut"></div>
 </section>
 
 <section class="screen" id="s-menu">
@@ -350,7 +360,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.4 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -370,19 +380,22 @@ const ft=t=>{let[h,m]=String(t).split(':').map(Number);const ap=h>=12?'pm':'am';
 const key=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const now=new Date(),todayK=key(now);
-let DATA=[],loc='Darien',route='',view=store('zc-view')||(innerWidth<700?'list':'grid'),ym=[now.getFullYear(),now.getMonth()],editing=null;
+let CXL=[],DATA=[],loc='Darien',route='',view=store('zc-view')||(innerWidth<700?'list':'grid'),ym=[now.getFullYear(),now.getMonth()],editing=null;
 function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'none'}
 
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');DATA=data.map(normRow);counts();render();if(route==='breakdown')renderBreakdown();
+  err('');const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();
 }
-function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev);
-  return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],raw:its.filter(i=>!(i&&i.__prev)),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
+function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel);
+  return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
 // what counts as a change: the ticket itself (not the Print: time or the loyalty footer)
 function tkSig(date,time,type,amount,lines){const L=lines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));
   return JSON.stringify([date,String(time).slice(0,5),type,Number(amount).toFixed(2),(ti>=0?L.slice(0,ti+1):L).filter(l=>!/^Print:/i.test(l))])}
+function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\d+)\s+\d+:\d+\s*(am|pm)\s+(.+)$/i);return m?{who:m[3],on:m[1]}:null}
+async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
+  const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
 function render(){
@@ -455,7 +468,8 @@ function openOrder(r,old){
   const its=(r.items||[]).filter(i=>i&&!i.__check);
   const banner=old?`<div class="ovchg">Previous version · replaced ${esc(vd(old.at))}<button type="button" class="btn ghost" data-ovcur>Back to current</button></div>`
     :vers.length?`<div class="ovchg">This ticket changed${vers.map((v,i)=>`<button type="button" class="btn ghost" data-ovprev="${i}">See version before ${esc(vd(v.at))}</button>`).join('')}</div>`:'';
-  $('#ovb').innerHTML=banner+`<div class="ovi"><b>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${ft(r.event_time)}</b><span class="tag ${r.order_type}">${esc(r.order_type)}</span></div>
+  const cxb=r.cancel?`<div class="ovchg">${r.cancel.vAt?'Cancelled · confirmed by '+esc(r.cancel.by):'Cancelled? Not on the report since '+esc(vd(r.cancel.at))+'. Needs to be verified.'}</div>`:'';
+  $('#ovb').innerHTML=cxb+banner+`<div class="ovi"><b>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${ft(r.event_time)}</b><span class="tag ${r.order_type}">${esc(r.order_type)}</span></div>
   ${(()=>{const L=r.tlines||[];const d1=L.findIndex(l=>/^-{5}/.test(l));const head=d1>0?L.slice(0,d1):[];
     return head.length?`<div class="ovhd">${head.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:(r.customer?`<div>${esc(r.customer)}</div>`:'')})()}${r.notes?`<div class="ovn">${esc(r.notes)}</div>`:''}
   ${its.length?`<table class="ovt">${its.map(i=>`<tr><td class="n">${i.qty??''}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(esc).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td><td class="money">${i.price!=null?fm(i.price):''}</td></tr>`).join('')}</table>`:'<div class="ovn">No item list for this order. Re-upload the report to add it.</div>'}
@@ -485,7 +499,7 @@ function showPreview(){
   $('#imOut').innerHTML=`<b>${parsed.length} tickets · ${fm(parsed.reduce((s,p)=>s+p.amount,0))}</b>
   <table class="prev">${parsed.map(p=>`<tr><td>${esc(p.date.slice(5))} ${ft(p.time)}</td><td>${p.type||'<b style="color:var(--red)">?</b>'}</td><td>#${esc(p.ticket)}${isNew(p)?' <b>new</b>':''}</td><td class="money">${fm(p.amount)}</td></tr>`).join('')}</table>
   ${parsed.some(p=>!p.type)?'<p class="note">Tickets marked ? had no pickup/delivery/dine-in tag; they will be saved as Delivery. Fix them after.</p>':''}
-  ${gone.length?`<label class="chk"><input type="checkbox" id="imGone"> Remove ${gone.length} ${L} order(s) not on this report (likely cancelled): ${gone.map(g=>'#'+esc(g.ticket)).join(', ')}</label>`:''}`;
+  ${gone.length?`<div class="warn">⚠ ${gone.length} ${L} ticket(s) no longer on this report: ${gone.map(g=>'#'+esc(g.ticket)).join(', ')}. They'll go to Cancelled tickets to be verified.</div>`:''}`;
   $('#imGo').disabled=!parsed.length;$('#imGo').dataset.gone=JSON.stringify(gone.map(g=>g.id));
 }
 $('#imFile').addEventListener('change',async()=>{
@@ -499,12 +513,12 @@ $('#imFile').addEventListener('change',async()=>{
 $('#imLoc').addEventListener('change',()=>parsed.length&&showPreview());
 $('#imGo').addEventListener('click',async()=>{
   const L=$('#imLoc').value,ts=new Date().toISOString();$('#imGo').disabled=true;
-  const rowsUp=parsed.map(p=>{const m=DATA.find(m=>m.location===L&&m.ticket===p.ticket);let prev=m?m.prev:[];
+  const rowsUp=parsed.map(p=>{const m=[...DATA,...CXL].find(m=>m.location===L&&m.ticket===p.ticket);let prev=m?m.prev:[];
     if(m&&tkSig(m.event_date,m.event_time,m.order_type,m.amount,m.tlines)!==tkSig(p.date,p.time,p.type||'Delivery',p.amount,m.tlines?p.lines:null))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
     return{location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[])],updated_at:ts}});
   const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
   if(error){err('Import failed: '+error.message);$('#imGo').disabled=false;return}
-  const g=$('#imGone');if(g&&g.checked){const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await db.from(T).delete().in('id',ids)}
+  {const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await markCancelled(ids,ts)}
   $('#im').close();load();
 });
 $('#impBtn').addEventListener('click',()=>{parsed=[];$('#imFile').value='';$('#imOut').innerHTML='';$('#imGo').disabled=true;$('#imLoc').value=loc;$('#im').showModal()});
@@ -992,7 +1006,7 @@ function showUpload(){
       <div><b>Double-check</b></div>
       <div class="${noType.length?'warn':'ok'}">${noType.length?`⚠ ${noType.length} ticket(s) with no Delivery / Pickup / Dine-in: ${noType.map(r=>'#'+esc(r.ticket)).join(', ')}`:'✓ Every ticket is Delivery, Pickup or Dine-in'}</div>
       <div class="${badSub.length?'warn':'ok'}">${badSub.length?`⚠ Items don't add up to the subtotal on ${badSub.map(r=>'#'+esc(r.ticket)).join(', ')}`:'✓ Every ticket\'s items add up to its subtotal'}</div>
-      ${gone.length?`<label class="chk"><input type="checkbox" class="upGone" data-i="${i}" checked> Remove ${gone.length} order(s) no longer on the report (cancelled): ${gone.map(g=>'#'+esc(g.ticket)).join(', ')}</label>`:''}
+      ${gone.length?`<div class="warn">⚠ ${gone.length} ticket(s) no longer on the report: ${gone.map(g=>'#'+esc(g.ticket)).join(', ')}. They'll go to Cancelled tickets to be verified.</div>`:''}
     </div></div>`}).join('');
   document.querySelectorAll('.upLoc').forEach(sel=>sel.addEventListener('change',()=>{upSets[+sel.dataset.i].store=sel.value;upSets[+sel.dataset.i].rows.forEach(r=>r.location=sel.value);showUpload()}));
   $('#upGo').hidden=!upSets.some(s=>s.rows.length&&s.store);
@@ -1001,21 +1015,49 @@ $('#upGo').addEventListener('click',async()=>{
   const b=$('#upGo');b.disabled=true;b.textContent='Saving…';const ts=new Date().toISOString();let saved=0,removed=0,fail='';
   for(const [i,s] of upSets.entries()){
     if(!s.rows.length||!s.store)continue;
-    const rowsUp=s.rows.map(p=>{const m=DATA.find(m=>m.location===s.store&&m.ticket===p.ticket);let prev=m?m.prev:[];
+    const rowsUp=s.rows.map(p=>{const m=[...DATA,...CXL].find(m=>m.location===s.store&&m.ticket===p.ticket);let prev=m?m.prev:[];
       if(m&&s.changed&&s.changed.has(p.ticket))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
       return{location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[])],updated_at:ts}});
     const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
     if(error){fail=error.message;break}saved+=rowsUp.length;
-    const g=document.querySelector(`.upGone[data-i="${i}"]`);
-    if(g&&g.checked&&s.gone&&s.gone.length){const r=await db.from(T).delete().in('id',s.gone);if(!r.error)removed+=s.gone.length}
+    if(s.gone&&s.gone.length)removed+=await markCancelled(s.gone,ts);
   }
   b.disabled=false;b.textContent='Save to the app';
   if(fail){err('Upload failed: '+fail);return}
   await load();
-  $('#upOut').innerHTML=`<div class="donebox">✓ Saved ${saved} tickets${removed?`, removed ${removed} cancelled`:''}. Calendar and Breakdown are up to date.</div>`;
+  $('#upOut').innerHTML=`<div class="donebox">✓ Saved ${saved} tickets${removed?`, ${removed} moved to Cancelled tickets to verify`:''}. Calendar and Breakdown are up to date.</div>`;
   b.hidden=true;$('#upFile').value='';upSets=[];
 });
-function counts(){for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
+function counts(){const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
+  if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
+let cxOpen=null;
+function renderCx(){
+  const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const pend=CXL.filter(r=>!r.cancel.vAt).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
+  const done=CXL.filter(r=>r.cancel.vAt).sort((a,b)=>b.cancel.vAt.localeCompare(a.cancel.vAt));
+  const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    return `<div class="ucard cxc"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
+      <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
+      ${r.customer?`<div>${esc(r.customer)}</div>`:''}
+      <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
+      <div class="ovn">Dropped off the report ${esc(dd(r.cancel.at))}</div>
+      ${r.cancel.vAt?`<div class="ok">✓ Confirmed cancelled by <b>${esc(r.cancel.by)}</b> on ${esc(dd(r.cancel.vAt))}</div>`:''}
+      <div class="row2"><button type="button" class="btn ghost" data-cxview="${esc(r.id)}">View ticket</button>${r.cancel.vAt?'':`<button type="button" class="btn" data-cxver="${esc(r.id)}">Verify cancelled</button>`}</div>
+      ${cxOpen===r.id?`<div class="cxf"><label>Confirmed cancelled by (the person who took the order${tb?': '+esc(tb.who):''})<input id="cxBy" autocomplete="off"></label><button type="button" class="btn" data-cxsave="${esc(r.id)}">Save</button></div>`:''}
+    </div></div>`};
+  $('#cxOut').innerHTML=`<p class="lead">To verify (${pend.length})</p>${pend.length?pend.map(card).join(''):'<div class="ovn">Nothing to verify.</div>'}
+    ${done.length?`<p class="lead">Verified (${done.length})</p>${done.map(card).join('')}`:''}`;
+  if(cxOpen){const i=$('#cxBy');if(i)i.focus()}
+}
+document.addEventListener('click',async e=>{
+  const v=e.target.closest('[data-cxview]');if(v){openOrder(CXL.find(r=>r.id===v.dataset.cxview));return}
+  const o=e.target.closest('[data-cxver]');if(o){cxOpen=o.dataset.cxver;renderCx();return}
+  const s=e.target.closest('[data-cxsave]');if(s){const by=($('#cxBy').value||'').trim();if(!by){$('#cxBy').focus();return}
+    const r=CXL.find(x=>x.id===s.dataset.cxsave);if(!r)return;s.disabled=true;
+    const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{...r.cancel,by,vAt:new Date().toISOString()}}];
+    const{error}=await db.from(T).update({items}).eq('id',r.id);if(error){err('Save failed: '+error.message);s.disabled=false;return}
+    cxOpen=null;await load();}
+});
 const STORES={darien:'Darien',westmont:'Westmont'};
 function go(){
   const h=location.hash.slice(1).toLowerCase(),[s,page]=h.split('-');
@@ -1023,19 +1065,21 @@ function go(){
   let scr='home';
   if(store){loc=store;scr=page==='calendar'||page==='breakdown'?page:'menu'}
   if(h==='upload')scr='upload';
+  if(h==='cancelled')scr='cancelled';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';$('#calCtrl').hidden=scr!=='calendar';
-  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
-  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':"Zazzo's "+store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
+  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':"Zazzo's "+store;
   if(scr==='calendar')render();
+  if(scr==='cancelled')renderCx();
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
   if(scr==='breakdown'){brange='0';pbdOpen=false;renderBreakdown()}
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  location.hash=g==='upload'?'upload':STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{location.hash=route==='menu'||route==='upload'?'':Object.keys(STORES).find(k=>STORES[k]===loc)});
+  location.hash=g==='upload'||g==='cancelled'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
+$('#back').addEventListener('click',()=>{location.hash=route==='menu'||route==='upload'||route==='cancelled'?'':Object.keys(STORES).find(k=>STORES[k]===loc)});
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
