@@ -31,7 +31,12 @@ create policy "catering insert" on catering_orders for insert with check (true);
 create policy "catering update" on catering_orders for update using (true) with check (true);
 create policy "catering delete" on catering_orders for delete using (true);
 
--- Darien orders from the Deferred Tickets report (Dec 9, 2026)
+-- live updates (safe to run twice)
+do $$ begin
+  alter publication supabase_realtime add table catering_orders;
+exception when duplicate_object then null; end $$;
+
+-- Darien orders from the Deferred Tickets report (Dec 9, 2026 7:34 PM)
 insert into catering_orders (location, event_date, event_time, order_type, amount, ticket, customer) values
 ('Darien','2026-12-10','11:30','Delivery',119.00,'17751','Trinity (house acct)'),
 ('Darien','2026-12-10','18:30','Delivery',335.41,'17849','Boor, Bill'),
@@ -45,5 +50,14 @@ insert into catering_orders (location, event_date, event_time, order_type, amoun
 ('Darien','2026-12-16','11:30','Delivery',168.25,'17780','Trinity (house acct)'),
 ('Darien','2026-12-17','11:30','Delivery',89.00,'17781','Trinity (house acct)'),
 ('Darien','2026-12-20','11:30','Delivery',81.28,'17809','Botbol, Florence'),
-('Darien','2026-12-20','14:00','Delivery',151.77,'17847','Macartney, Lisa')
+('Darien','2026-12-20','14:00','Delivery',151.77,'17847','Macartney, Lisa'),
+('Darien','2026-12-21','11:00','Delivery',323.77,'17862','Hinsdale South (house acct)'),
+('Darien','2026-12-21','14:00','Delivery',276.21,'17863','Hinsdale South (house acct)'),
+('Darien','2026-12-22','11:00','Delivery',356.57,'17864','Hinsdale South (house acct)'),
+('Darien','2026-12-22','14:00','Delivery',247.51,'17865','Hinsdale South (house acct)'),
+('Darien','2026-12-23','11:00','Delivery',331.97,'17866','Hinsdale South (house acct)'),
+('Darien','2026-12-23','14:00','Delivery',292.61,'17867','Hinsdale South (house acct)'),
+('Darien','2026-12-26','11:00','Delivery',364.77,'17868','Hinsdale South (house acct)'),
+('Darien','2026-12-26','14:00','Delivery',288.51,'17869','Hinsdale South (house acct)'),
+('Darien','2026-12-28','11:30','Delivery',455.59,'17870','Hinsdale South (house acct)')
 on conflict do nothing;
