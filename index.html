@@ -680,7 +680,9 @@ function PKG(c,raw,food,addS){
 }
 // Dressings: every salad gets 2. One dressing listed = 2 of it; two listed = 1 each; Caesar with none listed = 2 Caesar.
 let DRESS_LOG=null;
-const dressLabel=n=>/dressing|vinaigrette/i.test(n)?n:n+' dressing';
+const isDress=n=>/^(house dressing|house|ranch|balsamic( vinaigrette)?|caesar dressing|italian|french|blue cheese|dressing not on ticket.*)$/i.test(n);
+const sName=n=>isDress(n)?dressLabel(n):n;
+const dressLabel=n=>'Dressing – '+String(n).replace(/\s*dressing$/i,'').replace(/^balsamic vinaigrette$/i,'Balsamic').replace(/^dressing not on ticket.*/i,'Not on ticket');
 function saladDress(addS,list,sub,q){
   const ds=[...new Set((list||[]).filter(d=>d&&!/^side\s/i.test(d)&&!/^(catering|plain)$/i.test(d)).map(sauceName))];
   const sides=(list||[]).filter(d=>/^side\s/i.test(d));
@@ -697,15 +699,27 @@ const alpha=(a,b)=>a.localeCompare(b);
 const bagTxt=q=>{const b=q/2,w=Math.floor(b),h=b-w>=0.25&&b-w<0.75;const r=h?(w?w+'½':'½'):String(Math.round(b));return r+(b>1?' bags':' bag')};
 const fq=q=>Number.isInteger(q)?String(q):(Math.round(q*100)/100).toString();
 // Day totals: one combined line per item, A-Z
-function keyName(r){
-  if(/^(4" bread|bread)$/i.test(r.item))return '4" Bread';
-  if(/family style rolls/i.test(r.item))return 'Family Style Rolls';
-  if(/^wings( tray)?$/i.test(r.item))return 'Wings';
-  if(/^chicken fingers$/i.test(r.item))return 'Chicken tenders';
-  if(r.item==='Salad')return 'Salad – '+r.sub.replace(/ \(banquet\)$/,'');
-  if(/^italian beef$/i.test(r.item))return 'Italian Beef';
-  return r.item;
+// One naming rule for everything: category first, then type, so like items sit together
+function catName(item,sub){
+  const it=String(item),sb=String(sub||'').replace(/ \(banquet\)$/,'');
+  if(/^salad$/i.test(it))return 'Salad – '+sb;
+  if(/^pizza$/i.test(it))return 'Pizza – '+(sb||'Cheese').replace(/^Bowling Pizza /i,'Bowling ');
+  if(/^(4" bread|bread|bread rolls)$/i.test(it))return 'Bread – 4"';
+  if(/^garlic bread$/i.test(it))return 'Bread – Garlic';
+  if(/family style rolls/i.test(it))return 'Bread – Family style rolls';
+  if(/^chicken fingers$/i.test(it))return 'Chicken – Tenders';
+  if(/^(broasted chicken|chicken)$/i.test(it))return 'Chicken – Broasted';
+  if(/^grilled chicken$/i.test(it))return 'Chicken – Grilled';
+  if(/^chicken parm(esan)?$/i.test(it))return 'Chicken – Parm';
+  if(/^lemon chicken/i.test(it))return 'Chicken – Lemon';
+  if(/^chicken tetrazzini$/i.test(it))return 'Chicken – Tetrazzini';
+  if(/^chicken fettuccine$/i.test(it))return 'Pasta – Chicken Fettuccine';
+  if(/^(mostaccioli|spaghetti|fettuccine|penne|rigatoni|pasta|mac & cheese|meat lasagna|lasagna)$/i.test(it))return 'Pasta – '+it;
+  if(/^wings( tray)?$/i.test(it))return 'Wings';
+  if(/^italian beef$/i.test(it))return 'Italian Beef';
+  return it;
 }
+function keyName(r){return catName(r.item,r.sub)}
 function dayTotals(food){
   const g={};
   for(const r of food){if(r.size==='people')continue;(g[keyName(r)]=g[keyName(r)]||[]).push(r)}
@@ -721,6 +735,7 @@ function dayTotals(food){
     else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?String(lb*4):lb+' lb'}
     else if(rs.some(r=>/pan$/i.test(r.size))){const o={};rs.forEach(r=>{const s=/pan$/i.test(r.size)?r.size.replace(/ pan$/i,''):(r.size||'ea');o[s]=(o[s]||0)+r.qty});
       const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>o[s]+' '+s).join(', ')}
+    else if(/^pizza – /i.test(k)){const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});const ks=Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0));const tq=rs.reduce((s,r)=>s+r.qty,0);v=ks.length===1?(ks[0]?tq+' × '+ks[0]:String(tq)):tq+' · '+ks.map(s=>o[s]+(s?' × '+s:'')).join(', ')}
     else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+(Object.keys(o).length===1?' · '+Object.keys(o)[0]:'')+(Object.keys(o).length===1?'':' · '+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', '))}
     else{const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});v=Object.keys(o).map(s=>fq(o[s])+(s?' '+s:'')).join(', ');
       if(/sausage (&|and) peppers?/i.test(k)){const l=rs.reduce((s,r)=>s+(/^small$/i.test(r.size)?7:/^large$/i.test(r.size)?14:0)*r.qty,0);if(l)v+=' · '+l}
@@ -742,11 +757,12 @@ function mathFor(k,rows,pkgName,n,o){
     const fam=/family style/i.test(pkgName),t=Math.ceil(n/10);
     if(fam&&/broasted|sausage/i.test(k))return `${t} tables × (10 + 5) + 10 = ${n+5*t+10}`;
     if(fam&&/^(mostaccioli|pasta|spaghetti|mixed veggies|mashed)/i.test(k))return `${t} tables × 1 Half`;
+    if(/^pizza – /i.test(k))return `${q} on the package list`;
+    if(/^chicken – broasted/i.test(k)&&!fam)return `${n} × 2 = ${n*2}`;
     if(/^wings$/i.test(k))return `${n} × 2 = ${n*2}`;
     if(/broasted/i.test(k))return `${n} × 2 = ${n*2}`;
     if(/italian beef/i.test(k))return up(n,5)+' lb';
-    if(/bread|rolls/i.test(k))return up(n,12)+' dozen';
-    if(/^pizza$/i.test(k))return up(n,5);
+    if(/^bread/i.test(k))return up(n,12)+' dozen';
     if(/^salad/i.test(k))return fam?`${t} tables × ¼ = ${t/4}`:up(n,20);
     if(/dessert/i.test(k))return up(n,20);
     if(/catering package/i.test(k))return up(n,10);
@@ -795,13 +811,13 @@ function whereFrom(os){
 let PRINT_SETS=[];
 function printSheet(lbl,os){
   DRESS_LOG=[];const {food,sauce,checks}=tally(os);const dlog=DRESS_LOG;DRESS_LOG=null;const dsum={};dlog.forEach(([n,v])=>{const k=dressLabel(n);dsum[k]=(dsum[k]||0)+v});
-  const tot=dayTotals(food).concat(Object.keys(dsum).sort((a,b)=>a.localeCompare(b)).map(k=>[k,fq(dsum[k])])),bd=whereFrom(os);
+  const tot=dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])),bd=whereFrom(os);
   const ordered=[...os].sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const multiDay=new Set(os.map(o=>o.event_date)).size>1;
   const typ=o=>o.order_type==='Dine-in'?'Dine-in':o.order_type;
   const who=o=>{let w=String(o.customer||'').trim();if(/^[\d(]/.test(w))return '';return w.toLowerCase().replace(/(^|[\s,(/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\*+/g,'').replace(/,\s*$/,'')};
   const sum=os.reduce((s,o)=>s+o.amount,0);
-  const sn=Object.keys(sauce).sort((a,b)=>a.localeCompare(b));
+  const sn=Object.keys(sauce).sort((a,b)=>sName(a).localeCompare(sName(b)));
   const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   $('#printArea').innerHTML=`
   <div class="ps">
@@ -816,7 +832,7 @@ function printSheet(lbl,os){
     <table class="ps-t ps-p"><thead><tr><th>Item</th><th class="r">Total</th><th>From</th></tr></thead><tbody>
       ${tot.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="r nw"><b>${esc(v)}</b></td><td class="from">${(bd[k]||[]).map(p=>`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`).join('')}
     </tbody></table>
-    ${sn.length?`<h2>Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${sn.map(n=>`<tr><td>${esc(n)}</td><td class="r">${sauce[n]}</td></tr>`).join('')}</tbody></table>`:''}
+    ${sn.length?`<h2>Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td class="r">${fq(sauce[n])}</td></tr>`).join('')}</tbody></table>`:''}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   </div>`;
   const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);
@@ -825,23 +841,23 @@ function printSheet(lbl,os){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
 function card(lbl,os,cls){
     const {food,sauce,missing,checks}=tally(os);
-    food.sort((a,b)=>alpha(a.item,b.item)||alpha(a.sub,b.sub)||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
+    food.sort((a,b)=>alpha(catName(a.item,a.sub),catName(b.item,b.sub))||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
     const pies=food.filter(r=>r.item==='Pizza').reduce((s,r)=>s+r.qty,0);
     const salads=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+r.qty,0),bags=Math.ceil(food.filter(r=>r.item==='Salad'&&!/caprese/i.test(r.sub)).reduce((s,r)=>s+r.qty,0)/2);
-    const sn=Object.keys(sauce).sort(alpha);
+    const sn=Object.keys(sauce).sort((a,b)=>sName(a).localeCompare(sName(b)));
     DRESS_LOG=[];tally(os);const dlog=DRESS_LOG;DRESS_LOG=null;
     const dsum={};dlog.forEach(([n,v])=>{const k=dressLabel(n);dsum[k]=(dsum[k]||0)+v});
-    const key=dayTotals(food).concat(Object.keys(dsum).sort(alpha).map(k=>[k,fq(dsum[k])]));
+    const key=dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]));
     const bd=whereFrom(os);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{const parts=bd[a]||[];
       return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li><span>${esc(p[0])}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
-    const tr=r=>{const f=feedsFor(r);return `<tr><td>${esc(r.item)}${r.sub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'bundles'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
+    const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'bundles'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const pi=PRINT_SETS.push({lbl,os})-1;
     return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${keyHTML}
     <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${food.map(tr).join('')}</tbody>
     ${pies?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
-    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(n)}</td><td></td><td class="n">${sauce[n]}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
+    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
 let brange=(()=>{try{return localStorage.getItem('zc-brange')||'0'}catch(e){return'0'}})();
 function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}

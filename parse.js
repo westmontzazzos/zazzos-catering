@@ -157,7 +157,7 @@
     const ppl = name.match(/^(.+?)\s+(\d+)\s+people$/i);
     if (ppl) return withNote({ item: cap(fix(ppl[1])), sub: '', size: ppl[2] + ' people', qty: it.qty, detail: '' });
     // DGN individual pizzas
-    if (/^DGN IND/i.test(name)) return { item: 'DGN Individual Pizza', sub: cap(mods[0] || 'Cheese'), size: (name.match(/\((\d+)\)/) || [, ''])[1] ? name.match(/\((\d+)\)/)[1] + '"' : '', qty: it.qty, detail: '' };
+    if (/^DGN IND/i.test(name)) return { item: 'Pizza', sub: 'DGN ' + cap(mods[0] || 'Cheese'), size: (name.match(/\((\d+)\)/) || [, ''])[1] ? name.match(/\((\d+)\)/)[1] + '"' : '', qty: it.qty, detail: '' };
 
     // Salads: only catering (CT ...) or banquet salads count
     if (/s(a)?l(a)?d\b|\bsld\b/i.test(name)) {
