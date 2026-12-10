@@ -186,8 +186,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
-.pbd{font-weight:600;font-size:14px;color:var(--mut);margin-left:4px}
-#brange{flex-wrap:wrap}
+#pbdRow{flex-basis:100%}#brange{display:flex;flex-wrap:nowrap;overflow-x:auto}#brange button{padding:0 9px;min-width:34px;font-size:15px}#brange{width:max-content;max-width:100%}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -289,9 +288,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
 </div>
 <div class="bar rng">
-  <div class="seg" id="ball"><button data-r="0">All days</button></div>
-  <span class="pbd">Pick by day:</span>
-  <div class="seg" id="brange"><button data-r="1">1 day</button><button data-r="2">2 days</button><button data-r="3">3 days</button><button data-r="4">4 days</button><button data-r="5">5 days</button><button data-r="7">7 days</button><button data-r="c">Dates</button></div>
+  <div class="seg" id="ball"><button data-r="0">All days</button><button id="pbdBtn" type="button">Pick by day</button></div>
+  <div id="pbdRow" hidden><div class="seg" id="brange"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="6">6</button><button data-r="7">7</button><button data-r="c">Pick dates</button></div></div>
   <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
 </div>
@@ -868,7 +866,8 @@ let brange='0';
 function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}
 function renderBreakdown(){
   PRINT_SETS=[];
-  document.querySelectorAll('#brange button,#ball button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
+  document.querySelectorAll('#brange button,#ball button[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
+  $('#pbdRow').hidden=!(pbdOpen||brange!=='0');$('#pbdBtn').setAttribute('aria-pressed',String(!$('#pbdRow').hidden));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
   const monthMode=brange==='0';
@@ -892,7 +891,9 @@ function renderBreakdown(){
   if(!ks.length){$('#bout').innerHTML=`<div class="empty">No ${past?'':'upcoming '}caterings for ${esc(loc)} this month.</div>`;return}
   $('#bout').innerHTML=ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
 }
-for(const id of ['#brange','#ball'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brange=b.dataset.r;renderBreakdown()});
+for(const id of ['#brange','#ball'])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;brange=b.dataset.r;if(brange==='0')pbdOpen=false;renderBreakdown()});
+let pbdOpen=false;
+$('#pbdBtn').addEventListener('click',()=>{pbdOpen=!pbdOpen;renderBreakdown()});
 ['#bfrom','#bto'].forEach(s=>$(s).addEventListener('change',renderBreakdown));
 $('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>0&&v<=366){brange=String(v);renderBreakdown()}});
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
@@ -967,7 +968,7 @@ function go(){
   $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':"Zazzo's "+store;
   if(scr==='calendar')render();
-  if(scr==='breakdown'){brange='0';renderBreakdown()}
+  if(scr==='breakdown'){brange='0';pbdOpen=false;renderBreakdown()}
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
