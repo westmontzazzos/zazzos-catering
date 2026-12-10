@@ -2,14 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Zazzo's Catering</title>
-<meta name="theme-color" content="#E31010">
+<meta name="theme-color" content="#0D0D0D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Catering">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@300;400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#F8F7F5;--card:#FFFFFF;--ink:#2D2926;--blk:#0D0D0D;--mut:#6B6660;--g400:#A8A49E;--line:#E2E0DC;--cell:#FAFAF9;--g100:#F0EFED;--red:#E31010;--red2:#B50D0D;--redbg:#FDECEC;--sl:#2D2926;--slbg:#F0EFED;--acc:#E31010;--dn:#27AE60;--dnbg:#E7F6EE;--tagink:#fff;--sh:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06)}
 *{box-sizing:border-box;min-width:0}
@@ -127,6 +127,29 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 .bday.combo>h3{font-size:18px;flex-wrap:wrap}.bday>h3 small{white-space:nowrap}
 .key strong{font-size:14px;white-space:nowrap}.key div{align-items:baseline}
 .rng{padding-top:6px}
+
+/* ---- Zazzo's menu look: black header with logo, white screens, serif headings ---- */
+:root{--bg:#FFFFFF;--ink:#161616;--mut:#555153;--burg:#590D0D;--gold:#F4AC3D}
+body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
+.bb,h1,.mon,.dh,.ld h3,.bday>h3,.lead,.key>b,.pt .sc th,.tile b{font-family:'DM Serif Display',Georgia,serif;text-transform:none;letter-spacing:.01em;font-weight:400}
+.seg button,input,select,textarea,.btn{font-family:'Inter',sans-serif}
+.top{background:#0D0D0D;border-radius:0;margin:0;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;box-shadow:none;border-bottom:4px solid var(--red)}
+.top .logo{height:44px;width:auto;border-radius:8px;display:block}
+.top .hd{gap:12px}
+.top h1{font-size:clamp(26px,6vw,36px);letter-spacing:.01em;color:#fff}
+.top .sub{color:var(--gold);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+.top .back{background:transparent;border:1px solid rgba(255,255,255,.4)}
+.lead{color:var(--burg);font-size:22px;padding:18px 16px 2px}
+.bday>h3,.ld h3{background:#fff;color:var(--burg);font-size:22px;border-bottom:2px solid var(--burg)}
+.ld.today h3,.bday.today>h3{background:var(--burg);color:#fff}
+.bday.combo>h3{background:#0D0D0D;color:#fff;font-size:20px}
+.bday .key{background:#FBF5EA}.bday .key>b{color:var(--burg);font-size:17px}
+.seg button{white-space:nowrap}
+.pt .sc th{color:var(--burg);font-size:17px;background:#FBF5EA}
+.pt td{color:#161616}.pt td small,.pt .sz{color:var(--mut)}
+.tile b{color:var(--burg);font-size:24px}
+.tile{border:1px solid #EFEDEA}
+.dh{color:var(--burg)}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -135,7 +158,7 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 .tile.soon{background:var(--cell);color:var(--ink);border:2px dashed var(--line);box-shadow:none}
 </style>
 <header class="top">
-  <div class="hd"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
+  <div class="hd"><img class="logo" src="apple-touch-icon.png" alt="Zazzo's"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
   <div class="ctrl" id="calCtrl" hidden>
     <div class="seg" id="views"><button data-v="grid">Month</button><button data-v="list">List</button></div>
     <button class="btn" id="addBtn">+ Add</button>
