@@ -213,6 +213,7 @@ body{background:#fff;color:#161616}
 .dnb{cursor:pointer;text-decoration:underline}
 .rbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.rbar .seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);width:100%}.rcust{grid-column:1/-1;display:flex;align-items:center;gap:8px}.rcust input{min-height:44px;flex:1;min-width:0}
 .rbar .nav:disabled{opacity:.35}
+@media(min-width:900px){#s-home,#s-menu,#s-calendar,#s-report,#s-upload,#s-cancelled,#s-changes{max-width:900px;margin-left:auto;margin-right:auto}#s-calendar .list,#s-calendar .empty{max-width:none}}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -419,7 +420,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.1 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.2 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
