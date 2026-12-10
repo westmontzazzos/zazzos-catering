@@ -2,19 +2,19 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Zazzo's Catering</title>
-<meta name="theme-color" content="#c8281e">
+<meta name="theme-color" content="#E31010">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Catering">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="za-180.png">
-<link rel="icon" href="za-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#151312);--ink:light-dark(#1b1918,#f2eeea);--mut:light-dark(#6b6560,#a39c96);--line:light-dark(#e6e1dc,#2e2a27);--cell:light-dark(#faf8f6,#1d1a18);--red:light-dark(#c8281e,#ff6a5c);--redbg:light-dark(#fde8e6,#3a1714);--sl:light-dark(#2e5f7a,#7fb6d6);--slbg:light-dark(#e3eef4,#142630);--acc:#f2b705;--dn:light-dark(#2f7d4a,#7fd39b);--dnbg:light-dark(#e2f3e8,#13291b);--tagink:light-dark(#fff,#111)}
+:root{color-scheme:light;--bg:#F8F7F5;--card:#FFFFFF;--ink:#2D2926;--blk:#0D0D0D;--mut:#6B6660;--g400:#A8A49E;--line:#E2E0DC;--cell:#FAFAF9;--g100:#F0EFED;--red:#E31010;--red2:#B50D0D;--redbg:#FDECEC;--sl:#2D2926;--slbg:#F0EFED;--acc:#E31010;--dn:#27AE60;--dnbg:#E7F6EE;--tagink:#fff;--sh:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'DM Sans',system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .money{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -75,20 +75,64 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 .note{font-size:14px;color:var(--mut)}
 .chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input{width:22px;min-height:22px}
 @media(max-width:520px){.row{grid-template-columns:64px 74px minmax(0,1fr) auto;gap:8px;padding:10px}.stats{margin-left:0;width:100%}.two{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---- Zazzo's app theme (matches the Darien app) ---- */
+.bb,h1,.mon,.dh,.ld h3,.bday>h3,.lead,.key>b,.pt .sc th{font-family:'Bebas Neue',sans-serif;letter-spacing:.06em;text-transform:uppercase;font-weight:400}
+.money,.n,.stat b,.key strong,.q,.t,.dn span{font-family:'DM Mono',monospace}
+.top{margin:calc(10px + env(safe-area-inset-top)) 12px 4px;padding:16px 16px 14px;border:0;border-radius:14px;background:linear-gradient(135deg,#B50D0D,#E31010);color:#fff;box-shadow:var(--sh);align-items:center}
+.top h1{font-size:clamp(30px,7vw,44px);line-height:1;letter-spacing:.08em;color:#fff}
+.top .sub{color:#FFD9D9;font-size:13px;margin-top:2px}
+.top .back{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px}
+.top .seg{background:#fff;border:0;box-shadow:var(--sh)}
+.top .seg button{color:var(--ink)}
+.top .btn{background:#fff;color:var(--red)}
+.top .btn.ghost{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none}
+.btn{border-radius:10px;font-size:13px;font-weight:600;letter-spacing:.02em;padding:13px 16px;min-height:44px}
+.btn:active{background:var(--red2)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh)}
+.seg{background:#fff;border:1px solid var(--line);box-shadow:var(--sh)}
+.seg button{font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.nav{background:#fff;box-shadow:var(--sh)}
+.day,.ld,.bday,dialog{background:var(--card)}
+.ld,.bday{border:0;border-radius:14px;box-shadow:var(--sh)}
+.day{border-radius:10px}
+.day.today{border:2px solid var(--red)}
+.ld.today h3,.bday.today>h3{background:var(--red);color:#fff}
+.bday>h3,.ld h3{font-size:20px;background:var(--g100)}
+.bday>h3 small{font-family:'DM Sans',sans-serif;text-transform:none;letter-spacing:0}
+.bday.combo{border:0}.bday.combo>h3{background:linear-gradient(135deg,#B50D0D,#E31010)}
+.key>b{font-size:15px}
+.pt .sc th{font-size:15px;color:var(--red);background:var(--g100)}
+.pt .sc td{background:#fff}
+.stat.big b{color:var(--red)}
+input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
+.lead{font-size:15px;color:var(--red);padding:14px 16px 0}
+.dh{font-size:24px}
+/* home tiles */
+.pick{padding:12px 12px 20px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+@media(min-width:700px){.pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{aspect-ratio:1;background:#fff;color:var(--ink);border:0;border-radius:14px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;text-align:left}
+.tile.alt{background:#fff}
+.tile:active{transform:scale(.98);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tile i{font-style:normal;font-size:34px;line-height:1;margin-bottom:auto}
+.tile b{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.06em;font-size:26px;line-height:1;color:var(--blk)}
+.tile span{font-size:12px;color:var(--mut);opacity:1;line-height:1.3}
+/* bottom strip */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.dock button{width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;box-shadow:var(--sh)}
+.dock button:active{background:var(--red2)}
+.dock .ver{font-family:'DM Mono',monospace;font-size:11px;color:var(--g400)}
+.bday.combo>h3{font-size:18px;flex-wrap:wrap}.bday>h3 small{white-space:nowrap}
+.key strong{font-size:14px;white-space:nowrap}.key div{align-items:baseline}
+.rng{padding-top:6px}
+.spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
-.back{border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:0 12px;font-weight:600;align-self:center}
 .hd{display:flex;gap:12px;align-items:center}
 .screen{display:none}.screen.on{display:block}
-.pick{padding:clamp(24px,6vw,64px) max(4vw,14px);display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:900px}
-.tile{border:0;border-radius:18px;padding:28px 24px;min-height:150px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:16px;background:var(--red);color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18)}
-.tile:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
-.tile.alt{background:var(--sl)}
-.tile b{font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:800}
-.tile span{font-size:15px;opacity:.9}
 .tile.soon{background:var(--cell);color:var(--ink);border:2px dashed var(--line);box-shadow:none}
-.lead{padding:20px max(4vw,14px) 0;margin:0;font-size:18px;color:var(--mut)}
 </style>
 <header class="top">
   <div class="hd"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
@@ -101,25 +145,28 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 <div class="msg" id="msg"></div>
 
 <section class="screen" id="s-home">
-  <p class="lead">Which store?</p>
+  <p class="lead">Pick a store</p>
   <div class="pick">
-    <button class="tile" data-go="darien"><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
-    <button class="tile alt" data-go="westmont"><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
+    <button class="tile" data-go="darien"><i>🍕</i><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
+    <button class="tile alt" data-go="westmont"><i>🍕</i><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
   </div>
 </section>
 
 <section class="screen" id="s-menu">
+  <p class="lead">Pick a tool</p>
   <div class="pick">
-    <button class="tile" data-go="calendar"><b>Calendar</b><span>Every catering by day: time, pickup or delivery, amount, daily total</span></button>
-    <button class="tile alt" data-go="breakdown"><b>Catering breakdown</b><span>What to make each day: every item, size and quantity</span></button>
+    <button class="tile" data-go="calendar"><i>📅</i><b>Calendar</b><span>Orders by day, times, totals</span></button>
+    <button class="tile alt" data-go="breakdown"><i>📋</i><b>Breakdown</b><span>What to make each day</span></button>
   </div>
 </section>
 
 <style>
+.back{min-height:44px;padding:0 12px;font-weight:600;align-self:center}
+.lead{margin:0}
+.bday{border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--sh)}
+.bday>h3{margin:0;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bday.combo{grid-column:1/-1;max-width:760px}.bday.combo>h3{color:#fff}
 .bdw{padding:0 max(4vw,14px) 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));align-items:start}
-.bday{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
-.bday>h3{margin:0;padding:10px 14px;font-size:17px;background:var(--cell);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
-.bday.today>h3{background:var(--acc);color:#111}
 .bday>h3 small{font-weight:600;font-size:13px;opacity:.75;white-space:nowrap}
 .bi{padding:8px 14px;border-bottom:1px solid var(--line)}
 .bi:last-child{border-bottom:0}
@@ -132,7 +179,6 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 .bnone{padding:10px 14px;color:var(--mut);font-size:14px}
 .bord{font-size:13px;color:var(--mut);padding:8px 14px;border-top:1px dashed var(--line)}
 .pt{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
-.bday.combo{border:2px solid var(--red);grid-column:1/-1;max-width:760px}.bday.combo>h3{background:var(--red);color:#fff}
 .rng{padding-top:0}.rng input{min-height:44px;width:auto}
 .key{padding:10px 14px;background:var(--redbg);border-bottom:1px solid var(--line);display:grid;gap:2px}.key>b{font-size:13px;color:var(--red);margin-bottom:2px}.key div{display:flex;justify-content:space-between;gap:10px;font-size:15px}.key strong{text-align:right;font-variant-numeric:tabular-nums}
 .pt col.c2{width:78px}.pt col.c3{width:42px}.pt col.c4{width:100px}
@@ -149,7 +195,7 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 .pt .sc td{background:var(--slbg)}
 </style>
 <section class="screen" id="s-breakdown">
-<div class="bar">
+<div class="bar" style="padding-bottom:4px">
   <button class="nav" id="bprev" aria-label="Previous month">‹</button>
   <div class="mon" id="bmon"></div>
   <button class="nav" id="bnext" aria-label="Next month">›</button>
@@ -201,6 +247,7 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
   <div class="df"><span class="sp"></span><button type="button" class="btn ghost" id="imX">Cancel</button><button type="button" class="btn" id="imGo" disabled>Import</button></div>
 </div></dialog>
 
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver">NEW · v1.0 · Dec 9</span><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -587,8 +634,7 @@ function renderBreakdown(){
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
   const monthMode=brange==='0';
-  ['#bprev','#bnext','#bmon'].forEach(s=>$(s).style.visibility=monthMode?'':'hidden');
-  $('#bpast').parentElement.hidden=!monthMode;
+  $('#bprev').parentElement.hidden=!monthMode;
   if(!monthMode){
     let from=todayK,to;
     if(brange==='1')to=todayK;
@@ -624,7 +670,7 @@ function go(){
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#calCtrl').hidden=scr!=='calendar';
-  $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='calendar'?'Calendar':scr==='breakdown'?'Catering breakdown':store;
+  $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
   $('#sub').textContent=scr==='home'?'Pick a store':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='breakdown')renderBreakdown();
@@ -634,6 +680,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!
   location.hash=STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
 $('#back').addEventListener('click',()=>{location.hash=route==='menu'?'':Object.keys(STORES).find(k=>STORES[k]===loc)});
 addEventListener('hashchange',go);
+$('#dHome').addEventListener('click',()=>{location.hash=''});
+$('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
 go();load();
 }
 </script>
