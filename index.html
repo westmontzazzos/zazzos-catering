@@ -408,7 +408,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.5 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.6 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -799,18 +799,20 @@ function PKG(c,raw,food,addS){
 // Dressings: every salad gets 2. One dressing listed = 2 of it; two listed = 1 each; Caesar with none listed = 2 Caesar.
 let DRESS_LOG=null;
 const isDress=n=>/^(house dressing|house|ranch|balsamic( vinaigrette)?|caesar dressing|italian|french|blue cheese|dressing not on ticket.*)$/i.test(n);
-const sName=n=>isDress(n)?dressLabel(n):n;
-const dressLabel=n=>'Dressing – '+String(n).replace(/\s*dressing$/i,'').replace(/^balsamic vinaigrette$/i,'Balsamic').replace(/^dressing not on ticket.*/i,'Not on ticket');
+const tcase=s=>String(s).toLowerCase().replace(/\b([a-z])/g,(m,c)=>c.toUpperCase()).replace(/\bBbq\b/g,'BBQ');
+const sName=n=>String(n).startsWith('SD|')?'Salad Dressing – '+tcase(String(n).slice(3).replace(/\s*dressing$/i,'').replace(/^balsamic vinaigrette$/i,'Balsamic').replace(/^dressing not on ticket.*/i,'Not on ticket'))
+  :'Sauce – '+tcase(String(n).replace(/^(.+?)\s+sauce$/i,'$1'));
+const dressLabel=n=>sName('SD|'+n);const _oldDress=n=>'Dressing – '+String(n).replace(/\s*dressing$/i,'').replace(/^balsamic vinaigrette$/i,'Balsamic').replace(/^dressing not on ticket.*/i,'Not on ticket');
 function saladDress(addS,list,sub,q){
   const ds=[...new Set((list||[]).filter(d=>d&&!/^side\s/i.test(d)&&!/^(catering|plain)$/i.test(d)).map(sauceName))];
   const sides=(list||[]).filter(d=>/^side\s/i.test(d));
-  sides.forEach(s=>addS(s,q));
+  sides.forEach(s=>{addS('SD|'+s,q);if(DRESS_LOG)DRESS_LOG.push([s,q,`${fq(q)} ${sub} side`])});
   let parts;
   if(ds.length===1)parts=[[ds[0],2*q,`${fq(q)} ${sub} × 2`]];
   else if(ds.length>=2){const each=2/ds.length;parts=ds.map(d=>[d,each*q,`${fq(q)} ${sub} × ${fq(each)}`])}
   else if(/caesar/i.test(sub))parts=[['Caesar dressing',2*q,`${fq(q)} ${sub} × 2`]];
   else parts=[['Dressing not on ticket',2*q,`${fq(q)} ${sub} × 2`]];
-  for(const [n,v,how] of parts){addS(n,v);if(DRESS_LOG)DRESS_LOG.push([n,v,how])}
+  for(const [n,v,how] of parts){addS('SD|'+n,v);if(DRESS_LOG)DRESS_LOG.push([n,v,how])}
 }
 const alpha=(a,b)=>a.localeCompare(b);
 // 1 bag makes 2 salads: show exact bags with halves (½, 1, 1½ …)
@@ -912,6 +914,7 @@ function whereFrom(os){
     DRESS_LOG=[];const t=tally([o]);const dl=DRESS_LOG;DRESS_LOG=null;const tot=dayTotals(t.food);
     {let w=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!w||/^[\d(]/.test(w))w='order';
      const g={};dl.forEach(([n,v,how])=>{const k=dressLabel(n);(g[k]=g[k]||[]).push(`${how} = ${fq(v)}`)});
+     for(const n of Object.keys(t.sauce)){if(String(n).startsWith('SD|'))continue;const k=sName(n);(g[k]=g[k]||[]).push(fq(t.sauce[n]))}
      for(const k in g)(out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${w}`,g[k].join(' + ')])}
     const pk=t.food.filter(r=>r.size==='people');
     let who=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!who||/^[\d(]/.test(who))who='order';
@@ -936,7 +939,7 @@ function whereFrom(os){
 let PRINT_SETS=[];
 const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^pizza/i.test(Array.isArray(r)?r[0]:catName(r.item,r.sub))):rows;
 function printSheet(lbl,os){
-  DRESS_LOG=[];const {food,sauce,checks}=tally(os);const dlog=DRESS_LOG;DRESS_LOG=null;const dsum={};dlog.forEach(([n,v])=>{const k=dressLabel(n);dsum[k]=(dsum[k]||0)+v});
+  const {food,sauce,checks}=tally(os);const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
   const tot=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd=whereFrom(os);
   const ordered=[...os].sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const multiDay=new Set(os.map(o=>o.event_date)).size>1;
@@ -971,8 +974,7 @@ function card(lbl,os,cls){
     const pies=food.filter(r=>r.item==='Pizza').reduce((s,r)=>s+r.qty,0);
     const salads=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+r.qty,0),bags=Math.ceil(food.filter(r=>r.item==='Salad'&&!/caprese/i.test(r.sub)).reduce((s,r)=>s+r.qty,0)/2);
     const sn=Object.keys(sauce).sort((a,b)=>sName(a).localeCompare(sName(b)));
-    DRESS_LOG=[];tally(os);const dlog=DRESS_LOG;DRESS_LOG=null;
-    const dsum={};dlog.forEach(([n,v])=>{const k=dressLabel(n);dsum[k]=(dsum[k]||0)+v});
+    const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(os);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{const parts=bd[a]||[];
