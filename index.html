@@ -187,6 +187,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   .ps-t td b{font-weight:500}
   .ps-p td:first-child{width:30%}.ps-p td:nth-child(2){width:18%}
   .ps-p td.from{font-size:8.5pt;color:#6B6660;line-height:1.35}
+  .ps-r td b,.ps-r td small{display:block}.ps-r td small{font-size:8.5pt;color:#555153}.ps-r tfoot td{border-top:2px solid #161616;font-weight:600}.ps-note{font-size:8.5pt;color:#555153;margin:6px 0 0}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
@@ -198,6 +199,17 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
 .ovchg{display:grid;gap:8px;background:#fff;border:1px solid #E31010;border-radius:12px;padding:10px 12px;font-weight:700;color:#E31010}
+.rptbtn{min-height:44px;padding:0 16px}
+.dhd{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;cursor:pointer}.dhd .car{font-size:16px}
+.dsum{display:grid;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.dsum>div{display:flex;justify-content:space-between}.dsum .dst{font-weight:800;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.dnb{cursor:pointer;text-decoration:underline}
+.rbar .seg{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%;flex-basis:100%}.rbar .seg button{justify-content:center;text-align:center;width:100%}
+.rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:8.6em}
+.rt{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.rt th{font-size:11px;color:var(--mut);font-weight:600;text-align:left;padding:8px 3px 4px}.rt td{padding:8px 3px;border-top:1px solid var(--line);vertical-align:top}.rt th:first-child{width:19%}
+.rt th:first-child,.rt td:first-child{padding-left:10px}.rt th:last-child,.rt td:last-child{padding-right:10px}.rt .r{text-align:right}
+.rt td b{display:block;font-family:'DM Mono',monospace;font-weight:700}.rt td small{display:block;font-family:'DM Mono',monospace;font-size:10.5px;color:var(--mut);white-space:nowrap}
+.rt tfoot td{border-top:2px solid var(--ink);font-weight:800}.rt tfoot td small{color:var(--ink)}
+.rnote{margin:0;padding:8px 14px 12px;font-size:12px;color:var(--mut)}
 .pick.two{grid-template-columns:1fr 1fr;padding-bottom:4px}.pick.two .tile{min-height:110px}.pick.two .tile[aria-pressed=true]{background:#E31010;border-color:#E31010}.pick.two .tile[aria-pressed=true] b,.pick.two .tile[aria-pressed=true] i{color:#fff}
 .upin{display:grid;gap:12px}
 .cxf{display:grid;gap:8px}.cxf input{width:100%}.cxc .row2{display:flex;gap:8px;flex-wrap:wrap}
@@ -308,6 +320,17 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .pt .sc th{background:var(--slbg);color:var(--sl);font-size:13px;padding:7px 14px;border-top:2px solid var(--line)}
 .pt .sc td{background:var(--slbg)}
 </style>
+<section class="screen" id="s-report">
+<div class="bar rbar">
+  <button class="nav" id="rprev" aria-label="Previous">‹</button>
+  <div class="mon" id="rmon"></div>
+  <button class="nav" id="rnext" aria-label="Next">›</button>
+  <button class="btn ghost rptbtn" id="rprint" type="button">Print</button>
+  <div class="seg" id="rby"><button type="button" data-by="day">By day</button><button type="button" data-by="week">By week</button><button type="button" data-by="month">By month</button></div>
+</div>
+<div class="rw" id="rout"></div>
+</section>
+
 <section class="screen" id="s-breakdown">
 <div class="bar rng">
   <div class="seg" id="ball"><button id="allBtn" type="button">All days</button><button id="pbdBtn" type="button">Pick by date</button></div>
@@ -329,6 +352,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <button class="nav" id="prev" aria-label="Previous month">‹</button>
   <div class="mon" id="mon"></div>
   <button class="nav" id="next" aria-label="Next month">›</button>
+  <button class="btn ghost rptbtn" id="rptBtn" type="button">Report</button>
   <div class="stats" id="stats"></div>
 </div>
 <main class="wrap" id="out"></main>
@@ -369,7 +393,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.2 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -405,6 +429,10 @@ function tkSig(date,time,type,amount,lines){const L=lines||[];const ti=L.findInd
 function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\d+)\s+\d+:\d+\s*(am|pm)\s+(.+)$/i);return m?{who:m[3],on:m[1]}:null}
 async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
   const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
+const TYPES=[['Delivery','Delivery'],['Pickup','Pickup'],['Dine-in','Dine-in']];
+function daySum(rs){const t=TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return[l,x.length,x.reduce((s,r)=>s+r.amount,0)]});
+  return `<div class="dsum">${t.map(([l,n,a])=>`<div><span>${l} (${n})</span><span class="money">${fm(a)}</span></div>`).join('')}<div class="dst"><span>Total (${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></div>`}
+const DOPEN=new Set();
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
 function render(){
@@ -421,16 +449,16 @@ function render(){
     const weeks=Math.ceil((first.getDay()+new Date(y,mo+1,0).getDate())/7);
     for(let i=0;i<weeks*7;i++){
       const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=key(dt),rs=days[k]||[];
-      h+=`<div class="day${dt.getMonth()!==mo?' out':''}${k===todayK?' today':''}"><div class="dn"><span>${dt.getDate()}</span><button data-add="${k}" aria-label="Add on ${k}">+</button></div>`+
+      h+=`<div class="day${dt.getMonth()!==mo?' out':''}${k===todayK?' today':''}"><div class="dn"><span${rs.length?` class="dnb" data-dsum="${k}"`:''}>${dt.getDate()}</span><button data-add="${k}" aria-label="Add on ${k}">+</button></div>`+
         rs.map(r=>`<button class="tk ${r.order_type}" data-id="${esc(r.id)}" title="${esc((r.ticket?'#'+r.ticket+' · ':'')+(r.customer||''))}"><span class="t">${ft(r.event_time)}</span><span class="tag">${{Delivery:'DEL',Pickup:'P/U','Dine-in':'DINE'}[r.order_type]||'?'}</span><span class="money">${fm(r.amount)}</span></button>${showLoc?`<div class="lo">${esc(r.location)}</div>`:''}`).join('')+
         (rs.length?`<div class="tot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div>`:'')+`</div>`;
     }
-    $('#out').innerHTML=`<div class="grid">${h}</div><div class="legend"><span><i style="background:var(--red)"></i>Delivery</span><span><i style="background:var(--sl)"></i>Pickup</span><span><i style="background:var(--dn)"></i>Dine-in</span><span><i style="background:var(--acc)"></i>Today</span><span>Tap an order to edit it</span></div>`;
+    $('#out').innerHTML=`<div class="grid">${h}</div><div class="legend"><span><i style="background:var(--red)"></i>Delivery</span><span><i style="background:var(--sl)"></i>Pickup</span><span><i style="background:var(--dn)"></i>Dine-in</span><span><i style="background:var(--acc)"></i>Today</span><span>Tap a day for its totals · tap an order to open it</span></div>`;
   }else{
     const ks=Object.keys(days).filter(k=>k.startsWith(pre)).sort();
     $('#out').innerHTML=ks.length?`<div class="list">${ks.map(k=>{const rs=days[k],[yy,mm,dd]=k.split('-').map(Number);
       const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
-      return `<section class="ld${k===todayK?' today':''}"><h3>${lbl}</h3>${rs.map(r=>`<button class="row" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}).join('')}</div>`
+      return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl}</span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>`<button class="row" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}).join('')}</div>`
       :`<div class="empty">No caterings this month${loc!=='all'?' for '+esc(loc):''}.</div>`;
   }
 }
@@ -491,6 +519,10 @@ function openOrder(r,old){
 document.addEventListener('click',e=>{const p=e.target.closest('[data-ovprev]');if(p){const v=viewing.prev[+p.dataset.ovprev];openOrder(normRow({...v.row,ticket:viewing.ticket,location:viewing.location}),v);$('#ovb').scrollTop=0;return}
   if(e.target.closest('[data-ovcur]')){openOrder(viewing);$('#ovb').scrollTop=0}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;e.preventDefault();e.stopPropagation();openOrder(DATA.find(r=>r.location===loc&&String(r.ticket)===b.dataset.tk))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dsum]');if(!b)return;const k=b.dataset.dsum;
+  if(view==='list'){DOPEN.has(k)?DOPEN.delete(k):DOPEN.add(k);render();return}
+  const rs=rows().filter(r=>r.event_date===k);viewing=null;
+  $('#ovh').textContent=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});$('#ovb').innerHTML=daySum(rs);$('#ov').showModal()});
 $('#ovX').addEventListener('click',()=>$('#ov').close());
 
 // import
@@ -1074,20 +1106,45 @@ document.addEventListener('click',async e=>{
     const{error}=await db.from(T).update({items}).eq('id',r.id);if(error){err('Save failed: '+error.message);s.disabled=false;return}
     cxOpen=null;await load();}
 });
+let rby='day',ryr=null;
+function rptRows(){const[y,mo]=ym;const all=rows();const out=[];
+  const pack=(lbl,rs)=>({lbl,rs});
+  if(rby==='month'){const yr=ryr??y;for(let m=0;m<12;m++){const pre=yr+'-'+String(m+1).padStart(2,'0');out.push(pack(new Date(yr,m,1).toLocaleDateString('en-US',{month:'long'}),all.filter(r=>r.event_date.startsWith(pre))))}return{title:String(yr),rows:out,all:all.filter(r=>r.event_date.startsWith(yr+'-'))}}
+  const pre=y+'-'+String(mo+1).padStart(2,'0'),inM=all.filter(r=>r.event_date.startsWith(pre)),last=new Date(y,mo+1,0).getDate();
+  const md=d=>new Date(y,mo,d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  if(rby==='day'){for(let d=1;d<=last;d++){const k=key(new Date(y,mo,d));const rs=inM.filter(r=>r.event_date===k);if(rs.length)out.push(pack(new Date(y,mo,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),rs))}}
+  else{let d=1;while(d<=last){const dow=new Date(y,mo,d).getDay(),e=Math.min(last,d+6-dow);const a=key(new Date(y,mo,d)),b=key(new Date(y,mo,e));out.push(pack(d===e?md(d):md(d)+' – '+new Date(y,mo,e).getDate(),inM.filter(r=>r.event_date>=a&&r.event_date<=b)));d=e+1}}
+  return{title:new Date(y,mo,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}),rows:out,all:inM}}
+function rptCells(rs){return TYPES.map(([k])=>{const x=rs.filter(r=>r.order_type===k);return[x.length,x.reduce((s,r)=>s+r.amount,0)]}).concat([[rs.length,rs.reduce((s,r)=>s+r.amount,0)]])}
+function rptTable(R,cls){const c=(n,a)=>`<td class="r"><b>${n}</b><small>${fm(a)}</small></td>`;
+  return `<table class="${cls}"><thead><tr><th>${rby==='day'?'Day':rby==='week'?'Week':'Month'}</th><th class="r">Delivery</th><th class="r">Pickup</th><th class="r">Dine-in</th><th class="r">Total</th></tr></thead><tbody>
+  ${R.rows.length?R.rows.map(x=>`<tr><td>${esc(x.lbl)}</td>${rptCells(x.rs).map(([n,a])=>c(n,a)).join('')}</tr>`).join(''):'<tr><td colspan="5">No caterings.</td></tr>'}
+  </tbody><tfoot><tr><td>${rby==='month'?'Year':'Month'} total</td>${rptCells(R.all).map(([n,a])=>c(n,a)).join('')}</tr></tfoot></table>`}
+function renderReport(){document.querySelectorAll('#rby button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===rby));
+  const R=rptRows();$('#rmon').textContent=R.title;
+  $('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span><small>${R.all.length} order${R.all.length===1?'':'s'}</small></h3>${rptTable(R,'rt')}</section>`}
+$('#rptBtn').addEventListener('click',()=>{location.hash=Object.keys(STORES).find(k=>STORES[k]===loc)+'-report'});
+$('#rby').addEventListener('click',e=>{const b=e.target.closest('[data-by]');if(!b)return;rby=b.dataset.by;if(rby==='month')ryr=ym[0];renderReport()});
+$('#rprev').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])-1;else ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderReport()});
+$('#rnext').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])+1;else ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderReport()});
+$('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${esc(loc)} · ${rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rptTable(R,'ps-t ps-r')}</div>`;
+  const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()});
 const STORES={darien:'Darien',westmont:'Westmont'};
 function go(){
   const h=location.hash.slice(1).toLowerCase(),[s,page]=h.split('-');
   const store=STORES[s];
   let scr='home';
-  if(store){loc=store;scr=page==='calendar'||page==='breakdown'?page:'menu'}
+  if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:'menu'}
   if(h==='upload')scr='upload';
   if(h==='cancelled')scr='cancelled';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';$('#calCtrl').hidden=scr!=='calendar';
-  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':scr==='report'?'Report':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':"Zazzo's "+store;
   if(scr==='calendar')render();
+  if(scr==='report'){ryr=null;renderReport()}
   if(scr==='cancelled')renderCx();
   if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
@@ -1096,7 +1153,7 @@ function go(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
   location.hash=g==='upload'||g==='cancelled'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{location.hash=route==='menu'||route==='upload'||route==='cancelled'?'':Object.keys(STORES).find(k=>STORES[k]===loc)});
+$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='menu'||route==='upload'||route==='cancelled'?'':route==='report'?sk+'-calendar':sk});
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
