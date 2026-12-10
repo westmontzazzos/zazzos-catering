@@ -349,7 +349,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.1 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.2 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -767,7 +767,7 @@ function dayTotals(food){
     if(/^bread/i.test(k)&&rs.every(r=>r.size==='dozen')){const dz=rs.reduce((s,r)=>s+r.qty,0);v=dz+' DZ'}
     else if(pcsOnly&&pcs&&!/^(bosco|pretzel|mozz|cheese bread)/i.test(k))v=String(pcs);
     else if(/^(bosco|pretzel|mozz|cheese bread)/i.test(k)&&pcsOnly)v=String(pcs);
-    else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?String(lb*4):lb+' lb'}
+    else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?`${fq(lb)} lb (${fq(lb*4)})`:fq(lb)+' lb'}
     else if(rs.some(r=>/pan$/i.test(r.size))){const o={};rs.forEach(r=>{const s=/pan$/i.test(r.size)?r.size.replace(/ pan$/i,''):(r.size||'ea');o[s]=(o[s]||0)+r.qty});
       const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>`${fq(o[s])} × ${PAB[s]||s}`).join(', ')}
     else if(/^pizza – /i.test(k)){const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});const ks=Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0));const tq=rs.reduce((s,r)=>s+r.qty,0);v=ks.length===1?(ks[0]?tq+' × '+ks[0]:String(tq)):tq+' · '+ks.map(s=>o[s]+(s?' × '+s:'')).join(', ')}
