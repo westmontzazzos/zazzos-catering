@@ -210,7 +210,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .dhd{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;cursor:pointer}.dhd .car{font-size:16px}
 .dsum{display:grid;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.dsum>div{display:flex;justify-content:space-between}.dsum .dst{font-weight:800;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
 .dnb{cursor:pointer;text-decoration:underline}
-.rbar{display:grid;grid-template-columns:44px auto 44px 1fr 1fr;gap:8px;align-items:center}.rbar .seg{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;width:100%}
+.rbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.rbar .seg{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;width:100%}
+.rbar .nav:disabled{opacity:.35}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'Inter',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
 .rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .rb{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:3px}.rb .rh,.rb .rl{display:flex;justify-content:space-between;gap:10px}.rb .rh{font-weight:800;font-size:16px}.rb .rl{font-size:15px;color:var(--mut);padding-left:14px}.rb .rl .money{color:var(--ink)}.rb.rtot{border-top:2px solid var(--ink)}
@@ -406,7 +407,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.8 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.9 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1132,34 +1133,39 @@ document.addEventListener('click',async e=>{
     cxOpen=null;await load();}
 });
 let rby='day',ryr=null,rboth=false;
-function rptRows(st,keep){const[y,mo]=ym;const all=st?DATA.filter(r=>r.location===st):rows();const out=[];
+function rptRows(st,keep){const[y,mo]=ym;const all=(st?DATA.filter(r=>r.location===st):rows()).filter(r=>r.event_date>=todayK);const out=[];
   const pack=(lbl,rs,k)=>({lbl,rs,k});
-  if(rby==='month'){const yr=ryr??y;for(let m=0;m<12;m++){const pre=yr+'-'+String(m+1).padStart(2,'0');out.push(pack(new Date(yr,m,1).toLocaleDateString('en-US',{month:'long'}),all.filter(r=>r.event_date.startsWith(pre))))}return{title:String(yr),short:String(yr),rows:out,all:all.filter(r=>r.event_date.startsWith(yr+'-'))}}
+  if(rby==='month'){const last=all.reduce((m,r)=>r.event_date>m?r.event_date:m,todayK);let yy=now.getFullYear(),mm=now.getMonth();
+    while(key(new Date(yy,mm,1)).slice(0,7)<=last.slice(0,7)){const pre=key(new Date(yy,mm,1)).slice(0,7);out.push(pack(new Date(yy,mm,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}),all.filter(r=>r.event_date.startsWith(pre)),pre));mm++;if(mm>11){mm=0;yy++}}
+    const lbl=out.length>1?out[0].lbl+' – '+out[out.length-1].lbl:out[0].lbl;
+    return{title:lbl,short:new Date(now.getFullYear(),now.getMonth(),1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),rows:out,all}}
   const pre=y+'-'+String(mo+1).padStart(2,'0'),inM=all.filter(r=>r.event_date.startsWith(pre)),last=new Date(y,mo+1,0).getDate();
   const md=d=>new Date(y,mo,d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  if(rby==='day'){for(let d=1;d<=last;d++){const k=key(new Date(y,mo,d));const rs=inM.filter(r=>r.event_date===k);if(keep?keep.has(k):rs.length)out.push(pack(new Date(y,mo,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),rs,k))}}
-  else{let d=1;while(d<=last){const dow=new Date(y,mo,d).getDay(),e=Math.min(last,d+6-dow);const a=key(new Date(y,mo,d)),b=key(new Date(y,mo,e));out.push(pack(d===e?md(d):md(d)+' – '+new Date(y,mo,e).getDate(),inM.filter(r=>r.event_date>=a&&r.event_date<=b)));d=e+1}}
+  const first=(y===now.getFullYear()&&mo===now.getMonth())?now.getDate():1;
+  if(rby==='day'){for(let d=first;d<=last;d++){const k=key(new Date(y,mo,d));const rs=inM.filter(r=>r.event_date===k);if(keep?keep.has(k):rs.length)out.push(pack(new Date(y,mo,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),rs,k))}}
+  else{let d=first;while(d<=last){const dow=new Date(y,mo,d).getDay(),e=Math.min(last,d+6-dow);const a=key(new Date(y,mo,d)),b=key(new Date(y,mo,e));out.push(pack(d===e?md(d):md(d)+' – '+new Date(y,mo,e).getDate(),inM.filter(r=>r.event_date>=a&&r.event_date<=b)));d=e+1}}
   return{title:new Date(y,mo,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}),short:new Date(y,mo,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),rows:out,all:inM}}
 function rptCells(rs){return TYPES.map(([k])=>{const x=rs.filter(r=>r.order_type===k);return[x.length,x.reduce((s,r)=>s+r.amount,0)]}).concat([[rs.length,rs.reduce((s,r)=>s+r.amount,0)]])}
 function rptBlock(lbl,rs,cls){const tot=rs.reduce((s,r)=>s+r.amount,0);
   return `<div class="${cls}"><div class="rh"><span>${esc(lbl)} (${rs.length})</span><span class="money">${fm(tot)}</span></div>${TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return `<div class="rl"><span>${l} (${x.length})</span><span class="money">${fm(x.reduce((s,r)=>s+r.amount,0))}</span></div>`}).join('')}</div>`}
-function rptList(R,cls){return (R.rows.length?R.rows.map(x=>rptBlock(x.lbl,x.rs,cls)).join(''):`<div class="${cls}"><div class="rl"><span>No caterings.</span></div></div>`)+rptBlock((rby==='month'?'Year':'Month')+' total',R.all,cls+' rtot')}
+function rptList(R,cls){return (R.rows.length?R.rows.map(x=>rptBlock(x.lbl,x.rs,cls)).join(''):`<div class="${cls}"><div class="rl"><span>No caterings.</span></div></div>`)+rptBlock('Total',R.all,cls+' rtot')}
 function rptBoth(){const days=new Set();if(rby==='day')for(const st of ['Darien','Westmont'])rptRows(st).rows.forEach(x=>days.add(x.k));
   const A=rptRows('Darien',rby==='day'?days:null),B=rptRows('Westmont',rby==='day'?days:null);return{A,B}}
 function bothHTML(A,B,cls){const c=rs=>`<td><div class="cv"><span class="n">(${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></td>`;
   const grp=(lbl,a,b,tot)=>`<tbody class="${tot?'stot':''}"><tr class="st"><th>${esc(lbl)}</th>${c(a)}${c(b)}</tr>${TYPES.map(([k,l])=>`<tr class="sr"><th>${l}</th>${c(a.filter(r=>r.order_type===k))}${c(b.filter(r=>r.order_type===k))}</tr>`).join('')}</tbody>`;
   const hd=(n,R)=>`<th><b>${n}</b><small>${R.all.length} order${R.all.length===1?'':'s'}</small></th>`;
   return `<table class="${cls}"><thead><tr><th class="d">${rby==='day'?'Date':rby==='week'?'Week':'Month'}</th>${hd('Darien',A)}${hd('Westmont',B)}</tr></thead>`+
-    (A.rows.length?A.rows.map((x,i)=>grp(x.lbl,x.rs,B.rows[i].rs)).join(''):`<tbody><tr><td colspan="3">No caterings.</td></tr></tbody>`)+grp((rby==='month'?'Year':'Month')+' total',A.all,B.all,true)+`</table>`}
-function renderReport(){document.querySelectorAll('#rby button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===rby));
+    (A.rows.length?A.rows.map((x,i)=>grp(x.lbl,x.rs,B.rows[i].rs)).join(''):`<tbody><tr><td colspan="3">No caterings.</td></tr></tbody>`)+grp('Total',A.all,B.all,true)+`</table>`}
+function renderReport(){if(ym[0]*12+ym[1]<now.getFullYear()*12+now.getMonth())ym=[now.getFullYear(),now.getMonth()];
+  const atStart=ym[0]*12+ym[1]===now.getFullYear()*12+now.getMonth();$('#rprev').disabled=rby==='month'||atStart;$('#rnext').disabled=rby==='month';document.querySelectorAll('#rby button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===rby));
   $('#rboth').setAttribute('aria-pressed',rboth);
   const R=rptRows();$('#rmon').textContent=R.short;
   if(rboth){const{A,B}=rptBoth();$('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span></h3>${bothHTML(A,B,'s3')}</section>`;return}
   $('#rout').innerHTML=`<section class="bday"><h3><span>${esc(R.title)}</span><small>${R.all.length} order${R.all.length===1?'':'s'}</small></h3><div class="rlist">${rptList(R,'rb')}</div></section>`}
 $('#rptBtn').addEventListener('click',()=>{location.hash=Object.keys(STORES).find(k=>STORES[k]===loc)+'-report'});
 $('#rby').addEventListener('click',e=>{const b=e.target.closest('[data-by]');if(!b)return;rby=b.dataset.by;if(rby==='month')ryr=ym[0];renderReport()});
-$('#rprev').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])-1;else ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderReport()});
-$('#rnext').addEventListener('click',()=>{if(rby==='month')ryr=(ryr??ym[0])+1;else ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderReport()});
+$('#rprev').addEventListener('click',()=>{if(rby==='month')return;const p=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];if(p[0]*12+p[1]<now.getFullYear()*12+now.getMonth())return;ym=p;renderReport()});
+$('#rnext').addEventListener('click',()=>{if(rby==='month')return;ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderReport()});
 $('#rboth').addEventListener('click',()=>{rboth=!rboth;renderReport()});
 $('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${rboth?'Darien and Westmont':esc(loc)} · ${rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rboth?(()=>{const{A,B}=rptBoth();return bothHTML(A,B,'s3 ps3')})():rptList(R,'pb')}</div>`;
