@@ -443,18 +443,18 @@ const CHART=[
 ];
 function totalFor(r){
   const n=r.qty,sz=String(r.size||'');let m;
-  if((m=sz.match(/^(\d+)\s*(pc|half-size)$/)))return (n*+m[1])+' pc';
-  if(/wing/i.test(r.item)&&/tray$/i.test(sz))return (n*(/^small/i.test(sz)?32:72))+' wings';
-  if(/meatball/i.test(r.item)&&sz==='lb')return (n*4)+' meatballs';
-  if(/^sausage$/i.test(r.item)&&sz==='lb')return (n*2)+' links';
+  if((m=sz.match(/^(\d+)\s*(pc|half-size)$/)))return String(n*+m[1]);
+  if(/wing/i.test(r.item)&&/tray$/i.test(sz))return String(n*(/^small/i.test(sz)?32:72));
+  if(/meatball/i.test(r.item)&&sz==='lb')return String(n*4);
+  if(/^sausage$/i.test(r.item)&&sz==='lb')return String(n*2);
   if(/fruit tray/i.test(r.item))return `${n} cantaloupe, ${n} watermelon, ${n} pineapple, ${n} honeydew, ${n} grape`;
   if(/veggie tray|vegetable tray/i.test(r.item))return `${3*n} broccoli, ${2*n} cauliflower, ${4*n} carrots, ${n} celery`;
   if(/app(etizer)? tray/i.test(r.item)){if(/^(half|small)/i.test(sz))return (3*n)+' small bags';if(/^(xl|x-?large|large)/i.test(sz))return (6*n)+' small bags'}
-  if(/sausage (&|and) peppers?/i.test(r.item)&&/^(small|large)$/i.test(sz))return (n*(/^small$/i.test(sz)?7:14))+' links';
+  if(/sausage (&|and) peppers?/i.test(r.item)&&/^(small|large)$/i.test(sz))return String(n*(/^small$/i.test(sz)?7:14));
   if(/^catering package$/i.test(r.item))return 'forks, knives, plates, napkins';
   if(r.item==='Salad')return '';
   for(const[re,per,unit]of CHART)if(re.test(r.item)){
-    const k=Object.keys(PAN).find(k=>PAN[k].test(sz));if(k&&per[k]){const c=n*per[k];return unit==='HALVES'?`${c*2} halves`:c+' '+unit}}
+    const k=Object.keys(PAN).find(k=>PAN[k].test(sz));if(k&&per[k]){const c=n*per[k];return String(c)}}
   return '';
 }
 // Servings from the kitchen chart: pans half 10 / full 20 / XL 30; meatballs 1 per person (4/lb); sausage 2 links/lb, ½ link per person; beef 1 lb per 5;
@@ -664,22 +664,22 @@ function dayTotals(food){
     for(const r of rs){let m=String(r.size).match(/^(\d+)\s*(pc|half-size)$/);
       if(m)pcs+=r.qty*+m[1];else if(/wing/i.test(r.item)&&/tray$/i.test(r.size))pcs+=r.qty*(/^small/i.test(r.size)?32:72);else pcsOnly=false}
     let v;
-    if(/bread$|rolls$/i.test(k)&&rs.every(r=>r.size==='dozen')){const dz=rs.reduce((s,r)=>s+r.qty,0);v=dz+' dozen ('+dz*12+' pc)'}
-    else if(pcsOnly&&pcs&&!/^(bosco|pretzel|mozz|cheese bread)/i.test(k))v=pcs+(k==='Wings'?' wings':' pc');
-    else if(/^(bosco|pretzel|mozz|cheese bread)/i.test(k)&&pcsOnly)v=rs.map(r=>r.qty+' × '+r.size).join(', ')+' = '+pcs+' pc';
-    else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?(lb*4)+' ('+lb+' lb)':lb+' lb'}
+    if(/bread$|rolls$/i.test(k)&&rs.every(r=>r.size==='dozen')){const dz=rs.reduce((s,r)=>s+r.qty,0);v=dz+' dozen'}
+    else if(pcsOnly&&pcs&&!/^(bosco|pretzel|mozz|cheese bread)/i.test(k))v=String(pcs);
+    else if(/^(bosco|pretzel|mozz|cheese bread)/i.test(k)&&pcsOnly)v=String(pcs);
+    else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?String(lb*4):lb+' lb'}
     else if(rs.some(r=>/pan$/i.test(r.size))){const o={};rs.forEach(r=>{const s=/pan$/i.test(r.size)?r.size.replace(/ pan$/i,''):(r.size||'ea');o[s]=(o[s]||0)+r.qty});
       const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>o[s]+' '+s).join(', ')+(Object.keys(o).every(s=>ord.includes(s))?' pan'+(Object.values(o).reduce((a,b)=>a+b,0)>1?'s':''):'')}
-    else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+' pies ('+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', ')+')'}
+    else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+' · '+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', ')}
     else{const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});v=Object.keys(o).map(s=>fq(o[s])+(s?' '+s:'')).join(', ');
-      if(/sausage (&|and) peppers?/i.test(k)){const l=rs.reduce((s,r)=>s+(/^small$/i.test(r.size)?7:/^large$/i.test(r.size)?14:0)*r.qty,0);if(l)v+=' ('+l+' links)'}
-      if(/^catering package$/i.test(k)){const b=rs.reduce((s,r)=>s+r.qty,0);v=b+' bundle'+(b>1?'s':'')+' of 10'}
+      if(/sausage (&|and) peppers?/i.test(k)){const l=rs.reduce((s,r)=>s+(/^small$/i.test(r.size)?7:/^large$/i.test(r.size)?14:0)*r.qty,0);if(l)v+=' · '+l}
+      if(/^catering package$/i.test(k)){const b=rs.reduce((s,r)=>s+r.qty,0);v=b+' bundle'+(b>1?'s':'')}
       if(/individual pizza/i.test(k))v=rs.reduce((s,r)=>s+r.qty,0)+' × '+(rs[0].size||'');
       if(/^dessert tray$/i.test(k))v+=' tray'+(rs.reduce((s,r)=>s+r.qty,0)>1?'s':'')}
     out.push([k,v]);
   }
   const sal=food.filter(r=>r.item==='Salad'&&!/caprese/i.test(r.sub)).reduce((s,r)=>s+r.qty,0);
-  if(sal)out.push(['Salad bags (2 salads per bag)',String(Math.ceil(sal/2))]);
+  if(sal)out.push(['Salad bags',String(Math.ceil(sal/2))]);
   return out;
 }
 function dayLabel(k){const[yy,mm,dd]=k.split('-').map(Number);return new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}
