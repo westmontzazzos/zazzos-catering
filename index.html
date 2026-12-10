@@ -200,7 +200,6 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .ovchg{display:grid;gap:8px;background:#FFF3E0;border:1px solid #F5B66B;border-radius:12px;padding:10px 12px;font-weight:700;color:#8A4B00}
 .pick.two{grid-template-columns:1fr 1fr;padding-bottom:4px}.pick.two .tile{min-height:110px}.pick.two .tile[aria-pressed=true]{background:#E31010;border-color:#E31010}.pick.two .tile[aria-pressed=true] b,.pick.two .tile[aria-pressed=true] i{color:#fff}
 .upin{display:grid;gap:12px}
-.pastebox{display:grid;gap:10px;margin:0;padding:16px;border:1px solid #EFEDEA;border-radius:14px;background:#fff;box-shadow:var(--sh)}.pastebox>b{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;color:var(--burg,#590D0D);text-align:center}.pastebox .btn{width:100%;justify-content:center}.pastebox textarea{width:100%;font:14px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical}
 .cxf{display:grid;gap:8px}.cxf input{width:100%}.cxc .row2{display:flex;gap:8px;flex-wrap:wrap}
 .ovch{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.ovch .ovtot{margin-top:4px}
 .ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
@@ -257,7 +256,6 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="upw">
     <div id="upIn" class="upin">
     <label class="drop"><input type="file" id="upFile" accept="application/pdf,.pdf"><b>Tap to pick the PDF</b><span>Deferred Tickets report "with ticket details" from the POS.</span></label>
-    <div class="pastebox"><b>Or paste the report</b><button type="button" class="btn" id="upClip">Paste report</button><textarea id="upPaste" rows="3" placeholder="…or press and hold here and tap Paste"></textarea><button type="button" class="btn ghost" id="upPasteGo">Read pasted report</button></div>
     </div>
     <div id="upOut"></div>
     <button class="btn" id="upGo" hidden>Save to the app</button>
@@ -371,7 +369,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.0 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.1 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -996,32 +994,14 @@ $('#upFile').addEventListener('change',async()=>{
 });
 let upStore='';
 function setUpStore(s){upStore=s;document.querySelectorAll('#upStore button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===s));
-  upSets.forEach(x=>{x.store=s;x.rows.forEach(r=>r.location=s)});if(upSets.length)showUpload()}
+  upSets.forEach(x=>{x.store=s;x.rows.forEach(r=>r.location=s)});if(upSets.length)showUpload();else $('#upOut').innerHTML=''}
 $('#upStore').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)setUpStore(b.dataset.st)});
 function needStore(){if(upStore)return false;$('#upOut').innerHTML='<div class="ucard"><div class="ub warn">Pick Darien or Westmont first.</div></div>';$('#upStore').scrollIntoView({block:'center'});return true}
-function useText(text,name){text=String(text||'').replace(/\r\n?/g,'\n').replace(/[\u00a0\t]/g,' ');if(!text.trim())return false;
-  const rows=parseDeferred(text);upSets=[{file:name,rows,said:(rows[0]&&rows[0].location)||'',store:upStore}];rows.forEach(r=>r.location=upStore);showUpload();return true}
-async function usePdfBlob(blob,name){$('#upOut').innerHTML='<div class="ucard"><div class="ub">Reading…</div></div>';try{return useText(await pdfText(blob),name)}catch(e){$('#upOut').innerHTML=`<div class="ucard"><div class="ub warn">Couldn't read the pasted report: ${esc(e.message)}</div></div>`;return true}}
-// pasting into the box: text, or a PDF (iPhone print → Copy puts a PDF on the clipboard)
-$('#upPaste').addEventListener('paste',async e=>{if(needStore()){e.preventDefault();return}
-  const cd=e.clipboardData;const f=cd&&[...(cd.files||[])].find(f=>/pdf/i.test(f.type)||/\.pdf$/i.test(f.name));
-  if(f){e.preventDefault();await usePdfBlob(f,'Pasted report');return}
-  const t=cd&&cd.getData('text/plain');if(t){e.preventDefault();$('#upPaste').value=t;useText(t,'Pasted report')}
-  else setTimeout(readPasted,80)});
-// Paste button: reads the clipboard directly
-$('#upClip').addEventListener('click',async()=>{if(needStore())return;
-  try{if(navigator.clipboard&&navigator.clipboard.read){const items=await navigator.clipboard.read();
-      for(const it of items){const pt=it.types.find(t=>/pdf/i.test(t));if(pt){await usePdfBlob(await it.getType(pt),'Pasted report');return}}
-      for(const it of items){if(it.types.includes('text/plain')){const t=await (await it.getType('text/plain')).text();$('#upPaste').value=t;if(useText(t,'Pasted report'))return}}
-      $('#upOut').innerHTML=`<div class="ucard"><div class="ub warn">The iPhone print screen's Copy hands the report over as a picture, and iPhone doesn't let apps read the text out of it. Instead, on the print screen tap the Share button → Save to Files, then use “Tap to pick the PDF” above.</div></div>`;return}
-    const t=await navigator.clipboard.readText();$('#upPaste').value=t;if(!useText(t,'Pasted report'))$('#upOut').innerHTML='<div class="ucard"><div class="ub warn">The clipboard is empty.</div></div>'}
-  catch(e){$('#upOut').innerHTML=`<div class="ucard"><div class="ub warn">Couldn't read the clipboard: ${esc(e.message)}. Press and hold in the box below and tap Paste.</div></div>`}});
-function readPasted(){if(needStore())return;useText($('#upPaste').value,'Pasted report')}
-$('#upPasteGo').addEventListener('click',readPasted);
+
 function showUpload(){
   $('#upOut').innerHTML=upSets.map((s,i)=>{
     if(s.err)return `<div class="ucard"><h3>${esc(s.file)}</h3><div class="ub warn">Couldn't read this PDF: ${esc(s.err)}</div></div>`;
-    if(!s.rows.length)return `<div class="ucard"><h3>${esc(s.file)}</h3><div class="ub warn">No tickets found.${s.file==='Pasted report'?' Make sure you copied the whole report, with ticket details.':''} Make sure it's the Deferred Tickets report "with ticket details".</div></div>`;
+    if(!s.rows.length)return `<div class="ucard"><h3>${esc(s.file)}</h3><div class="ub warn">No tickets found. Make sure it's the Deferred Tickets report "with ticket details".</div></div>`;
     const L=s.store,tix=new Set(s.rows.map(r=>r.ticket));
     const mine=DATA.filter(r=>r.location===L);
     const isNew=r=>!mine.some(m=>m.ticket===r.ticket);
@@ -1062,7 +1042,7 @@ $('#upGo').addEventListener('click',async()=>{
   if(fail){err('Upload failed: '+fail);return}
   await load();
   $('#upOut').innerHTML=`<div class="donebox">✓ Saved ${saved} tickets${removed?`, ${removed} moved to Cancelled tickets to verify`:''}. Calendar and Breakdown are up to date.</div>`;
-  b.hidden=true;$('#upFile').value='';$('#upPaste').value='';upSets=[];
+  b.hidden=true;$('#upFile').value='';upSets=[];
 });
 function counts(){const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
   if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
@@ -1109,7 +1089,7 @@ function go(){
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='cancelled')renderCx();
-  if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upPaste').value='';$('#upFile').value='';setUpStore('')}
+  if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
   if(scr==='breakdown'){brange='0';pbdOpen=false;renderBreakdown()}
   scrollTo(0,0);
