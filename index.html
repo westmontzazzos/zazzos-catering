@@ -201,6 +201,9 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
 .ovchg{display:grid;gap:8px;background:#fff;border:1px solid #E31010;border-radius:12px;padding:10px 12px;font-weight:700;color:#E31010}
 .rptbtn{min-height:44px;padding:0 16px}
+.cvbar{padding-bottom:0}.cvbar .seg{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.cvbar .seg button{justify-content:center;text-align:center;width:100%}
+.grid.wk .day{min-height:220px}
+#s-calendar .bar:not(.cvbar) .mon{flex:1;min-width:0;white-space:nowrap}
 .dhd{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;cursor:pointer}.dhd .car{font-size:16px}
 .dsum{display:grid;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.dsum>div{display:flex;justify-content:space-between}.dsum .dst{font-weight:800;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
 .dnb{cursor:pointer;text-decoration:underline}
@@ -345,6 +348,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </section>
 
 <section class="screen" id="s-calendar">
+<div class="bar cvbar"><div class="seg" id="views"><button type="button" data-v="list">List</button><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button></div></div>
 <div class="bar">
   <button class="nav" id="prev" aria-label="Previous month">‹</button>
   <div class="mon" id="mon"></div>
@@ -390,7 +394,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.5 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.6 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -432,30 +436,41 @@ function daySum(rs){const t=TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_typ
 const DOPEN=new Set();
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
+const showLoc=false;
+let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl}</span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>`<button class="row" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
 function render(){
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
-  $('#mon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const all=rows(),inM=all.filter(r=>r.event_date.startsWith(pre)),days=byDay(all);
   const sum=inM.reduce((s,r)=>s+r.amount,0),cnt=t=>inM.filter(r=>r.order_type===t).length,dl=cnt('Delivery'),pu=cnt('Pickup'),di=cnt('Dine-in');
   $('#stats').innerHTML=`<div class="stat big"><b class="money">${fm(sum)}</b><span>Month total</span></div><div class="stat"><b>${inM.length}</b><span>Caterings</span></div><div class="stat"><b>${dl} / ${pu}${di?' / '+di:''}</b><span>Delivery / pickup${di?' / dine-in':''}</span></div>`;
-  const showLoc=false;
-  if(view==='grid'){
-    const start=new Date(y,mo,1-first.getDay());
-    let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="dow">${d}</div>`).join('');
-    const weeks=Math.ceil((first.getDay()+new Date(y,mo+1,0).getDate())/7);
-    for(let i=0;i<weeks*7;i++){
+
+  const gridOf=(start,n,mo)=>{let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="dow">${d}</div>`).join('');
+    for(let i=0;i<n;i++){
       const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=key(dt),rs=days[k]||[];
-      h+=`<div class="day${dt.getMonth()!==mo?' out':''}${k===todayK?' today':''}"><div class="dn"><span${rs.length?` class="dnb" data-dsum="${k}"`:''}>${dt.getDate()}</span><button data-add="${k}" aria-label="Add on ${k}">+</button></div>`+
+      h+=`<div class="day${mo>=0&&dt.getMonth()!==mo?' out':''}${k===todayK?' today':''}"><div class="dn"><span${rs.length?` class="dnb" data-dsum="${k}"`:''}>${dt.getDate()}</span></div>`+
         rs.map(r=>`<button class="tk ${r.order_type}" data-id="${esc(r.id)}" title="${esc((r.ticket?'#'+r.ticket+' · ':'')+(r.customer||''))}"><span class="t">${ft(r.event_time)}</span><span class="tag">${{Delivery:'DEL',Pickup:'P/U','Dine-in':'DINE'}[r.order_type]||'?'}</span><span class="money">${fm(r.amount)}</span></button>${showLoc?`<div class="lo">${esc(r.location)}</div>`:''}`).join('')+
         (rs.length?`<div class="tot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div>`:'')+`</div>`;
     }
-    $('#out').innerHTML=`<div class="grid">${h}</div><div class="legend"><span><i style="background:var(--red)"></i>Delivery</span><span><i style="background:var(--sl)"></i>Pickup</span><span><i style="background:var(--dn)"></i>Dine-in</span><span><i style="background:var(--acc)"></i>Today</span><span>Tap a day for its totals · tap an order to open it</span></div>`;
+    return `<div class="grid${n===7?' wk':''}">${h}</div><div class="legend"><span><i style="background:var(--red)"></i>Delivery</span><span><i style="background:var(--sl)"></i>Pickup</span><span><i style="background:var(--dn)"></i>Dine-in</span><span><i style="background:var(--acc)"></i>Today</span><span>Tap a day for its totals · tap an order to open it</span></div>`};
+  if(view==='month'){
+    $('#mon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    const weeks=Math.ceil((first.getDay()+new Date(y,mo+1,0).getDate())/7);
+    $('#out').innerHTML=gridOf(new Date(y,mo,1-first.getDay()),weeks*7,mo);
+  }else if(view==='week'){
+    const st=new Date(cday.getFullYear(),cday.getMonth(),cday.getDate()-cday.getDay()),en=new Date(st.getFullYear(),st.getMonth(),st.getDate()+6);
+    const md=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    $('#mon').textContent=md(st)+' – '+(st.getMonth()===en.getMonth()?en.getDate():md(en));
+    $('#out').innerHTML=gridOf(st,7,-1);
+  }else if(view==='day'){
+    const k=key(cday);$('#mon').textContent=cday.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const rs=days[k]||[];$('#out').innerHTML=rs.length?`<div class="list">${ldSec(k,rs)}</div>`:`<div class="empty">No caterings this day.</div>`;
   }else{
+    $('#mon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
     const ks=Object.keys(days).filter(k=>k.startsWith(pre)).sort();
-    $('#out').innerHTML=ks.length?`<div class="list">${ks.map(k=>{const rs=days[k],[yy,mm,dd]=k.split('-').map(Number);
-      const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
-      return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl}</span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>`<button class="row" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}).join('')}</div>`
-      :`<div class="empty">No caterings this month${loc!=='all'?' for '+esc(loc):''}.</div>`;
+    $('#out').innerHTML=ks.length?`<div class="list">${ks.map(k=>ldSec(k,days[k])).join('')}</div>`:`<div class="empty">No caterings this month.</div>`;
   }
 }
 
@@ -516,7 +531,7 @@ document.addEventListener('click',e=>{const p=e.target.closest('[data-ovprev]');
   if(e.target.closest('[data-ovcur]')){openOrder(viewing);$('#ovb').scrollTop=0}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;e.preventDefault();e.stopPropagation();openOrder(DATA.find(r=>r.location===loc&&String(r.ticket)===b.dataset.tk))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dsum]');if(!b)return;const k=b.dataset.dsum;
-  if(view==='list'){DOPEN.has(k)?DOPEN.delete(k):DOPEN.add(k);render();return}
+  if(view==='list'||view==='day'){DOPEN.has(k)?DOPEN.delete(k):DOPEN.add(k);render();return}
   const rs=rows().filter(r=>r.event_date===k);viewing=null;
   $('#ovh').textContent=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});$('#ovb').innerHTML=daySum(rs);$('#ov').showModal()});
 $('#ovX').addEventListener('click',()=>$('#ov').close());
@@ -562,8 +577,10 @@ $('#imGo').addEventListener('click',async()=>{
 $('#imX').addEventListener('click',()=>$('#im').close());
 
 
-$('#prev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()});
-$('#next').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()});
+function calStep(d){if(view==='day'||view==='week'){cday=new Date(cday.getFullYear(),cday.getMonth(),cday.getDate()+d*(view==='week'?7:1));ym=[cday.getFullYear(),cday.getMonth()]}
+  else{ym=d<0?(ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11]):(ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0]);cday=(ym[0]===now.getFullYear()&&ym[1]===now.getMonth())?new Date(now.getFullYear(),now.getMonth(),now.getDate()):new Date(ym[0],ym[1],1)}render()}
+$('#prev').addEventListener('click',()=>calStep(-1));$('#next').addEventListener('click',()=>calStep(1));
+$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render()});
 db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 const SZ=s=>{const m=String(s).match(/^(\d+)/);if(m)return +m[1];const o={small:1,medium:2,large:3,'x-large':4,'half pan':5,'small pan':5,'large pan':6,'x-large pan':7,'full pan':8,lb:0};return o[String(s).toLowerCase()]??50};
