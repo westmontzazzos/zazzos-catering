@@ -549,7 +549,7 @@ function PKG(c,raw,food,addS){
   const has=re=>find(re).length>0;
   // the ticket's number wins when it printed one (more than 1); otherwise use the rule
   const flags=raw.flags||[];
-  const qOr=(re,rule,label)=>{const f=find(re);const q=f.reduce((s,x)=>s+(x.qty||1),0);if(f.length&&q>1&&q!==rule)flags.push(`${label||f[0].name}: ticket says ${q}, math says ${rule} for ${n} people`);return rule};
+  const qOr=(re,rule,label)=>{const f=find(re);const q=f.reduce((s,x)=>s+(x.qty||1),0);if(f.length&&q>1&&q!==rule)flags.push(`${label||f[0].name}: ticket says ${q}, math says ${rule} for ${n} people. Using ${rule}`);return rule};
   const isPizzaPkg=/pizza/i.test(c.item),isPasta=/pasta/i.test(c.item),isUlt=/ultimate/i.test(c.item),isSports=/sports pack/i.test(c.item),
         isZaz=/zazzo'?s package/i.test(c.item),isFam=/family style/i.test(c.item),isBuffet=/buffet/i.test(c.item)&&!isFam;
   add(c.item+(dineIn?' (banquet)':' (catering)'),'','people',n,'');
@@ -557,10 +557,20 @@ function PKG(c,raw,food,addS){
   if(!dineIn&&!raw.hasCP){qOr(/^utensils$/i,n,'Utensils');add('Catering Package','','bundles of 10',Math.ceil(n/10),'for '+n+' people')}
   // pizzas listed on the ticket
   const pz=comps.filter(x=>/^-?\d{1,2}"$/.test(x.name));
-  for(const x of pz){const tops=(x.mods||[]).filter(m=>!/^(thin crust|full pan|marinara|house|ranch)$/i.test(m)).map(cap1);
-    add('Pizza',tops.length?tops.join(', '):'Cheese',x.name.replace(/^-/,''),x.qty||1,(x.more&&!/thin crust/i.test(x.more)?cap1(x.more)+', ':'')+from)}
-  if(!pz.length&&(isPizzaPkg||isPasta))add('Pizza','Package (not listed)','',Math.ceil(n/5),from);
-  if(pz.length&&(isPizzaPkg||isPasta)){const t=pz.reduce((s,x)=>s+(x.qty||1),0);if(t!==Math.ceil(n/5))flags.push(`Pizzas: ticket lists ${t}, math says ${Math.ceil(n/5)} for ${n} people`)}
+  // package pizzas follow the math (1 per 5 people); the ticket's list sets the kinds
+  if(isPizzaPkg||isPasta){
+    const want=Math.ceil(n/5);
+    const kinds=pz.map(x=>({sub:(()=>{const t=(x.mods||[]).filter(m=>!/^(thin crust|full pan|marinara|house|ranch)$/i.test(m)).map(cap1);return t.length?t.join(', '):'Cheese'})(),size:x.name.replace(/^-/,''),q:x.qty||1}));
+    let have=kinds.reduce((s,k)=>s+k.q,0);
+    if(kinds.length&&have!==want){
+      flags.push(`Pizzas: ticket lists ${have}, math says ${want} for ${n} people. Using ${want}`);
+      while(have>want){const k=kinds.filter(k=>k.q>0).sort((a,b)=>b.q-a.q)[0];k.q--;have--}
+      while(have<want){const k=[...kinds].sort((a,b)=>b.q-a.q)[0];k.q++;have++}
+    }
+    if(kinds.length)kinds.forEach(k=>add('Pizza',k.sub,k.size,k.q,from));
+    else add('Pizza','Package (not listed)','',want,from);
+  } else for(const x of pz){const tops=(x.mods||[]).filter(m=>!/^(thin crust|full pan|marinara|house|ranch)$/i.test(m)).map(cap1);
+    add('Pizza',tops.length?tops.join(', '):'Cheese',x.name.replace(/^-/,''),x.qty||1,from)}
   // pasta
   const pasta=find(/^(mostaccioli|spaghetti|fettuccine|penne|rigatoni)$/i);
   const panAdd=(item,sub,mods)=>{const sz=(mods||[]).filter(m=>/pan$/i.test(m));
@@ -588,7 +598,7 @@ function PKG(c,raw,food,addS){
   const main=sl.filter(x=>!/^chopped salad$/i.test(x.name));
   const typeOf=x=>{const m=[x.name,...(x.mods||[])].join(' ');return chopped?'Chopped':/caesar|ceasar/i.test(m)?'Caesar':/chop/i.test(m)?'Chopped':/tossed|house|ctr|banquet/i.test(m)?'Tossed':'Package salad'};
   const ban=dineIn||sl.some(x=>/banquet/i.test(x.name))?' (banquet)':'';
-  const salQty=isFam?Math.ceil(n/10)/4:Math.ceil(n/20);if(!isFam&&main.length&&!raw.multi){const tq=main.reduce((s,x)=>s+(x.qty||1),0);if(tq>1&&tq!==salQty)flags.push(`Salads: ticket says ${tq}, math says ${salQty} for ${n} people`)}
+  const salQty=isFam?Math.ceil(n/10)/4:Math.ceil(n/20);if(!isFam&&main.length&&!raw.multi){const tq=main.reduce((s,x)=>s+(x.qty||1),0);if(tq>1&&tq!==salQty)flags.push(`Salads: ticket says ${tq}, math says ${salQty} for ${n} people. Using ${salQty}`)}
   if(main.length||isPizzaPkg||isPasta||isUlt||isZaz||isBuffet||isFam){
     const x=main[0]||{name:'',mods:[]};const t=typeOf(x);add('Salad',t+ban,'',salQty,from);
     const ds=(x.mods||[]).filter(m=>/^(house|ranch|balsamic|italian|french|blue cheese|caesar|ceasar)/i.test(m)&&!(t==='Tossed'&&/^house$/i.test(m)&&!(x.mods||[]).some(y=>/^tossed$/i.test(y))));
