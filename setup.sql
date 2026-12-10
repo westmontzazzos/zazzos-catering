@@ -65,3 +65,6 @@ on conflict do nothing;
 -- allow Dine-in on tables made before it existed
 alter table catering_orders drop constraint if exists catering_orders_order_type_check;
 alter table catering_orders add constraint catering_orders_order_type_check check (order_type in ('Delivery','Pickup','Dine-in'));
+
+-- item lists for the Catering breakdown
+alter table catering_orders add column if not exists items jsonb not null default '[]'::jsonb;

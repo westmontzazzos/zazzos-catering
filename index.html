@@ -111,12 +111,35 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 <section class="screen" id="s-menu">
   <div class="pick">
     <button class="tile" data-go="calendar"><b>Calendar</b><span>Every catering by day: time, pickup or delivery, amount, daily total</span></button>
-    <button class="tile alt" data-go="breakdown"><b>Catering breakdown</b><span>Coming next</span></button>
+    <button class="tile alt" data-go="breakdown"><b>Catering breakdown</b><span>What to make each day: every item, size and quantity</span></button>
   </div>
 </section>
 
+<style>
+.bdw{padding:0 max(4vw,14px) 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));align-items:start}
+.bday{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.bday>h3{margin:0;padding:10px 14px;font-size:17px;background:var(--cell);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.bday.today>h3{background:var(--acc);color:#111}
+.bday>h3 small{font-weight:600;font-size:13px;opacity:.75;white-space:nowrap}
+.bi{padding:8px 14px;border-bottom:1px solid var(--line)}
+.bi:last-child{border-bottom:0}
+.bi>b{display:flex;justify-content:space-between;font-size:16px}
+.bi>b span{color:var(--mut);font-size:13px;font-weight:600}
+.br{display:grid;grid-template-columns:minmax(0,1fr) auto 3.2em;gap:8px;align-items:baseline;padding:3px 0 3px 12px;font-size:15px}
+.br .s{white-space:nowrap;color:var(--mut);font-weight:600}
+.br .q{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.br .d{grid-column:1/-1;font-size:13px;color:var(--mut);margin-top:-3px}
+.bnone{padding:10px 14px;color:var(--mut);font-size:14px}
+.bord{font-size:13px;color:var(--mut);padding:8px 14px;border-top:1px dashed var(--line)}
+</style>
 <section class="screen" id="s-breakdown">
-  <div class="pick"><div class="tile soon"><b>Catering breakdown</b><span>Being built. Send Claude a sample of what you want here.</span></div></div>
+<div class="bar">
+  <button class="nav" id="bprev" aria-label="Previous month">‹</button>
+  <div class="mon" id="bmon"></div>
+  <button class="nav" id="bnext" aria-label="Next month">›</button>
+  <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
+</div>
+<div class="bdw" id="bout"></div>
 </section>
 
 <section class="screen" id="s-calendar">
@@ -180,7 +203,7 @@ function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'non
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');DATA=data.map(r=>({...r,event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}));counts();render();
+  err('');DATA=data.map(r=>({...r,event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}));counts();render();if(route==='breakdown')renderBreakdown();
 }
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
@@ -275,7 +298,7 @@ $('#imFile').addEventListener('change',async()=>{
 $('#imLoc').addEventListener('change',()=>parsed.length&&showPreview());
 $('#imGo').addEventListener('click',async()=>{
   const L=$('#imLoc').value,ts=new Date().toISOString();$('#imGo').disabled=true;
-  const rowsUp=parsed.map(p=>({location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,updated_at:ts}));
+  const rowsUp=parsed.map(p=>({location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:p.items||[],updated_at:ts}));
   const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
   if(error){err('Import failed: '+error.message);$('#imGo').disabled=false;return}
   const g=$('#imGone');if(g&&g.checked){const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await db.from(T).delete().in('id',ids)}
@@ -289,6 +312,36 @@ $('#prev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];r
 $('#next').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()});
 db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+const SZ=s=>{const m=String(s).match(/^(\d+)/);if(m)return +m[1];const o={small:1,medium:2,large:3,'x-large':4,'half pan':5,'small pan':5,'large pan':6,'x-large pan':7,'full pan':8,lb:0};return o[String(s).toLowerCase()]??50};
+function renderBreakdown(){
+  const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
+  $('#bmon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const past=$('#bpast').checked;
+  const days=byDay(rows().filter(r=>r.event_date.startsWith(pre)&&(past||r.event_date>=todayK)));
+  const ks=Object.keys(days).sort();
+  if(!ks.length){$('#bout').innerHTML=`<div class="empty">No ${past?'':'upcoming '}caterings for ${esc(loc)} this month.</div>`;return}
+  $('#bout').innerHTML=ks.map(k=>{
+    const os=days[k],agg={};let missing=0;
+    for(const o of os){
+      if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
+      for(const raw of o.items){const c=cleanItem(raw);if(!c)continue;
+        const id=[c.item,c.sub,c.size,c.detail].join('|');(agg[id]=agg[id]||{...c,qty:0}).qty+=c.qty}
+    }
+    const items={};Object.values(agg).forEach(r=>(items[r.item]=items[r.item]||[]).push(r));
+    const names=Object.keys(items).sort((a,b)=>a.localeCompare(b));
+    const[yy,mm,dd]=k.split('-').map(Number);
+    const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+    const body=names.map(n=>{
+      const rs=items[n].sort((a,b)=>a.sub.localeCompare(b.sub)||SZ(a.size)-SZ(b.size)||a.detail.localeCompare(b.detail));
+      const tot=n==='Pizza'?`<span>${rs.reduce((s,r)=>s+r.qty,0)} pies</span>`:'';
+      return `<div class="bi"><b>${esc(n)}${tot}</b>${rs.map(r=>{
+        return `<div class="br"><span>${esc(r.sub||r.size||'—')}</span><span class="s">${r.sub?esc(r.size):''}</span><span class="q">${r.qty}</span>${r.detail?`<span class="d">${esc(r.detail)}</span>`:''}</div>`}).join('')}</div>`}).join('');
+    const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
+    return `<section class="bday${k===todayK?' today':''}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}</small></h3>${body||''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}).join('');
+}
+$('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
+$('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
+$('#bpast').addEventListener('change',renderBreakdown);
 function counts(){for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 const STORES={darien:'Darien',westmont:'Westmont'};
 function go(){
@@ -302,6 +355,7 @@ function go(){
   $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='calendar'?'Calendar':scr==='breakdown'?'Catering breakdown':store;
   $('#sub').textContent=scr==='home'?'Pick a store':"Zazzo's "+store;
   if(scr==='calendar')render();
+  if(scr==='breakdown')renderBreakdown();
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
