@@ -349,7 +349,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.0 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.1 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -769,7 +769,7 @@ function dayTotals(food){
     else if(/^(bosco|pretzel|mozz|cheese bread)/i.test(k)&&pcsOnly)v=String(pcs);
     else if(rs.every(r=>r.size==='lb')){const lb=rs.reduce((s,r)=>s+r.qty,0);v=/meatball/i.test(k)?String(lb*4):lb+' lb'}
     else if(rs.some(r=>/pan$/i.test(r.size))){const o={};rs.forEach(r=>{const s=/pan$/i.test(r.size)?r.size.replace(/ pan$/i,''):(r.size||'ea');o[s]=(o[s]||0)+r.qty});
-      const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>`${PAB[s]||s} (${fq(o[s])})`).join(', ')}
+      const ord=['XL','Full','Half'];v=Object.keys(o).sort((a,b)=>(ord.indexOf(a)+9)%9-(ord.indexOf(b)+9)%9).map(s=>`${fq(o[s])} × ${PAB[s]||s}`).join(', ')}
     else if(/^pizza – /i.test(k)){const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});const ks=Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0));const tq=rs.reduce((s,r)=>s+r.qty,0);v=ks.length===1?(ks[0]?tq+' × '+ks[0]:String(tq)):tq+' · '+ks.map(s=>o[s]+(s?' × '+s:'')).join(', ')}
     else if(k==='Pizza'){const o={};rs.forEach(r=>{const s=r.size||'pkg';o[s]=(o[s]||0)+r.qty});v=rs.reduce((s,r)=>s+r.qty,0)+(Object.keys(o).length===1?' · '+Object.keys(o)[0]:'')+(Object.keys(o).length===1?'':' · '+Object.keys(o).sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0)).map(s=>o[s]+' × '+s).join(', '))}
     else{const o={};rs.forEach(r=>{const s=r.size||'';o[s]=(o[s]||0)+r.qty});v=Object.keys(o).map(s=>fq(o[s])+(s?(/^\d/.test(s)?' × ':' ')+s:'')).join(', ');
@@ -780,7 +780,7 @@ function dayTotals(food){
     if(/^salad – /i.test(k)&&!/caprese/i.test(k)){const q=rs.reduce((s,r)=>s+r.qty,0);v=`${fq(q)} (${bagTxt(q)})`}
     if(/^chicken – (grilled|parm|lemon)|roasted potato/i.test(k)||/^sausage$/i.test(k)){
       const pc=rs.reduce((s,r)=>{const t=parseFloat(totalFor(r));return s+(isNaN(t)?0:t)},0);
-      if(pc)v+=/\)$/.test(v)?` = ${pc}`:` (${pc})`;
+      if(pc)v+=` (${pc})`;
     }
     v=String(v).replace(/ dozen\b/g,' DZ');
     out.push([k,v]);
@@ -791,7 +791,7 @@ function dayLabel(k){const[yy,mm,dd]=k.split('-').map(Number);return new Date(yy
 // Where each Day-total number comes from: ticket number + the math, one line per ticket
 const up=(a,b)=>{const x=a/b;return Number.isInteger(x)?`${a} ÷ ${b} = ${x}`:`${a} ÷ ${b} = ${Math.round(x*100)/100} → ${RND(x)}`};
 const PAB={XL:'XL',Full:'F',Half:'H'};
-function panMath(n){const p=pans(n);const parts=[];if(p.xl)parts.push(`XL (${p.xl})`);if(p.full)parts.push(`F (${p.full})`);if(p.half)parts.push(`H (${p.half})`);return `${n} people → ${parts.join(' + ')}`}
+function panMath(n){const p=pans(n);const parts=[];if(p.xl)parts.push(`${p.xl} × XL`);if(p.full)parts.push(`${p.full} × F`);if(p.half)parts.push(`${p.half} × H`);return `${n} people → ${parts.join(' + ')}`}
 function mathFor(k,rows,pkgName,n,o){
   const q=rows.reduce((s,r)=>s+r.qty,0);
   if(pkgName){
