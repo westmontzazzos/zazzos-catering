@@ -356,6 +356,7 @@ function feedsFor(r){
   let m=sz.match(/^(\d+)\s*pc$/);
   if(m&&/chicken (fingers|tenders)|wings|broasted/i.test(r.item))return (+m[1]<10&&!/broasted/i.test(r.item))?0:Math.floor(n*+m[1]/2);
   if(/tenderloin|ham\b/i.test(r.item)&&/^(xl|x-?large)/i.test(sz))return n*15;
+  if(/sausage (&|and) peppers?/i.test(r.item)&&/^(small|large)$/i.test(sz))return n*(/^small$/i.test(sz)?15:30);
   if(/(\d+) people$/.test(sz))return n*+sz.match(/(\d+) people$/)[1];
   if(/wing/i.test(r.item)&&/tray$/i.test(sz))return n*(/^small/i.test(sz)?16:36);
   if(/pan$/i.test(sz)){const k=Object.keys(PAN).find(k=>PAN[k].test(sz));const per={half:10,full:20,xl:30}[k];if(per)return n*per}
@@ -395,10 +396,11 @@ function tally(os){
 //  Pizza Package: 1 pizza / 5 people, 1 salad / 20, 1 dessert / 20
 //  Pizza & Pasta: pasta pans to cover headcount (XL 30, full 20, half 10), garlic bread by the dozen, 1 salad / 20, 1 dessert / 20 (+ pizza 1 / 5)
 //  Zazzo's: ham 1 / 15, mostaccioli + mashed potatoes + veggies in pans to cover headcount, 1 salad / 20, rolls by the dozen
+//  Sports Pack: sausage & peppers trays (small up to 15, large up to 30), Italian beef 1 lb / 5, wings 2 / person, mac & cheese pans, rolls by the dozen
 //  Ultimate: Italian beef 1 lb / 5, broasted chicken 2 pc / person, mostaccioli pans to cover headcount, 1 salad / 20, bread rolls by the dozen
 function pans(n){let xl=Math.floor(n/30),r=n-xl*30,full=0,half=0;if(r>20)xl++;else if(r>10)full++;else if(r>0)half++;return{xl,full,half}}
 function PKG(c,raw,food,addS){
-  if(c.size!=='people'||!/^pizza package|pasta|ultimate|zazzo'?s package/i.test(c.item))return false;
+  if(c.size!=='people'||!/^pizza package|pasta|ultimate|zazzo'?s package|sports pack/i.test(c.item))return false;
   const n=c.qty,parts=[raw.more||'',...(raw.mods||[])].map(s=>String(s).trim()).filter(Boolean);
   const from='from '+c.item;
   const add=(item,sub,size,qty,detail)=>{if(!qty)return;const id=[item,sub,size,detail].join('|');(food[id]=food[id]||{item,sub,size,detail,qty:0}).qty+=qty};
@@ -419,6 +421,15 @@ function PKG(c,raw,food,addS){
     addPans('Mashed Potatoes','');
     addPans('Mixed Veggies','');
     salad();
+    add('Bread Rolls','','dozen',Math.ceil(n/12),from);
+    return true;
+  }
+  if(/sports pack/i.test(c.item)){
+    let lg=Math.floor(n/30),r=n-lg*30,sm=0;if(r>15)lg++;else if(r>0)sm++;
+    add('Sausage & Peppers','','Large',lg,from);add('Sausage & Peppers','','Small',sm,from);
+    add('Italian Beef','','lb',Math.ceil(n/5),from);
+    add('Wings','','1 pc',n*2,from);
+    addPans('Mac & Cheese','');
     add('Bread Rolls','','dozen',Math.ceil(n/12),from);
     return true;
   }
