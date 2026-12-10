@@ -558,7 +558,7 @@ function PKG(c,raw,food,addS){
   };
   add(c.item,'','people',n,'');
   // plates, napkins, forks, knives in bundles of 10 come with these packages
-  if(/ultimate|sports pack|zazzo'?s package|buffet|family style/i.test(c.item)&&!raw.hasCP){const id='Catering Package||bundles of 10|for '+n+' people';(food[id]=food[id]||{item:'Catering Package',sub:'',size:'bundles of 10',detail:'for '+n+' people',qty:0}).qty+=Math.ceil(n/10)}
+  if(!raw.hasCP){const id='Catering Package||bundles of 10|for '+n+' people';(food[id]=food[id]||{item:'Catering Package',sub:'',size:'bundles of 10',detail:'for '+n+' people',qty:0}).qty+=Math.ceil(n/10)}
   if(/zazzo'?s package/i.test(c.item)){
     add('Ham','','',Math.ceil(n/15),from);
     addPans('Mostaccioli',sauce?cap1(sauce):'Marinara');
