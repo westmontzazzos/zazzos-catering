@@ -870,12 +870,14 @@ function renderBreakdown(){
   $('#pbdRow').hidden=!pbdOpen;$('#pbdBtn').setAttribute('aria-pressed',String(!$('#pbdRow').hidden));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
+  // Pick by day open but nothing chosen yet: wait for a choice
+  if(pbdOpen&&brange==='0'){$('#bprev').parentElement.hidden=true;$('#bcust').hidden=true;$('#bout').innerHTML='<div class="empty">Pick how many days, or Range.</div>';return}
   const monthMode=brange==='0';
   $('#bprev').parentElement.hidden=!monthMode;
   if(!monthMode){
     let from=todayK,to;
     if(brange==='1')to=todayK;
-    if(brange==='c'){from=$('#bfrom').value||todayK;to=$('#bto').value||addDays(from,6);if(!$('#bfrom').value)$('#bfrom').value=from;if(!$('#bto').value)$('#bto').value=to}
+    if(brange==='c'){if(!$('#bfrom').value||!$('#bto').value){$('#bout').innerHTML='<div class="empty">Pick a start and end date.</div>';return}from=$('#bfrom').value;to=$('#bto').value;if(to<from){const x=from;from=to;to=x}}
     else to=addDays(todayK,+brange-1);
     const rs=rows().filter(r=>r.event_date>=from&&r.event_date<=to),days=byDay(rs),ks=Object.keys(days).sort();
     const title=(brange==='c'?'':(brange==='1'?'Today: ':'Next '+brange+' days: '))+dayLabel(from).replace(/^\w+, /,'')+' – '+dayLabel(to).replace(/^\w+, /,'');
