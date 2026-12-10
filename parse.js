@@ -99,7 +99,7 @@
     const withNote = r => { if (note) r.detail = [r.detail, note].filter(Boolean).join(', '); return r; };
 
     // Packages: name is the package, the second line and add-ons are what's in it
-    if (/package|sports pack|buffet/i.test(name) && !/^catering package$/i.test(name)) {
+    if (/package|sports pack|buffet|pizza and pasta|pasta pack/i.test(name) && !/^catering package$/i.test(name)) {
       return withNote({ item: cap(fix(name)), sub: '', size: 'people', qty: it.qty, detail: [more, ...mods].filter(Boolean).map(cap).join(', ') });
     }
     // Trays sized Small / Large: "Large Tray" + "Wings"

@@ -379,6 +379,7 @@ function tally(os){
     if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
     for(const raw of o.items){const c=cleanItem(raw);if(!c)continue;
       if(c.item==='SAUCE'){addS(sauceName(c.sub)+' ('+c.size+')',c.qty);continue}
+      if(PKG(c,raw,food,addS))continue;
       let det=c.detail.split(', ').filter(Boolean);
       if(c.item==='Salad'){det.forEach(d=>addS(/^side\s/i.test(d)?d:sauceName(d),c.qty));det=[]}
       if(/pc$/.test(c.size)&&/sticks|breadsticks/i.test(c.item))det=det.filter(d=>{if(/^marinara$/i.test(d)){addS('Red sauce cups',c.qty);return false}return true});
@@ -389,6 +390,44 @@ function tally(os){
       const id=[row.item,row.sub,row.size,row.detail].join('|');(food[id]=food[id]||{...row,qty:0}).qty+=c.qty}
   }
   return{food:Object.values(food),sauce,missing};
+}
+// Packages: what they turn into, per order (rounded up)
+//  Pizza Package: 1 pizza / 5 people, 1 salad / 20, 1 dessert / 20
+//  Pizza & Pasta: pasta pans to cover headcount (XL 30, full 20, half 10), garlic bread by the dozen, 1 salad / 20, 1 dessert / 20 (+ pizza 1 / 5)
+//  Ultimate: Italian beef 1 lb / 5, broasted chicken 2 pc / person, mostaccioli pans to cover headcount, 1 salad / 20, bread rolls by the dozen
+function pans(n){let xl=Math.floor(n/30),r=n-xl*30,full=0,half=0;if(r>20)xl++;else if(r>10)full++;else if(r>0)half++;return{xl,full,half}}
+function PKG(c,raw,food,addS){
+  if(c.size!=='people'||!/^pizza package|pasta|ultimate/i.test(c.item))return false;
+  const n=c.qty,parts=[raw.more||'',...(raw.mods||[])].map(s=>String(s).trim()).filter(Boolean);
+  const from='from '+c.item;
+  const add=(item,sub,size,qty,detail)=>{if(!qty)return;const id=[item,sub,size,detail].join('|');(food[id]=food[id]||{item,sub,size,detail,qty:0}).qty+=qty};
+  const addPans=(item,sub)=>{const p=pans(n);add(item,sub,'XL pan',p.xl,from);add(item,sub,'Full pan',p.full,from);add(item,sub,'Half pan',p.half,from)};
+  const cap1=s=>s[0].toUpperCase()+s.slice(1).toLowerCase();
+  const sauce=parts.find(p=>/^(marinara|vodka|alfredo|meat sauce|garlic.*oil|pesto)$/i.test(p));
+  const salad=()=>{
+    const banq=/banquet/i.test(c.item+' '+parts.join(' '));
+    const st=parts.find(p=>/^(tossed|house|chopped|caesar|ceasar)$/i.test(p));
+    const sub=(st?(/tossed|house/i.test(st)?'Tossed':/chop/i.test(st)?'Chopped':'Caesar'):'Package salad')+(banq?' (banquet)':'');
+    const ns=Math.ceil(n/20);add('Salad',sub,'',ns,'');
+    parts.filter(p=>/^(ranch|balsamic|italian|french|blue cheese)/i.test(p)).forEach(d=>addS(sauceName(d),ns));
+  };
+  add(c.item,'','people',n,'');
+  if(/ultimate/i.test(c.item)){
+    add('Italian Beef','','lb',Math.ceil(n/5),from);
+    add('Broasted Chicken','','1 pc',n*2,from);
+    addPans('Mostaccioli',sauce?cap1(sauce):'Marinara');
+    salad();
+    add('Bread Rolls','','dozen',Math.ceil(n/12),from);
+    return true;
+  }
+  if(/pasta/i.test(c.item)){addPans('Pasta',sauce?cap1(sauce):'');add('Garlic Bread','','dozen',Math.ceil(n/12),from)}
+  if(/pizza/i.test(c.item)){
+    const tops=parts.filter(p=>/^(pepperoni|sausage|cheese|veggie|mushrooms?|onions?|green peppers?|black olives?)/i.test(p));
+    add('Pizza',tops.length?tops.map(cap1).join(', '):'Package (assorted)','',Math.ceil(n/5),from);
+  }
+  salad();
+  add('Dessert Tray','','',Math.ceil(n/20),from);
+  return true;
 }
 const alpha=(a,b)=>a.localeCompare(b);
 function renderBreakdown(){
