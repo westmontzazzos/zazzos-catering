@@ -193,6 +193,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .dock{position:fixed}.dockpz{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:600;white-space:nowrap;gap:8px;min-height:44px}.dockpz input{width:22px;height:22px;min-height:22px}
 .tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
+.ovchg{display:grid;gap:8px;background:#FFF3E0;border:1px solid #F5B66B;border-radius:12px;padding:10px 12px;font-weight:700;color:#8A4B00}
 .ovch{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.ovch .ovtot{margin-top:4px}
 .ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
@@ -349,7 +350,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.2 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -375,8 +376,13 @@ function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'non
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');DATA=data.map(r=>{const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket);return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}});counts();render();if(route==='breakdown')renderBreakdown();
+  err('');DATA=data.map(normRow);counts();render();if(route==='breakdown')renderBreakdown();
 }
+function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev);
+  return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],raw:its.filter(i=>!(i&&i.__prev)),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
+// what counts as a change: the ticket itself (not the Print: time or the loyalty footer)
+function tkSig(date,time,type,amount,lines){const L=lines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));
+  return JSON.stringify([date,String(time).slice(0,5),type,Number(amount).toFixed(2),(ti>=0?L.slice(0,ti+1):L).filter(l=>!/^Print:/i.test(l))])}
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
 function render(){
@@ -441,12 +447,15 @@ $('#out').addEventListener('click',e=>{
   const b=e.target.closest('[data-id]');if(b)openOrder(DATA.find(r=>r.id===b.dataset.id));
 });
 let viewing=null;
-function openOrder(r){
-  if(!r)return;viewing=r;
+function openOrder(r,old){
+  if(!r)return;if(!old)viewing=r;
+  const vers=viewing&&viewing.prev||[];const vd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   const d=new Date(r.event_date+'T12:00');
   $('#ovh').textContent=(r.ticket?'#'+r.ticket+' · ':'')+r.location;
   const its=(r.items||[]).filter(i=>i&&!i.__check);
-  $('#ovb').innerHTML=`<div class="ovi"><b>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${ft(r.event_time)}</b><span class="tag ${r.order_type}">${esc(r.order_type)}</span></div>
+  const banner=old?`<div class="ovchg">Previous version · replaced ${esc(vd(old.at))}<button type="button" class="btn ghost" data-ovcur>Back to current</button></div>`
+    :vers.length?`<div class="ovchg">This ticket changed${vers.map((v,i)=>`<button type="button" class="btn ghost" data-ovprev="${i}">See version before ${esc(vd(v.at))}</button>`).join('')}</div>`:'';
+  $('#ovb').innerHTML=banner+`<div class="ovi"><b>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${ft(r.event_time)}</b><span class="tag ${r.order_type}">${esc(r.order_type)}</span></div>
   ${(()=>{const L=r.tlines||[];const d1=L.findIndex(l=>/^-{5}/.test(l));const head=d1>0?L.slice(0,d1):[];
     return head.length?`<div class="ovhd">${head.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:(r.customer?`<div>${esc(r.customer)}</div>`:'')})()}${r.notes?`<div class="ovn">${esc(r.notes)}</div>`:''}
   ${its.length?`<table class="ovt">${its.map(i=>`<tr><td class="n">${i.qty??''}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(esc).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td><td class="money">${i.price!=null?fm(i.price):''}</td></tr>`).join('')}</table>`:'<div class="ovn">No item list for this order. Re-upload the report to add it.</div>'}
@@ -454,8 +463,10 @@ function openOrder(r){
     if(!c.some(x=>/tax/i.test(x[0])))c=[...c.slice(0,-1),['Sales Tax',0],c[c.length-1]];
     const L=r.tlines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));const foot=ti>=0?L.slice(ti+1).filter(l=>!/^-{5}/.test(l)):[];
     return `<div class="ovch">${c.map(([l,v],i)=>`<div class="ovi${i===c.length-1?' ovtot':''}">${i===c.length-1?`<b>${esc(l)}</b>`:`<span>${esc(l)}</span>`}<span class="money">${v<0?'-'+fm(-v):fm(v)}</span></div>`).join('')}</div>${foot.length?`<div class="ovft">${foot.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}`})()}`;
-  $('#ov').showModal();
+  if(!$('#ov').open)$('#ov').showModal();
 }
+document.addEventListener('click',e=>{const p=e.target.closest('[data-ovprev]');if(p){const v=viewing.prev[+p.dataset.ovprev];openOrder(normRow({...v.row,ticket:viewing.ticket,location:viewing.location}),v);$('#ovb').scrollTop=0;return}
+  if(e.target.closest('[data-ovcur]')){openOrder(viewing);$('#ovb').scrollTop=0}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;e.preventDefault();e.stopPropagation();openOrder(DATA.find(r=>r.location===loc&&String(r.ticket)===b.dataset.tk))});
 $('#ovX').addEventListener('click',()=>$('#ov').close());
 
@@ -488,7 +499,9 @@ $('#imFile').addEventListener('change',async()=>{
 $('#imLoc').addEventListener('change',()=>parsed.length&&showPreview());
 $('#imGo').addEventListener('click',async()=>{
   const L=$('#imLoc').value,ts=new Date().toISOString();$('#imGo').disabled=true;
-  const rowsUp=parsed.map(p=>({location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[])],updated_at:ts}));
+  const rowsUp=parsed.map(p=>{const m=DATA.find(m=>m.location===L&&m.ticket===p.ticket);let prev=m?m.prev:[];
+    if(m&&tkSig(m.event_date,m.event_time,m.order_type,m.amount,m.tlines)!==tkSig(p.date,p.time,p.type||'Delivery',p.amount,m.tlines?p.lines:null))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
+    return{location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[])],updated_at:ts}});
   const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
   if(error){err('Import failed: '+error.message);$('#imGo').disabled=false;return}
   const g=$('#imGone');if(g&&g.checked){const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await db.from(T).delete().in('id',ids)}
@@ -962,7 +975,8 @@ function showUpload(){
     const L=s.store,tix=new Set(s.rows.map(r=>r.ticket));
     const mine=DATA.filter(r=>r.location===L);
     const isNew=r=>!mine.some(m=>m.ticket===r.ticket);
-    const changed=s.rows.filter(r=>{const m=mine.find(m=>m.ticket===r.ticket);return m&&(m.event_date!==r.date||m.event_time!==r.time||Math.abs(m.amount-r.amount)>.001||m.order_type!==(r.type||'Delivery'))});
+    const changed=s.rows.filter(r=>{const m=mine.find(m=>m.ticket===r.ticket);if(!m)return false;return tkSig(m.event_date,m.event_time,m.order_type,m.amount,m.tlines?m.tlines:null)!==tkSig(r.date,r.time,r.type||'Delivery',r.amount,m.tlines?r.lines:null)});
+    s.changed=new Set(changed.map(r=>r.ticket));
     const hi=s.rows.map(r=>r.date).sort().pop();
     const gone=mine.filter(m=>m.ticket&&!tix.has(m.ticket)&&m.event_date>=todayK&&m.event_date<=hi);
     s.gone=gone.map(g=>g.id);
@@ -974,6 +988,7 @@ function showUpload(){
       <div><b>${s.rows.length} tickets · ${fm(total)}</b></div>
       <div>${types.Delivery} delivery · ${types.Pickup} pickup · ${types['Dine-in']} dine-in (banquet)</div>
       <div>${s.rows.filter(isNew).length} new · ${changed.length} changed · ${s.rows.length-s.rows.filter(isNew).length-changed.length} same</div>
+      ${changed.length?`<div>Changed (old version kept to review): ${changed.map(r=>'#'+esc(r.ticket)).join(', ')}</div>`:''}
       <div><b>Double-check</b></div>
       <div class="${noType.length?'warn':'ok'}">${noType.length?`⚠ ${noType.length} ticket(s) with no Delivery / Pickup / Dine-in: ${noType.map(r=>'#'+esc(r.ticket)).join(', ')}`:'✓ Every ticket is Delivery, Pickup or Dine-in'}</div>
       <div class="${badSub.length?'warn':'ok'}">${badSub.length?`⚠ Items don't add up to the subtotal on ${badSub.map(r=>'#'+esc(r.ticket)).join(', ')}`:'✓ Every ticket\'s items add up to its subtotal'}</div>
@@ -986,7 +1001,9 @@ $('#upGo').addEventListener('click',async()=>{
   const b=$('#upGo');b.disabled=true;b.textContent='Saving…';const ts=new Date().toISOString();let saved=0,removed=0,fail='';
   for(const [i,s] of upSets.entries()){
     if(!s.rows.length||!s.store)continue;
-    const rowsUp=s.rows.map(p=>({location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[])],updated_at:ts}));
+    const rowsUp=s.rows.map(p=>{const m=DATA.find(m=>m.location===s.store&&m.ticket===p.ticket);let prev=m?m.prev:[];
+      if(m&&s.changed&&s.changed.has(p.ticket))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
+      return{location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[])],updated_at:ts}});
     const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
     if(error){fail=error.message;break}saved+=rowsUp.length;
     const g=document.querySelector(`.upGone[data-i="${i}"]`);
