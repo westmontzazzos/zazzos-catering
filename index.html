@@ -407,7 +407,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.2 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v4.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1008,7 +1008,7 @@ function renderBreakdown(){
     return;
   }
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
-  $('#bmon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  $('#bmon').textContent=first.toLocaleDateString('en-US',{month:'short',year:'numeric'});
   const past=$('#bpast').checked;
   const days=byDay(rows().filter(r=>r.event_date.startsWith(pre)&&(past||r.event_date>=todayK)));
   const ks=Object.keys(days).sort();
@@ -1124,7 +1124,7 @@ let rby='day',ryr=null,rboth=false;
 function rptRows(st,keep){const[y,mo]=ym;const all=(st?DATA.filter(r=>r.location===st):rows()).filter(r=>r.event_date>=todayK);const out=[];
   const pack=(lbl,rs,k)=>({lbl,rs,k});
   if(rby==='month'){const last=all.reduce((m,r)=>r.event_date>m?r.event_date:m,todayK);let yy=now.getFullYear(),mm=now.getMonth();
-    while(key(new Date(yy,mm,1)).slice(0,7)<=last.slice(0,7)){const pre=key(new Date(yy,mm,1)).slice(0,7);out.push(pack(new Date(yy,mm,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}),all.filter(r=>r.event_date.startsWith(pre)),pre));mm++;if(mm>11){mm=0;yy++}}
+    while(key(new Date(yy,mm,1)).slice(0,7)<=last.slice(0,7)){const pre=key(new Date(yy,mm,1)).slice(0,7);out.push(pack(new Date(yy,mm,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),all.filter(r=>r.event_date.startsWith(pre)),pre));mm++;if(mm>11){mm=0;yy++}}
     const lbl=out.length>1?out[0].lbl+' – '+out[out.length-1].lbl:out[0].lbl;
     return{title:lbl,short:new Date(now.getFullYear(),now.getMonth(),1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),rows:out,all}}
   if(rby==='custom'){let a=$('#rfrom').value,b=$('#rto').value;if(b<a){const t=a;a=b;b=t}const inR=all.filter(r=>r.event_date>=a&&r.event_date<=b);
@@ -1135,7 +1135,7 @@ function rptRows(st,keep){const[y,mo]=ym;const all=(st?DATA.filter(r=>r.location
   const first=(y===now.getFullYear()&&mo===now.getMonth())?now.getDate():1;
   if(rby==='day'){for(let d=first;d<=last;d++){const k=key(new Date(y,mo,d));const rs=inM.filter(r=>r.event_date===k);if(keep?keep.has(k):rs.length)out.push(pack(new Date(y,mo,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),rs,k))}}
   else{let d=first;while(d<=last){const dow=new Date(y,mo,d).getDay(),e=Math.min(last,d+6-dow);const a=key(new Date(y,mo,d)),b=key(new Date(y,mo,e));out.push(pack(d===e?md(d):md(d)+' – '+new Date(y,mo,e).getDate(),inM.filter(r=>r.event_date>=a&&r.event_date<=b)));d=e+1}}
-  return{title:new Date(y,mo,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}),short:new Date(y,mo,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),rows:out,all:inM}}
+  return{title:new Date(y,mo,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),short:new Date(y,mo,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),rows:out,all:inM}}
 function rptCells(rs){return TYPES.map(([k])=>{const x=rs.filter(r=>r.order_type===k);return[x.length,x.reduce((s,r)=>s+r.amount,0)]}).concat([[rs.length,rs.reduce((s,r)=>s+r.amount,0)]])}
 function rptBlock(lbl,rs,cls){const tot=rs.reduce((s,r)=>s+r.amount,0);
   return `<div class="${cls}"><div class="rh"><span>${esc(lbl)} (${rs.length})</span><span class="money">${fm(tot)}</span></div>${TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return `<div class="rl"><span>${l} (${x.length})</span><span class="money">${fm(x.reduce((s,r)=>s+r.amount,0))}</span></div>`}).join('')}</div>`}
