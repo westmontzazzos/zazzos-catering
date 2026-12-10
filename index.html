@@ -173,6 +173,32 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="pick">
     <button class="tile" data-go="darien"><i>🍕</i><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
     <button class="tile alt" data-go="westmont"><i>🍕</i><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
+    <button class="tile" data-go="upload"><i>⬆️</i><b>Upload</b><span>Add the Deferred Tickets report</span></button>
+  </div>
+</section>
+
+<style>
+.upw{padding:8px 16px 40px;max-width:760px;display:grid;gap:14px}
+.drop{display:grid;place-items:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:28px 16px;background:#fff;cursor:pointer}
+.drop b{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;color:var(--burg,#590D0D)}
+.drop span{font-size:14px;color:var(--mut)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.ucard{background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.ucard h3{margin:0;padding:12px 14px;font-family:'DM Serif Display',serif;font-weight:400;font-size:21px;color:var(--burg,#590D0D);border-bottom:2px solid var(--burg,#590D0D);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ucard h3 small{font-family:'Inter',sans-serif;font-size:13px;color:var(--mut)}
+.ucard .ub{padding:10px 14px;display:grid;gap:6px;font-size:15px}
+.ucard .ok{color:#1E8449;font-weight:600}.ucard .warn{color:#B35900;font-weight:600}
+.ucard ul{margin:0;padding-left:18px}.ucard li{margin:2px 0}
+.ucard .row2{display:flex;justify-content:space-between;gap:8px}
+.ucard select{width:auto;min-height:40px}
+.donebox{background:#E7F6EE;color:#1E8449;border-radius:12px;padding:12px 14px;font-weight:600}
+</style>
+<section class="screen" id="s-upload">
+  <p class="lead">Upload a report</p>
+  <div class="upw">
+    <label class="drop"><input type="file" id="upFile" accept="application/pdf,.pdf" multiple><b>Tap to pick the PDF</b><span>Deferred Tickets report "with ticket details" from the POS. Darien or Westmont, it figures out which. You can pick both at once.</span></label>
+    <div id="upOut"></div>
+    <button class="btn" id="upGo" hidden>Save to the app</button>
   </div>
 </section>
 
@@ -271,7 +297,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="df"><span class="sp"></span><button type="button" class="btn ghost" id="imX">Cancel</button><button type="button" class="btn" id="imGo" disabled>Import</button></div>
 </div></dialog>
 
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver">NEW · v1.0 · Dec 9</span><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver">NEW · v1.1 · Upload</span><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -703,6 +729,61 @@ $('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
 $('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
 $('#bpast').addEventListener('change',renderBreakdown);
+// ---------- Upload screen ----------
+let upSets=[];
+$('#upFile').addEventListener('change',async()=>{
+  const files=[...$('#upFile').files];if(!files.length)return;
+  $('#upGo').hidden=true;$('#upOut').innerHTML='<div class="ucard"><div class="ub">Reading…</div></div>';
+  upSets=[];
+  for(const f of files){
+    try{const text=await pdfText(f);const rows=parseDeferred(text);upSets.push({file:f.name,rows,store:(rows[0]&&rows[0].location)||''})}
+    catch(e){upSets.push({file:f.name,rows:[],err:e.message})}
+  }
+  showUpload();
+});
+function showUpload(){
+  $('#upOut').innerHTML=upSets.map((s,i)=>{
+    if(s.err)return `<div class="ucard"><h3>${esc(s.file)}</h3><div class="ub warn">Couldn't read this PDF: ${esc(s.err)}</div></div>`;
+    if(!s.rows.length)return `<div class="ucard"><h3>${esc(s.file)}</h3><div class="ub warn">No tickets found. Make sure it's the Deferred Tickets report "with ticket details".</div></div>`;
+    const L=s.store,tix=new Set(s.rows.map(r=>r.ticket));
+    const mine=DATA.filter(r=>r.location===L);
+    const isNew=r=>!mine.some(m=>m.ticket===r.ticket);
+    const changed=s.rows.filter(r=>{const m=mine.find(m=>m.ticket===r.ticket);return m&&(m.event_date!==r.date||m.event_time!==r.time||Math.abs(m.amount-r.amount)>.001||m.order_type!==(r.type||'Delivery'))});
+    const hi=s.rows.map(r=>r.date).sort().pop();
+    const gone=mine.filter(m=>m.ticket&&!tix.has(m.ticket)&&m.event_date>=todayK&&m.event_date<=hi);
+    s.gone=gone.map(g=>g.id);
+    const total=s.rows.reduce((a,r)=>a+r.amount,0);
+    const noType=s.rows.filter(r=>!r.type),badSub=s.rows.filter(r=>r.check&&r.check.ok===false);
+    const types={Delivery:0,Pickup:0,'Dine-in':0};s.rows.forEach(r=>{if(r.type)types[r.type]++});
+    return `<div class="ucard"><h3><span>${L?esc(L):'Store?'}</span><small>${esc(s.file)}</small></h3><div class="ub">
+      ${L?'':`<div class="row2"><span class="warn">Couldn't tell which store.</span><select data-i="${i}" class="upLoc"><option value="">Pick…</option><option>Darien</option><option>Westmont</option></select></div>`}
+      <div><b>${s.rows.length} tickets · ${fm(total)}</b></div>
+      <div>${types.Delivery} delivery · ${types.Pickup} pickup · ${types['Dine-in']} dine-in (banquet)</div>
+      <div>${s.rows.filter(isNew).length} new · ${changed.length} changed · ${s.rows.length-s.rows.filter(isNew).length-changed.length} same</div>
+      <div><b>Double-check</b></div>
+      <div class="${noType.length?'warn':'ok'}">${noType.length?`⚠ ${noType.length} ticket(s) with no Delivery / Pickup / Dine-in: ${noType.map(r=>'#'+esc(r.ticket)).join(', ')}`:'✓ Every ticket is Delivery, Pickup or Dine-in'}</div>
+      <div class="${badSub.length?'warn':'ok'}">${badSub.length?`⚠ Items don't add up to the subtotal on ${badSub.map(r=>'#'+esc(r.ticket)).join(', ')}`:'✓ Every ticket\'s items add up to its subtotal'}</div>
+      ${gone.length?`<label class="chk"><input type="checkbox" class="upGone" data-i="${i}" checked> Remove ${gone.length} order(s) no longer on the report (cancelled): ${gone.map(g=>'#'+esc(g.ticket)).join(', ')}</label>`:''}
+    </div></div>`}).join('');
+  document.querySelectorAll('.upLoc').forEach(sel=>sel.addEventListener('change',()=>{upSets[+sel.dataset.i].store=sel.value;upSets[+sel.dataset.i].rows.forEach(r=>r.location=sel.value);showUpload()}));
+  $('#upGo').hidden=!upSets.some(s=>s.rows.length&&s.store);
+}
+$('#upGo').addEventListener('click',async()=>{
+  const b=$('#upGo');b.disabled=true;b.textContent='Saving…';const ts=new Date().toISOString();let saved=0,removed=0,fail='';
+  for(const [i,s] of upSets.entries()){
+    if(!s.rows.length||!s.store)continue;
+    const rowsUp=s.rows.map(p=>({location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[])],updated_at:ts}));
+    const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
+    if(error){fail=error.message;break}saved+=rowsUp.length;
+    const g=document.querySelector(`.upGone[data-i="${i}"]`);
+    if(g&&g.checked&&s.gone&&s.gone.length){const r=await db.from(T).delete().in('id',s.gone);if(!r.error)removed+=s.gone.length}
+  }
+  b.disabled=false;b.textContent='Save to the app';
+  if(fail){err('Upload failed: '+fail);return}
+  await load();
+  $('#upOut').innerHTML=`<div class="donebox">✓ Saved ${saved} tickets${removed?`, removed ${removed} cancelled`:''}. Calendar and Breakdown are up to date.</div>`;
+  b.hidden=true;$('#upFile').value='';upSets=[];
+});
 function counts(){for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 const STORES={darien:'Darien',westmont:'Westmont'};
 function go(){
@@ -710,18 +791,19 @@ function go(){
   const store=STORES[s];
   let scr='home';
   if(store){loc=store;scr=page==='calendar'||page==='breakdown'?page:'menu'}
+  if(h==='upload')scr='upload';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#calCtrl').hidden=scr!=='calendar';
-  $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
-  $('#sub').textContent=scr==='home'?'Pick a store':"Zazzo's "+store;
+  $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
+  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='breakdown')renderBreakdown();
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  location.hash=STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{location.hash=route==='menu'?'':Object.keys(STORES).find(k=>STORES[k]===loc)});
+  location.hash=g==='upload'?'upload':STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
+$('#back').addEventListener('click',()=>{location.hash=route==='menu'||route==='upload'?'':Object.keys(STORES).find(k=>STORES[k]===loc)});
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
