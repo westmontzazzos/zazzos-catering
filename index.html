@@ -134,7 +134,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .bb,h1,.mon,.dh,.ld h3,.bday>h3,.lead,.key>b,.pt .sc th,.tile b{font-family:'DM Serif Display',Georgia,serif;text-transform:none;letter-spacing:.01em;font-weight:400}
 .seg button,input,select,textarea,.btn{font-family:'Inter',sans-serif}
 .top{background:#0D0D0D;border-radius:0;margin:0;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;box-shadow:none;border-bottom:4px solid var(--red)}
-.top .logo{height:44px;width:auto;border-radius:8px;display:block}
+.top .logo{height:64px;width:auto;display:block;flex:none}
 .top .hd{gap:12px}
 .top h1{font-size:clamp(26px,6vw,36px);letter-spacing:.01em;color:#fff}
 .top .sub{color:var(--gold);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:12px}
@@ -161,7 +161,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .tile.soon{background:var(--cell);color:var(--ink);border:2px dashed var(--line);box-shadow:none}
 </style>
 <header class="top">
-  <div class="hd"><img class="logo" src="apple-touch-icon.png" alt="Zazzo's"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
+  <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
   <button class="upbtn" id="upBtn" data-go="upload" aria-label="Upload a report">⬆ Upload</button>
   <div class="ctrl" id="calCtrl" hidden>
     <div class="seg" id="views"><button data-v="grid">Month</button><button data-v="list">List</button></div>
@@ -299,7 +299,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="df"><span class="sp"></span><button type="button" class="btn ghost" id="imX">Cancel</button><button type="button" class="btn" id="imGo" disabled>Import</button></div>
 </div></dialog>
 
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver">NEW · v1.1 · Upload</span><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver">NEW · v1.2 · Logo</span><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -797,7 +797,7 @@ function go(){
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';$('#calCtrl').hidden=scr!=='calendar';
-  $('#ttl').textContent=scr==='home'?"Zazzo's Catering":scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='breakdown')renderBreakdown();
