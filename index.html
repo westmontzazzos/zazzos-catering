@@ -157,6 +157,32 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 .kd[open] summary{color:var(--burg,#590D0D);font-weight:600}
 .kd ul{margin:2px 0 6px;padding:6px 10px;list-style:none;background:#fff;border-radius:8px;font-size:13px}.kd li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--mut)}.kd li b{color:var(--ink);font-family:'DM Mono',monospace;font-weight:500;white-space:nowrap}
 .key strong{font-family:'DM Mono',monospace}
+.prbtn{margin-left:10px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;min-height:32px;padding:0 10px;font:600 12px 'Inter',sans-serif;vertical-align:middle}
+.prbtn:active{background:var(--g100)}
+.bday.today .prbtn,.bday.combo .prbtn{border-color:rgba(255,255,255,.5);background:transparent;color:#fff}
+#printArea{display:none}
+@media print{
+  @page{size:letter;margin:.45in .5in}
+  body{background:#fff;padding:0}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  .ps{font:10pt/1.35 'Inter',Arial,sans-serif;color:#161616}
+  .ps-h{display:flex;align-items:center;gap:14px}
+  .ps-h img{height:62px;width:auto}
+  .ps-h h1{margin:0;font:400 26pt/1.05 'DM Serif Display',Georgia,serif;color:#E31010;text-transform:none;letter-spacing:0}
+  .ps-h p{margin:3px 0 0;font-size:9.5pt;color:#555153}
+  .ps-rule{height:3px;background:#E31010;margin:8px 0 10px}
+  .ps-sum{display:flex;gap:18px;font-size:10pt;margin-bottom:6px}.ps-sum b{font-weight:700}
+  .ps h2{font:400 14pt 'DM Serif Display',Georgia,serif;color:#590D0D;margin:12px 0 4px;text-transform:none;letter-spacing:0}
+  .ps-t{width:100%;border-collapse:collapse;font-size:9.5pt;page-break-inside:auto}
+  .ps-t th{background:#0D0D0D;color:#fff;text-align:left;font-weight:600;padding:4px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ps-t td{padding:3px 6px;border-bottom:1px solid #DDD;vertical-align:top}
+  .ps-t tr{page-break-inside:avoid}
+  .ps-t .r{text-align:right}.ps-t .nw{white-space:nowrap}
+  .ps-p td.from{font-size:8pt;color:#555153}
+  .ps-chk{margin:0;padding-left:16px;font-size:9pt}
+  .ps-f{margin-top:12px;font-size:8pt;color:#888;border-top:1px solid #DDD;padding-top:4px}
+}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <style>
@@ -303,7 +329,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
   <div class="df"><span class="sp"></span><button type="button" class="btn ghost" id="imX">Cancel</button><button type="button" class="btn" id="imGo" disabled>Import</button></div>
 </div></dialog>
 
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver">NEW · v1.2 · Logo</span><button id="dRef" aria-label="Refresh">↻</button></nav>
+<div id="printArea" aria-hidden="true"></div>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver">NEW · v1.3 · Print</span><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -744,6 +771,37 @@ function whereFrom(os){
   }
   return out;
 }
+let PRINT_SETS=[];
+function printSheet(lbl,os){
+  const {food,sauce,checks}=tally(os),tot=dayTotals(food),bd=whereFrom(os);
+  const ordered=[...os].sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
+  const multiDay=new Set(os.map(o=>o.event_date)).size>1;
+  const typ=o=>o.order_type==='Dine-in'?'Dine-in':o.order_type;
+  const who=o=>{let w=String(o.customer||'').trim();return /^[\d(]/.test(w)?'':w};
+  const sum=os.reduce((s,o)=>s+o.amount,0);
+  const sn=Object.keys(sauce).sort((a,b)=>a.localeCompare(b));
+  const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  $('#printArea').innerHTML=`
+  <div class="ps">
+    <header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(lbl)}</h1><p>Zazzo's Pizza &amp; Catering · ${esc(loc)} · Catering prep sheet</p></div></header>
+    <div class="ps-rule"></div>
+    <div class="ps-sum"><span><b>${os.length}</b> orders</span><span><b>${os.filter(o=>o.order_type==='Delivery').length}</b> delivery</span><span><b>${os.filter(o=>o.order_type==='Pickup').length}</b> pickup</span><span><b>${os.filter(o=>o.order_type==='Dine-in').length}</b> dine-in</span><span><b>${fm(sum)}</b></span></div>
+    <h2>Orders</h2>
+    <table class="ps-t"><thead><tr>${multiDay?'<th>Date</th>':''}<th>Time</th><th>Type</th><th>Ticket</th><th>Customer</th><th class="r">Amount</th></tr></thead><tbody>
+      ${ordered.map(o=>`<tr>${multiDay?`<td>${esc(o.event_date.slice(5).replace('-','/'))}</td>`:''}<td>${ft(o.event_time)}</td><td>${typ(o)}</td><td>#${esc(o.ticket||'')}</td><td>${esc(who(o))}</td><td class="r">${fm(o.amount)}</td></tr>`).join('')}
+    </tbody></table>
+    <h2>Prep totals</h2>
+    <table class="ps-t ps-p"><thead><tr><th>Item</th><th class="r">Total</th><th>From</th></tr></thead><tbody>
+      ${tot.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="r nw"><b>${esc(v)}</b></td><td class="from">${(bd[k]||[]).map(p=>`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`).join('')}
+    </tbody></table>
+    ${sn.length?`<h2>Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${sn.map(n=>`<tr><td>${esc(n)}</td><td class="r">${sauce[n]}</td></tr>`).join('')}</tbody></table>`:''}
+    ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
+    <footer class="ps-f">Printed ${esc(now)} · zazzos-catering.netlify.app</footer>
+  </div>`;
+  const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);
+  if(img&&!img.complete){img.onload=go;img.onerror=go}else go();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
 function card(lbl,os,cls){
     const {food,sauce,missing,checks}=tally(os);
     food.sort((a,b)=>alpha(a.item,b.item)||alpha(a.sub,b.sub)||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
@@ -756,7 +814,8 @@ function card(lbl,os,cls){
       return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li><span>${esc(p[0])}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const tr=r=>{const f=feedsFor(r);return `<tr><td>${esc(r.item)}${r.sub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'bundles'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
-    return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}</small></h3>${keyHTML}
+    const pi=PRINT_SETS.push({lbl,os})-1;
+    return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${keyHTML}
     <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${food.map(tr).join('')}</tbody>
     ${pies||salads?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}${salads?`<tr><td>Salad total</td><td></td><td class="n">${fq(salads)}</td><td class="t">${bags} bag${bags>1?'s':''}</td></tr>`:''}</tbody>`:''}
     ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(n)}</td><td></td><td class="n">${sauce[n]}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
@@ -764,6 +823,7 @@ function card(lbl,os,cls){
 let brange=(()=>{try{return localStorage.getItem('zc-brange')||'0'}catch(e){return'0'}})();
 function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}
 function renderBreakdown(){
+  PRINT_SETS=[];
   document.querySelectorAll('#brange button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
