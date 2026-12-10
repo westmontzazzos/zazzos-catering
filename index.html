@@ -397,10 +397,14 @@ function tally(os){
 //  Pizza & Pasta: pasta pans to cover headcount (XL 30, full 20, half 10), garlic bread by the dozen, 1 salad / 20, 1 dessert / 20 (+ pizza 1 / 5)
 //  Zazzo's: ham 1 / 15, mostaccioli + mashed potatoes + veggies in pans to cover headcount, 1 salad / 20, rolls by the dozen
 //  Sports Pack: sausage & peppers trays (small up to 15, large up to 30), Italian beef 1 lb / 5, wings 2 / person, mac & cheese pans, rolls by the dozen
+//  Family style: tables of 8-10 (fewest tables of up to 10); chicken & sausage/peppers = (table size + 5) per table + FAMILY_EXTRA;
+//    each table gets a half pan of mostaccioli, mixed veggies, mashed potatoes
+//  Buffet: like Zazzo's (mostaccioli / mashed / veggie pans, salad 1 / 20, rolls by the dozen) + chicken 2 pc / person + Italian beef 1 lb / 5
 //  Ultimate: Italian beef 1 lb / 5, broasted chicken 2 pc / person, mostaccioli pans to cover headcount, 1 salad / 20, bread rolls by the dozen
+const FAMILY_EXTRA=10;
 function pans(n){let xl=Math.floor(n/30),r=n-xl*30,full=0,half=0;if(r>20)xl++;else if(r>10)full++;else if(r>0)half++;return{xl,full,half}}
 function PKG(c,raw,food,addS){
-  if(c.size!=='people'||!/^pizza package|pasta|ultimate|zazzo'?s package|sports pack/i.test(c.item))return false;
+  if(c.size!=='people'||!/^pizza package|pasta|ultimate|zazzo'?s package|sports pack|buffet|family style/i.test(c.item))return false;
   const n=c.qty,parts=[raw.more||'',...(raw.mods||[])].map(s=>String(s).trim()).filter(Boolean);
   const from='from '+c.item;
   const add=(item,sub,size,qty,detail)=>{if(!qty)return;const id=[item,sub,size,detail].join('|');(food[id]=food[id]||{item,sub,size,detail,qty:0}).qty+=qty};
@@ -417,6 +421,25 @@ function PKG(c,raw,food,addS){
   add(c.item,'','people',n,'');
   if(/zazzo'?s package/i.test(c.item)){
     add('Ham','','',Math.ceil(n/15),from);
+    addPans('Mostaccioli',sauce?cap1(sauce):'Marinara');
+    addPans('Mashed Potatoes','');
+    addPans('Mixed Veggies','');
+    salad();
+    add('Bread Rolls','','dozen',Math.ceil(n/12),from);
+    return true;
+  }
+  if(/family style/i.test(c.item)){
+    const t=Math.ceil(n/10),pcs=n+5*t+FAMILY_EXTRA;
+    add('Broasted Chicken','','1 pc',pcs,from+` (${t} tables)`);
+    add('Sausage & Peppers','','pieces',pcs,from+` (${t} tables)`);
+    add('Mostaccioli',sauce?cap1(sauce):'Marinara','Half pan',t,from);
+    add('Mixed Veggies','','Half pan',t,from);
+    add('Mashed Potatoes','','Half pan',t,from);
+    return true;
+  }
+  if(/buffet/i.test(c.item)){
+    add('Broasted Chicken','','1 pc',n*2,from);
+    add('Italian Beef','','lb',Math.ceil(n/5),from);
     addPans('Mostaccioli',sauce?cap1(sauce):'Marinara');
     addPans('Mashed Potatoes','');
     addPans('Mixed Veggies','');
