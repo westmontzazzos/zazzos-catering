@@ -487,7 +487,7 @@ function totalFor(r){
   if(/veggie tray|vegetable tray/i.test(r.item))return `${3*n} broccoli, ${2*n} cauliflower, ${4*n} carrots, ${n} celery`;
   if(/app(etizer)? tray/i.test(r.item)){if(/^(half|small)/i.test(sz))return (3*n)+' small bags';if(/^(xl|x-?large|large)/i.test(sz))return (6*n)+' small bags'}
   if(/sausage (&|and) peppers?/i.test(r.item)&&/^(small|large)$/i.test(sz))return String(n*(/^small$/i.test(sz)?7:14));
-  if(r.item==='Salad')return '';
+  if(r.item==='Salad'){if(/caprese/i.test(r.sub))return '';const b=Math.ceil(n/2);return b+' bag'+(b>1?'s':'')}
   for(const[re,per,unit]of CHART)if(re.test(r.item)){
     const k=Object.keys(PAN).find(k=>PAN[k].test(sz));if(k&&per[k]){const c=n*per[k];return String(c)}}
   return '';
@@ -711,10 +711,9 @@ function dayTotals(food){
       if(/^catering package$/i.test(k)){const b=rs.reduce((s,r)=>s+r.qty,0);v=b+' bundle'+(b>1?'s':'')}
       if(/individual pizza/i.test(k))v=rs.reduce((s,r)=>s+r.qty,0)+' × '+(rs[0].size||'');
 }
+    if(/^salad – /i.test(k)&&!/caprese/i.test(k)){const q=rs.reduce((s,r)=>s+r.qty,0);const b=Math.ceil(q/2);v=fq(q)+' · '+b+' bag'+(b>1?'s':'')}
     out.push([k,v]);
   }
-  const sal=food.filter(r=>r.item==='Salad'&&!/caprese/i.test(r.sub)).reduce((s,r)=>s+r.qty,0);
-  if(sal)out.push(['Salad bags',String(Math.ceil(sal/2))]);
   return out;
 }
 function dayLabel(k){const[yy,mm,dd]=k.split('-').map(Number);return new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}
@@ -819,7 +818,7 @@ function card(lbl,os,cls){
     const pi=PRINT_SETS.push({lbl,os})-1;
     return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button></small></h3>${keyHTML}
     <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${food.map(tr).join('')}</tbody>
-    ${pies||salads?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}${salads?`<tr><td>Salad total</td><td></td><td class="n">${fq(salads)}</td><td class="t">${bags} bag${bags>1?'s':''}</td></tr>`:''}</tbody>`:''}
+    ${pies?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
     ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(n)}</td><td></td><td class="n">${sauce[n]}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
     ${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
 let brange=(()=>{try{return localStorage.getItem('zc-brange')||'0'}catch(e){return'0'}})();
