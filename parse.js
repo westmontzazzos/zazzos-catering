@@ -70,13 +70,16 @@
   function parseDeferred(text) {
     const locM = text.match(/Deferred Tickets\s*[—–-]\s*Zazzo'?s\s+(Darien|Westmont)/i);
     const location = locM ? locM[1][0].toUpperCase() + locM[1].slice(1).toLowerCase() : null;
-    const re = /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+([A-Z][a-z]{2})\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2}):(\d{2})\s*(am|pm)\s*·\s*Ticket\s*#\s*(\d+)\s*·\s*\$([\d,]+\.\d{2})/g;
+    // today's tickets print without a date ("11:00 am · Ticket #20169 · $50.00"): use the report's date
+    const gen = text.match(/Report generated:\s*([A-Z][a-z]{2})[a-z]*\s+(\d{1,2}),\s+(\d{4})/i);
+    const re = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+([A-Z][a-z]{2})\s+(\d{1,2}),\s+(\d{4})\s+)?(\d{1,2}):(\d{2})\s*(am|pm)\s*·\s*Ticket\s*#\s*(\d+)\s*·\s*\$([\d,]+\.\d{2})/g;
     const hits = [];
     let m;
     while ((m = re.exec(text))) hits.push({ m, at: m.index, end: re.lastIndex });
     const out = [], seen = new Set();
     hits.forEach((h, i) => {
-      const [, mon, day, yr, hh, mm, ap, ticket, amt] = h.m;
+      let [, mon, day, yr, hh, mm, ap, ticket, amt] = h.m;
+      if (!mon) { if (!gen) return; [, mon, day, yr] = gen; }
       if (seen.has(ticket)) return;
       seen.add(ticket);
       const body = text.slice(h.end, i + 1 < hits.length ? hits[i + 1].at : undefined);

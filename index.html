@@ -225,8 +225,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 <section class="screen" id="s-home">
   <p class="lead">Pick a store</p>
   <div class="pick">
-    <button class="tile" data-go="darien"><i>🍕</i><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
-    <button class="tile alt" data-go="westmont"><i>🍕</i><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
+    <button class="tile" data-go="darien"><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
+    <button class="tile alt" data-go="westmont"><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
     <button class="tile cx" id="cxTile" data-go="cancelled"><i>✖</i><b>Cancelled tickets</b><span id="cntCx">&nbsp;</span></button>
   </div>
 </section>
@@ -250,8 +250,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 <section class="screen" id="s-upload">
   <p class="lead">1. Pick the store</p>
   <div class="pick two" id="upStore">
-    <button type="button" class="tile" data-st="Darien"><i>🍕</i><b>Darien</b></button>
-    <button type="button" class="tile" data-st="Westmont"><i>🍕</i><b>Westmont</b></button>
+    <button type="button" class="tile" data-st="Darien"><b>Darien</b></button>
+    <button type="button" class="tile" data-st="Westmont"><b>Westmont</b></button>
   </div>
   <p class="lead">2. Add the report</p>
   <div class="upw">
@@ -371,7 +371,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v2.9 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.0 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1013,7 +1013,7 @@ $('#upClip').addEventListener('click',async()=>{if(needStore())return;
   try{if(navigator.clipboard&&navigator.clipboard.read){const items=await navigator.clipboard.read();
       for(const it of items){const pt=it.types.find(t=>/pdf/i.test(t));if(pt){await usePdfBlob(await it.getType(pt),'Pasted report');return}}
       for(const it of items){if(it.types.includes('text/plain')){const t=await (await it.getType('text/plain')).text();$('#upPaste').value=t;if(useText(t,'Pasted report'))return}}
-      $('#upOut').innerHTML=`<div class="ucard"><div class="ub warn">The clipboard doesn't have the report in a form I can read (it has: ${esc(items.flatMap(i=>i.types).join(', ')||'nothing')}). Copy the report again, or use the PDF button.</div></div>`;return}
+      $('#upOut').innerHTML=`<div class="ucard"><div class="ub warn">The iPhone print screen's Copy hands the report over as a picture, and iPhone doesn't let apps read the text out of it. Instead, on the print screen tap the Share button → Save to Files, then use “Tap to pick the PDF” above.</div></div>`;return}
     const t=await navigator.clipboard.readText();$('#upPaste').value=t;if(!useText(t,'Pasted report'))$('#upOut').innerHTML='<div class="ucard"><div class="ub warn">The clipboard is empty.</div></div>'}
   catch(e){$('#upOut').innerHTML=`<div class="ucard"><div class="ub warn">Couldn't read the clipboard: ${esc(e.message)}. Press and hold in the box below and tap Paste.</div></div>`}});
 function readPasted(){if(needStore())return;useText($('#upPaste').value,'Pasted report')}
