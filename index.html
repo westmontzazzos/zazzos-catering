@@ -225,11 +225,6 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 <header class="top">
   <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
   <button class="upbtn" id="upBtn" data-go="upload" aria-label="Upload a report">⬆ Upload</button>
-  <div class="ctrl" id="calCtrl" hidden>
-    <div class="seg" id="views"><button data-v="grid">Month</button><button data-v="list">List</button></div>
-    <button class="btn" id="addBtn">+ Add</button>
-    <button class="btn ghost" id="impBtn">Import report</button>
-  </div>
 </header>
 <div class="msg" id="msg"></div>
 
@@ -393,7 +388,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.3 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v3.4 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -413,7 +408,7 @@ const ft=t=>{let[h,m]=String(t).split(':').map(Number);const ap=h>=12?'pm':'am';
 const key=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const now=new Date(),todayK=key(now);
-let CXL=[],DATA=[],loc='Darien',route='',view=store('zc-view')||(innerWidth<700?'list':'grid'),ym=[now.getFullYear(),now.getMonth()],editing=null;
+let CXL=[],DATA=[],loc='Darien',route='',view='list',ym=[now.getFullYear(),now.getMonth()],editing=null;
 function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'none'}
 
 async function load(){
@@ -436,7 +431,6 @@ const DOPEN=new Set();
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
 function render(){
-  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
   $('#mon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const all=rows(),inM=all.filter(r=>r.event_date.startsWith(pre)),days=byDay(all);
@@ -491,7 +485,7 @@ $('#edDel').addEventListener('click',async()=>{
 });
 $('#ed').addEventListener('close',()=>{$('#edDel').dataset.sure='';$('#edDel').textContent='Delete'});
 $('#edX').addEventListener('click',()=>$('#ed').close());
-$('#addBtn').addEventListener('click',()=>openEd(null));
+
 $('#out').addEventListener('click',e=>{
   const a=e.target.closest('[data-add]');if(a){openEd(null,a.dataset.add);return}
   const b=e.target.closest('[data-id]');if(b)openOrder(DATA.find(r=>r.id===b.dataset.id));
@@ -562,10 +556,10 @@ $('#imGo').addEventListener('click',async()=>{
   {const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await markCancelled(ids,ts)}
   $('#im').close();load();
 });
-$('#impBtn').addEventListener('click',()=>{parsed=[];$('#imFile').value='';$('#imOut').innerHTML='';$('#imGo').disabled=true;$('#imLoc').value=loc;$('#im').showModal()});
+
 $('#imX').addEventListener('click',()=>$('#im').close());
 
-$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;store('zc-view',view);render()});
+
 $('#prev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()});
 $('#next').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()});
 db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe();
@@ -1140,7 +1134,7 @@ function go(){
   if(h==='cancelled')scr='cancelled';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
-  $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';$('#calCtrl').hidden=scr!=='calendar';
+  $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';
   $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':scr==='report'?'Report':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':"Zazzo's "+store;
   if(scr==='calendar')render();
