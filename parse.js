@@ -167,7 +167,7 @@
     const oz = item.match(/^(\d+)\s*oz\s*(.+)$/i);
     if (oz) { size = oz[1] + ' oz'; item = cap(oz[2]); }
     const lb = name.match(/^per lb\s+(.+)$/i);
-    if (lb) { item = cap(fix(lb[1])); size = 'lb'; }
+    if (lb) { item = cap(fix(lb[1])).replace(/^Beef$/, 'Italian Beef'); size = 'lb'; }
     item = item.replace(/^Sausage Peppers?( Tray)?$/i, 'Sausage & Peppers');
     return withNote({ item, sub: '', size, qty: it.qty, detail: detail.join(', ') });
   }

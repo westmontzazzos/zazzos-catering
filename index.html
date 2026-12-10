@@ -132,6 +132,9 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 .bnone{padding:10px 14px;color:var(--mut);font-size:14px}
 .bord{font-size:13px;color:var(--mut);padding:8px 14px;border-top:1px dashed var(--line)}
 .pt{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
+.bday.combo{border:2px solid var(--red);grid-column:1/-1;max-width:760px}.bday.combo>h3{background:var(--red);color:#fff}
+.rng{padding-top:0}.rng input{min-height:44px;width:auto}
+.key{padding:10px 14px;background:var(--redbg);border-bottom:1px solid var(--line);display:grid;gap:2px}.key>b{font-size:13px;color:var(--red);margin-bottom:2px}.key div{display:flex;justify-content:space-between;gap:10px;font-size:15px}.key strong{text-align:right;font-variant-numeric:tabular-nums}
 .pt col.c2{width:78px}.pt col.c3{width:42px}.pt col.c4{width:100px}
 .pt th{font-size:12px;color:var(--mut);font-weight:600;text-align:left;padding:8px 6px 4px}
 .pt td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
@@ -151,6 +154,10 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
   <div class="mon" id="bmon"></div>
   <button class="nav" id="bnext" aria-label="Next month">›</button>
   <label class="chk" style="margin-left:auto"><input type="checkbox" id="bpast"> Show past days</label>
+</div>
+<div class="bar rng">
+  <div class="seg" id="brange"><button data-r="0">By day</button><button data-r="3">Next 3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="7">7 days</button><button data-r="c">Custom</button></div>
+  <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
 </div>
 <div class="bdw" id="bout"></div>
 </section>
@@ -378,9 +385,26 @@ function tally(os){
   const addS=(n,q)=>{sauce[n]=(sauce[n]||0)+q};
   for(const o of os){
     if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
-    for(const raw of o.items){const c=cleanItem(raw);if(!c)continue;
+    const cl=o.items.map(raw=>({raw,c:cleanItem(raw)})).filter(x=>x.c);
+    const heads=new Set(cl.filter(x=>x.c.size==='people').map(x=>x.c.qty));
+    const choices=[];let upgrade='';
+    if(heads.size){
+      for(const x of cl){
+        if(x.c.size==='people')continue;
+        if(/upgrade to (chopped|caesar|tossed)/i.test(x.c.item)){upgrade=x.c.item.match(/to (\w+)/i)[1];x.skip=1;continue}
+        const isSalad=x.c.item==='Salad',isWing=/wing/i.test(x.c.item);
+        const mods=(x.raw.mods||[]).map(String);
+        const ch=mods.filter(m=>!isSalad&&!isWing&&(TOP.test(m)||DRESS.test(m)||/^full pan$/i.test(m)));
+        // a pizza / dessert line sized to the headcount with package picks on it is the package's choice line
+        if(heads.has(x.c.qty)&&(x.c.item==='Pizza'&&ch.length>1||/^dessert tray/i.test(x.c.item))){choices.push(...mods,x.raw.more||'');x.skip=1;continue}
+        if(ch.length){choices.push(...ch);x.c.detail=x.c.detail.split(', ').filter(d=>!ch.some(m=>m.toLowerCase()===d.toLowerCase())).join(', ')}
+      }
+    }
+    const people=o.order_type==='Dine-in'&&!heads.size?Math.max(0,...cl.filter(x=>PERPERSON.test(x.c.item)&&!x.c.size).map(x=>x.c.qty)):0;
+    for(const x of cl){if(x.skip)continue;const raw=x.raw,c=x.c;
       if(c.item==='SAUCE'){addS(sauceName(c.sub)+' ('+c.size+')',c.qty);continue}
-      if(PKG(c,raw,food,addS))continue;
+      if(PKG(c,{...raw,mods:[...(raw.mods||[]),...choices,...(upgrade?[upgrade]:[])],up:upgrade},food,addS))continue;
+      if(people>=8&&PERPERSON.test(c.item)&&!c.size&&c.qty===people){perPerson(c,food,addS);continue}
       let det=c.detail.split(', ').filter(Boolean);
       if(c.item==='Salad'){det.forEach(d=>addS(/^side\s/i.test(d)?d:sauceName(d),c.qty));det=[]}
       if(/pc$/.test(c.size)&&/sticks|breadsticks/i.test(c.item))det=det.filter(d=>{if(/^marinara$/i.test(d)){addS('Red sauce cups',c.qty);return false}return true});
@@ -390,7 +414,21 @@ function tally(os){
       const row={item:c.item,sub:c.sub,size:c.size,detail:det.join(', ')};
       const id=[row.item,row.sub,row.size,row.detail].join('|');(food[id]=food[id]||{...row,qty:0}).qty+=c.qty}
   }
-  return{food:Object.values(food),sauce,missing};
+  // merge into one line per item / type / size so packages and regular orders add up
+  const SAUCE_SUB=/^(marinara|vodka|alfredo|meat sauce)$/i,merged={};
+  for(const r of Object.values(food)){
+    let det=r.detail.split(', ').filter(Boolean),sub=r.sub;
+    if(/pan$/i.test(r.size)&&!sub&&det.length&&SAUCE_SUB.test(det[0])){sub=det[0].replace(/\b\w/g,x=>x.toUpperCase());det=det.slice(1)}
+    const src=det.filter(d=>/^(from |for \d+ people)/i.test(d));det=det.filter(d=>!/^(from |for \d+ people)/i.test(d));
+    if(/^catering package$/i.test(r.item)&&!det.length)det=['plates & napkins'];
+    const id=[r.item,sub,r.size].join('|');
+    const m=merged[id]=merged[id]||{item:r.item,sub,size:r.size,qty:0,det:new Set(),src:{}};
+    m.qty+=r.qty;det.forEach(d=>m.det.add(d));
+    src.forEach(s=>m.src[s]=(m.src[s]||0)+r.qty);if(!src.length)m.src['']=(m.src['']||0)+r.qty;
+  }
+  const rows=Object.values(merged).map(m=>{const ks=Object.keys(m.src);const parts=ks.length>1||ks[0]!==''?ks.map(k=>m.src[k]+' '+(k?k.replace(/^from /,'in '):'ordered')):[];
+    return{item:m.item,sub:m.sub,size:m.size,qty:m.qty,detail:[...m.det,...(parts.length>1?[parts.join(' + ')]:parts)].join(', ')}});
+  return{food:rows,sauce,missing};
 }
 // Packages: what they turn into, per order (rounded up)
 //  Pizza Package: 1 pizza / 5 people, 1 salad / 20, 1 dessert / 20
@@ -402,6 +440,19 @@ function tally(os){
 //  Buffet: like Zazzo's (mostaccioli / mashed / veggie pans, salad 1 / 20, rolls by the dozen) + chicken 2 pc / person + Italian beef 1 lb / 5
 //  Ultimate: Italian beef 1 lb / 5, broasted chicken 2 pc / person, mostaccioli pans to cover headcount, 1 salad / 20, bread rolls by the dozen
 const FAMILY_EXTRA=10;
+const TOP=/^(pepperoni|sausage|cheese|veggie special|mushrooms?|onions?|green peppers?|black olives?|spinach|tomatoes|bacon|sliced beef|hot giardiniera|giardiniera)$/i;
+const DRESS=/^(house|ranch|balsamic( vinaigrette)?|italian|french|blue cheese|tossed|chopped|caesar|ceasar)$/i;
+const PERPERSON=/^(broasted chicken|sausage & peppers|appetizer tray|grilled veggies|lemon chicken\/rice|mixed veggies|mashed potatoes|mostaccioli)$|salad tray$/i;
+// Dine-in party items sold per person: served family style (tables of up to 10)
+function perPerson(c,food,addS){
+  const n=c.qty,t=Math.ceil(n/10),from=`for ${n} people · ${t} tables`;
+  const add=(item,sub,size,qty,detail)=>{if(!qty)return;const id=[item,sub,size,detail].join('|');(food[id]=food[id]||{item,sub,size,detail,qty:0}).qty+=qty};
+  if(/broasted chicken/i.test(c.item))return add('Broasted Chicken','','1 pc',n+5*t+FAMILY_EXTRA,from);
+  if(/sausage/i.test(c.item))return add('Sausage & Peppers','','pieces',n+5*t+FAMILY_EXTRA,from);
+  if(/appetizer/i.test(c.item)){let xl=Math.floor(n/30),r=n-xl*30,hf=0;if(r>10)xl++;else if(r>0)hf++;add('Appetizer Tray','','XL',xl,from);add('Appetizer Tray','','Half',hf,from);return}
+  if(c.item==='Salad'){add('Salad',c.sub.replace(/ \(banquet\)$/,'')+' (banquet)','',Math.ceil(n/20),from);c.detail.split(', ').filter(Boolean).forEach(d=>addS(sauceName(d),Math.ceil(n/20)));return}
+  add(c.item,c.sub,'Half pan',t,from);
+}
 function pans(n){let xl=Math.floor(n/30),r=n-xl*30,full=0,half=0;if(r>20)xl++;else if(r>10)full++;else if(r>0)half++;return{xl,full,half}}
 function PKG(c,raw,food,addS){
   if(c.size!=='people'||!/^pizza package|pasta|ultimate|zazzo'?s package|sports pack|buffet|family style/i.test(c.item))return false;
@@ -413,7 +464,7 @@ function PKG(c,raw,food,addS){
   const sauce=parts.find(p=>/^(marinara|vodka|alfredo|meat sauce|garlic.*oil|pesto)$/i.test(p));
   const salad=()=>{
     const banq=/banquet/i.test(c.item+' '+parts.join(' '));
-    const st=parts.find(p=>/^(tossed|house|chopped|caesar|ceasar)$/i.test(p));
+    const st=raw.up||parts.find(p=>/^(tossed|house|chopped|caesar|ceasar)$/i.test(p));
     const sub=(st?(/tossed|house/i.test(st)?'Tossed':/chop/i.test(st)?'Chopped':'Caesar'):'Package salad')+(banq?' (banquet)':'');
     const ns=Math.ceil(n/20);add('Salad',sub,'',ns,'');
     parts.filter(p=>/^(ranch|balsamic|italian|french|blue cheese)/i.test(p)).forEach(d=>addS(sauceName(d),ns));
@@ -474,29 +525,64 @@ function PKG(c,raw,food,addS){
   return true;
 }
 const alpha=(a,b)=>a.localeCompare(b);
+function dayLabel(k){const[yy,mm,dd]=k.split('-').map(Number);return new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}
+function card(lbl,os,cls){
+    const {food,sauce,missing}=tally(os);
+    food.sort((a,b)=>alpha(a.item,b.item)||alpha(a.sub,b.sub)||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
+    const pies=food.filter(r=>r.item==='Pizza').reduce((s,r)=>s+r.qty,0);
+    const salads=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+r.qty,0),bags=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+Math.ceil(r.qty/2),0);
+    const sn=Object.keys(sauce).sort(alpha);
+    const key=[];
+    const chick=food.filter(r=>/broasted chicken/i.test(r.item)).reduce((s,r)=>s+r.qty*(+((r.size.match(/^(\d+)\s*pc/)||[,1])[1])),0);
+    if(chick)key.push(['Broasted chicken',chick+' pc']);
+    const fing=food.filter(r=>/chicken fingers$/i.test(r.item)).reduce((s,r)=>s+r.qty*(+((r.size.match(/^(\d+)\s*pc/)||[,0])[1])),0);
+    if(fing)key.push(['Chicken fingers',fing+' pc']);
+    const mb=food.filter(r=>/meatball/i.test(r.item)&&r.size==='lb').reduce((s,r)=>s+r.qty,0);
+    if(mb)key.push(['Meatballs',mb*4+' ('+mb+' lb)']);
+    const beef=food.filter(r=>/beef/i.test(r.item)&&r.size==='lb').reduce((s,r)=>s+r.qty,0);
+    if(beef)key.push(['Italian beef',beef+' lb']);
+    const sp=food.filter(r=>/sausage (&|and) peppers?/i.test(r.item));
+    if(sp.length)key.push(['Sausage & peppers',sp.map(r=>r.qty+' '+(r.size||'')).join(', ')]);
+    const panItems={};food.filter(r=>/pan$/i.test(r.size)).forEach(r=>{const k=r.item+(r.sub&&r.item!=='Pasta'?'':'');(panItems[k]=panItems[k]||{});const s=r.size.replace(/ pan$/,'');panItems[k][s]=(panItems[k][s]||0)+r.qty});
+    Object.keys(panItems).sort(alpha).forEach(k=>{const o=panItems[k];key.push([k,['XL','Full','Half'].filter(s=>o[s]).map(s=>o[s]+' '+s).join(', ')+' pan'+(Object.values(o).reduce((a,b)=>a+b,0)>1?'s':'')])});
+    if(pies)key.push(['Pizza',pies+' pies']);
+    if(salads)key.push(['Salads',salads+' ('+bags+' bag'+(bags>1?'s':'')+')']);
+    const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`).join('')}</div>`:'';
+    const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
+    const tr=r=>{const f=feedsFor(r);return `<tr><td>${esc(r.item)}${r.sub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(r.size)}</td><td class="n">${r.qty}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
+    return `<section class="bday${cls}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}</small></h3>${keyHTML}
+    <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${food.map(tr).join('')}</tbody>
+    ${pies||salads?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}${salads?`<tr><td>Salad total</td><td></td><td class="n">${salads}</td><td class="t">${bags} bag${bags>1?'s':''}</td></tr>`:''}</tbody>`:''}
+    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(n)}</td><td></td><td class="n">${sauce[n]}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
+    ${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}
+let brange=(()=>{try{return localStorage.getItem('zc-brange')||'0'}catch(e){return'0'}})();
+function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(y,m-1,d+n))}
 function renderBreakdown(){
+  document.querySelectorAll('#brange button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
+  $('#bcust').hidden=brange!=='c';
+  const monthMode=brange==='0';
+  ['#bprev','#bnext','#bmon'].forEach(s=>$(s).style.visibility=monthMode?'':'hidden');
+  $('#bpast').parentElement.hidden=!monthMode;
+  if(!monthMode){
+    let from=todayK,to;
+    if(brange==='c'){from=$('#bfrom').value||todayK;to=$('#bto').value||addDays(from,6);if(!$('#bfrom').value)$('#bfrom').value=from;if(!$('#bto').value)$('#bto').value=to}
+    else to=addDays(todayK,+brange-1);
+    const rs=rows().filter(r=>r.event_date>=from&&r.event_date<=to),days=byDay(rs),ks=Object.keys(days).sort();
+    const title=(brange==='c'?'':'Next '+brange+' days: ')+dayLabel(from).replace(/^\w+, /,'')+' – '+dayLabel(to).replace(/^\w+, /,'');
+    if(!ks.length){$('#bout').innerHTML=`<div class="empty">No caterings for ${esc(loc)} ${esc(title)}.</div>`;return}
+    $('#bout').innerHTML=card(title+' (all combined)',rs,' combo')+ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
+    return;
+  }
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7);
   $('#bmon').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const past=$('#bpast').checked;
   const days=byDay(rows().filter(r=>r.event_date.startsWith(pre)&&(past||r.event_date>=todayK)));
   const ks=Object.keys(days).sort();
   if(!ks.length){$('#bout').innerHTML=`<div class="empty">No ${past?'':'upcoming '}caterings for ${esc(loc)} this month.</div>`;return}
-  $('#bout').innerHTML=ks.map(k=>{
-    const os=days[k],{food,sauce,missing}=tally(os);
-    food.sort((a,b)=>alpha(a.item,b.item)||alpha(a.sub,b.sub)||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
-    const pies=food.filter(r=>r.item==='Pizza').reduce((s,r)=>s+r.qty,0);
-    const salads=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+r.qty,0),bags=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+Math.ceil(r.qty/2),0);
-    const sn=Object.keys(sauce).sort(alpha);
-    const[yy,mm,dd]=k.split('-').map(Number);
-    const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
-    const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
-    const tr=r=>{const f=feedsFor(r);return `<tr><td>${esc(r.item)}${r.sub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(r.size)}</td><td class="n">${r.qty}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
-    return `<section class="bday${k===todayK?' today':''}"><h3><span>${lbl}</span><small>${os.length} order${os.length>1?'s':''}</small></h3>
-    <table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${food.map(tr).join('')}</tbody>
-    ${pies||salads?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}${salads?`<tr><td>Salad total</td><td></td><td class="n">${salads}</td><td class="t">${bags} bag${bags>1?'s':''}</td></tr>`:''}</tbody>`:''}
-    ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(n)}</td><td></td><td class="n">${sauce[n]}</td><td></td></tr>`).join('')}</tbody>`:''}</table>
-    ${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div></section>`}).join('');
+  $('#bout').innerHTML=ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
 }
+$('#brange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brange=b.dataset.r;try{localStorage.setItem('zc-brange',brange)}catch(x){}renderBreakdown()});
+['#bfrom','#bto'].forEach(s=>$(s).addEventListener('change',renderBreakdown));
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
 $('#bnext').addEventListener('click',()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];renderBreakdown()});
 $('#bpast').addEventListener('change',renderBreakdown);
