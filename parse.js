@@ -14,22 +14,57 @@
     if (rules.length < 2) return [];
     const out = [];
     let qty = 1, cur = null, sawMod = false;
-    for (const l of lines.slice(rules[0] + 1, rules[1])) {
-      if (junk(l)) continue;
-      const q = l.match(/^\*\*\s*Qty\s*(\d+)\s*Of\s*\*\*$/i);
-      if (q) { qty = +q[1]; continue; }
-      if (/^\+/.test(l)) { if (cur) { cur.mods.push(tidy(l.slice(1))); sawMod = true; } continue; }
+    const PKGRE = /package|sports pack|buffet|family style|pizza and pasta|pasta pack/i;
+    const body = lines.slice(rules[0] + 1, rules[1]).filter(l => !junk(l));
+    const priced = l => /^(.*\S)\s+\(?([\d,]+\.\d{2})\)?$/.test(l);
+    const isQ = l => /^\*\*\s*Qty\s*(\d+)\s*Of\s*\*\*$/i.test(l);
+    const PARTS = /^(veggies|mixed veggies|mashed( pot\w*)?|banquet salad|ctr salad|chopped salad|caesar salad|tossed salad|mostaccioli|spaghetti|fettuccine|penne|rigatoni|garlic bread|4" rolls|rolls|bread|dessert platter|utensils|sausage (&|and) peppers?|mac (n|and|&) chee\w*|wings|italian beef|chicken per piece|broasted chicken)$/i;
+    const SIZED = /^(full|half|x-large|large|small)\s+(pan|tray)$|^dozen|^per lb/i;
+    let comp = null, cqty = 1, lastPkg = null, inParts = false, half = '';
+    for (let k = 0; k < body.length; k++) {
+      const l = body[k];
+      if (isQ(l)) {
+        const n = +l.match(/(\d+)/)[1];
+        const next = body.slice(k + 1).find(x => !isQ(x)) || '';
+        if (priced(next)) qty = n; else { cqty = n; if (lastPkg) inParts = true; }   // qty for the next priced item, or for a package part
+        continue;
+      }
       const m = l.match(/^(.*\S)\s+\(?([\d,]+\.\d{2})\)?$/);
       if (m) {
         cur = { name: tidy(m[1]), qty, price: Number(m[2].replace(/,/g, '')), mods: [], more: '', note: '' };
-        out.push(cur); qty = 1; sawMod = false; continue;
+        if (PKGRE.test(cur.name) && !/^catering package$/i.test(cur.name)) { cur.comps = []; lastPkg = cur; }
+        out.push(cur); qty = 1; sawMod = false; comp = null; cqty = 1; inParts = false; half = ''; continue;
       }
+      // half-and-half pizzas: "First 1/2" / "Second 1/2" mark the next topping
+      if (/^(first|second) 1\/2$/i.test(l)) { half = '½ '; continue; }
+      // unpriced lines belong to a package: right after it, or package parts printed further down the ticket
+      if (lastPkg && !(cur && cur.comps) && !inParts) {
+        const sizeLine = /^-?\d{1,2}"$/.test(l);
+        const partName = PARTS.test(l) && !(cur && SIZED.test(cur.name) && !cur.more);
+        if (sizeLine || partName) inParts = true;
+      }
+      const pkg = cur && cur.comps ? cur : (inParts ? lastPkg : null);
+      if (pkg) {
+        if (/^[_\-\s]*$/.test(l)) continue;
+        if (/^\+/.test(l)) { (comp && comp.pkg === pkg ? comp : pkg).mods.push(half + tidy(l.slice(1))); half = ''; continue; }
+        if (comp && comp.pkg === pkg && !comp.more && /^(thin crust|deep dish|thick)$/i.test(l)) { comp.more = tidy(l); continue; }
+        comp = { name: tidy(l), qty: cqty, mods: [], more: '', pkg }; pkg.comps.push(comp); cqty = 1; continue;
+      }
+      if (/^\+/.test(l)) { if (cur) { cur.mods.push(half + tidy(l.slice(1))); half = ''; sawMod = true; } continue; }
       if (cur) {
         if (!sawMod && !cur.more) cur.more = tidy(l);
         else cur.note = tidy((cur.note ? cur.note + ' ' : '') + l);
       }
     }
-    return out.filter(i => !/^(Delivery Fee|Party Deposit|Gift Card)/i.test(i.name));
+    for (const it of out) if (it.comps) it.comps.forEach(c => delete c.pkg);
+    // keep the old fields filled for packages so older screens still work
+    for (const it of out) if (it.comps && it.comps.length) {
+      it.more = it.comps[0].name;
+      it.mods = it.comps.flatMap(c => c.mods.length ? c.mods : []);
+    }
+    const kept = out.filter(i => !/^(Delivery Fee|Party Deposit|Gift Card)/i.test(i.name));
+    kept.priceSum = Math.round(out.reduce((s, i) => s + (i.price || 0), 0) * 100) / 100;
+    return kept;
   }
 
   function parseDeferred(text) {
@@ -62,8 +97,12 @@
         date: `${yr}-${pad(MON[mon])}-${pad(day)}`,
         time: `${pad(H)}:${mm}`,
         amount: Number(amt.replace(/,/g, '')),
-        items: parseItems(lines)
+        items: (() => { const its = parseItems(lines); const st = body.match(/Subtotal\s+([\d,]+\.\d{1,2})/i);
+          const sub = st ? Number(st[1].replace(/,/g, '')) : null;
+          its.check = { subtotal: sub, read: its.priceSum, ok: sub == null || Math.abs(sub - its.priceSum) < 0.1 };
+          return its; })()
       });
+      const last = out[out.length - 1]; last.check = last.items.check; last.items = Array.from(last.items);
     });
     return out;
   }
