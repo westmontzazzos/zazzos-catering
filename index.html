@@ -220,6 +220,8 @@ body{background:#fff;color:#161616}
 .bhd{cursor:pointer}.bhd>span{white-space:nowrap;min-width:0}.bhd .dcnt{font-size:.64em}.bhd small{display:flex;align-items:center;gap:10px}.bday.shut>h3{border-bottom:0}
 #s-breakdown .bdw{grid-template-columns:1fr}
 .row.n1,.kd.n1>summary,.kd li.n1{background:#FFF176}.row.n2,.kd.n2>summary,.kd li.n2{background:#FFB74D}.kd.n1>summary,.kd.n2>summary{border-radius:6px;padding-left:6px;padding-right:6px}
+.newbtn{border:1px solid var(--ink);border-radius:8px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;min-height:30px}.newbtn.n1{background:#FFF176;animation:nflash 1.2s ease-in-out infinite}.newbtn.n2{background:#FFB74D}@keyframes nflash{50%{background:#fff}}
+.nkey{padding:0;background:#fff!important}.nkey .kd>summary{display:flex;justify-content:space-between;gap:10px;padding:6px;border-radius:6px}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -426,7 +428,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.7 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.8 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -559,6 +561,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dsum]');if
   {DOPEN.has(k)?DOPEN.delete(k):DOPEN.add(k);render();return}
   const rs=rows().filter(r=>r.event_date===k);viewing=null;
   $('#ovh').textContent=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});$('#ovb').innerHTML=daySum(rs);$('#ov').showModal()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.new];if(!s)return;
+  const lines=keyLines(s.os),bd=whereFrom(s.os);viewing=null;
+  $('#ovh').textContent=s.lbl;
+  $('#ovb').innerHTML=`<div class="ovn">Only what the new tickets add: ${s.os.map(o=>'#'+esc(o.ticket)).join(', ')}</div>
+    <div class="key nkey">${lines.map(([a,v])=>{const ps=bd[a]||[];return `<details class="kd ${ps.some(p=>p[3]==='n1')?'n1':'n2'}"><summary><span>${esc(a)}</span><strong>${esc(v)}</strong></summary><ul>${ps.map(p=>`<li class="${p[2]?'pk':''}"><span>${esc(p[0])}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`}).join('')}</div>
+    <button type="button" class="btn" data-print="${b.dataset.new}" style="width:100%">Print new items</button>`;
+  if(!$('#ov').open)$('#ov').showModal()},true);
 $('#ovX').addEventListener('click',()=>$('#ov').close());
 
 // import
@@ -1026,11 +1035,11 @@ function card(lbl,os,cls){
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const pi=PRINT_SETS.push({lbl,os})-1;
     const col=!/combo/.test(cls),op=!col||BOPEN.has(lbl);
-    return `<section class="bday${cls}${col&&!op?' shut':''}"><h3${col?` class="bhd" data-bopen="${esc(lbl)}"`:''}><span>${lbl} <span class="dcnt">(${os.length} · ${fm(os.reduce((s,o)=>s+o.amount,0))})</span></span><small><button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button>${col?`<span class="car">${op?'▴':'▾'}</span>`:''}</small></h3>${op?secs:''}
+    return `<section class="bday${cls}${col&&!op?' shut':''}"><h3${col?` class="bhd" data-bopen="${esc(lbl)}"`:''}><span>${lbl} <span class="dcnt">(${os.length} · ${fm(os.reduce((s,o)=>s+o.amount,0))})</span></span><small>${(()=>{const nw=col?os.filter(o=>newAge(o)):[];if(!nw.length)return '';const ni=PRINT_SETS.push({lbl:lbl+' · New items',os:nw,isNew:1})-1;return `<button class="newbtn ${nw.some(o=>newAge(o)==='n1')?'n1':'n2'}" data-new="${ni}" aria-label="New items for ${esc(lbl)}">New</button>`})()}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button>${col?`<span class="car">${op?'▴':'▾'}</span>`:''}</small></h3>${op?secs:''}
     ${op?`${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div>`:''}</section>`}
 let brange='0';
 const BOPEN=new Set();
-document.addEventListener('click',e=>{const b=e.target.closest('[data-bopen]');if(!b||e.target.closest('[data-print]'))return;const k=b.dataset.bopen;BOPEN.has(k)?BOPEN.delete(k):BOPEN.add(k);renderBreakdown()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bopen]');if(!b||e.target.closest('[data-print]'))return;if(e.target.closest('[data-new]'))return;const k=b.dataset.bopen;BOPEN.has(k)?BOPEN.delete(k):BOPEN.add(k);renderBreakdown()});
 function keyLines(os){const {food,sauce}=tally(os);const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
   return dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]))}
 const PT='cat_prep_items',PS='cat_prep_staff';let prepSig='',prepT=null,prepBusy=false;
