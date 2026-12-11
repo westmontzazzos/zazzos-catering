@@ -219,6 +219,7 @@ body{background:#fff;color:#161616}
 .dcnt{font-family:'DM Mono',monospace;font-size:.72em;letter-spacing:0;font-weight:500;white-space:nowrap}
 .bhd{cursor:pointer}.bhd>span{white-space:nowrap;min-width:0}.bhd .dcnt{font-size:.64em}.bhd small{display:flex;align-items:center;gap:10px}.bday.shut>h3{border-bottom:0}
 #s-breakdown .bdw{grid-template-columns:1fr}
+.row.n1,.kd.n1>summary,.kd li.n1{background:#FFF176}.row.n2,.kd.n2>summary,.kd li.n2{background:#FFB74D}.kd.n1>summary,.kd.n2>summary{border-radius:6px;padding-left:6px;padding-right:6px}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -308,7 +309,7 @@ body{background:#fff;color:#161616}
   <p class="lead">Pick a tool</p>
   <div class="pick">
     <button class="tile" data-go="calendar"><i>📅</i><b>Calendar</b><span>Orders by day, times, totals</span></button>
-    <button class="tile alt" data-go="breakdown"><i>📋</i><b>Breakdown</b><span>What to make each day</span></button>
+    <button class="tile alt" data-go="breakdown"><i>📋</i><b>Prep</b><span>What to make each day</span></button>
   </div>
 </section>
 
@@ -425,7 +426,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.6 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.7 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -464,6 +465,9 @@ async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.f
   const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
 // cold orders: "COLD ORDER" on the ticket = cold; "cold" anywhere else = flag it
 const coldOf=r=>{const t=[...(r.tlines||[]),r.notes||'',r.customer||'',JSON.stringify(r.items||[])].join(' ');return /cold\s*order/i.test(t)?'cold':/\bcold\b/i.test(t)?'doubt':''};
+// new tickets: added today = yellow, added yesterday = orange, then normal
+const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const newAge=r=>{if(!r||!r.created_at)return '';const k=dayKey(r.created_at),t=dayKey(Date.now()),y=dayKey(Date.now()-864e5);return k===t?'n1':k===y?'n2':''};
 const TYPES=[['Delivery','Delivery'],['Dine-in','Dine-in'],['Pickup','Pickup']];
 function daySum(rs){const t=TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return[l,x.length,x.reduce((s,r)=>s+r.amount,0)]});
   return `<div class="dsum">${t.map(([l,n,a])=>`<div><span>${l} (${n})</span><span class="money">${fm(a)}</span></div>`).join('')}<div class="dst"><span>Total (${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></div>`}
@@ -473,7 +477,7 @@ function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]
 const showLoc=false;
 let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
+  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''} ${newAge(r)}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
 function render(){
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   const[y,mo]=ym,first=new Date(y,mo,1),pre=key(first).slice(0,7),all=rows(),days=byDay(all);
@@ -957,7 +961,8 @@ function whereFrom(os){
         (out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${tray?tray.size+' tray':who}`,mathFor(k,own,'',0,o)])}
     }
   }
-  for(const k in out)out[k]=out[k].map(p=>{const m=String(p[0]).match(/#\d+/);return m&&PKT.has(m[0])?[p[0]+' **',p[1],1]:p});
+  const AGE={};os.forEach(o=>{const a=newAge(o);if(a)AGE['#'+o.ticket]=a});
+  for(const k in out)out[k]=out[k].map(p=>{const m=String(p[0]).match(/#\d+/);const q=m&&PKT.has(m[0])?[p[0]+' **',p[1],1]:[p[0],p[1],0];q[3]=m&&AGE[m[0]]||'';return q});
   return out;
 }
 let PRINT_SETS=[];
@@ -1011,7 +1016,7 @@ function card(lbl,os,cls){
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(gos);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a,b);const parts=bd[a]||[];
-      return parts.length?`<details class="kd"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li${p[2]?' class="pk"':''}><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
+      const la=parts.some(p=>p[3]==='n1')?'n1':parts.some(p=>p[3]==='n2')?'n2':'';return parts.length?`<details class="kd ${la}"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''} ${p[3]||''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const tk=lbl+(gt||'');
     return `${gt?`<div class="cgrp${gt==='Cold ❄'?' isc':''}">${esc(gt)}</div>`:''}${keyHTML}
@@ -1167,7 +1172,7 @@ $('#upGo').addEventListener('click',async()=>{
   b.disabled=false;b.textContent='Save to the app';
   if(fail){err('Upload failed: '+fail);return}
   await load();
-  $('#upOut').innerHTML=`<div class="donebox">✓ Saved ${saved} tickets${removed?`, ${removed} moved to Cancelled tickets to verify`:''}. Calendar and Breakdown are up to date.</div>`;
+  $('#upOut').innerHTML=`<div class="donebox">✓ Saved ${saved} tickets${removed?`, ${removed} moved to Cancelled tickets to verify`:''}. Calendar and Prep are up to date.</div>`;
   b.hidden=true;$('#upFile').value='';upSets=[];
 });
 const chPend=()=>DATA.filter(r=>r.prev&&r.prev.length&&!r.prev[0].rev);
@@ -1286,7 +1291,7 @@ function go(){
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';
-  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='calendar'?'Calendar':scr==='breakdown'?'Breakdown':scr==='report'?'Report':store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':scr==='changes'?'Review each change':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='report'){ryr=null;renderReport()}
