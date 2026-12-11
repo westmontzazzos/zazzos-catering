@@ -222,6 +222,7 @@ body{background:#fff;color:#161616}
 .row.n1,.kd.n1>summary,.kd li.n1{background:#FFF176}.row.n2,.kd.n2>summary,.kd li.n2{background:#FFB74D}.kd.n1>summary,.kd.n2>summary{border-radius:6px;padding-left:6px;padding-right:6px}
 .newbtn{border:1px solid var(--ink);border-radius:8px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;min-height:30px}.newbtn.n1{background:#FFF176;animation:nflash 1.2s ease-in-out infinite}.newbtn.n2{background:#FFB74D}@keyframes nflash{50%{background:#fff}}
 .nkey{padding:0;background:#fff!important}.nkey .kd>summary{display:flex;justify-content:space-between;gap:10px;padding:6px;border-radius:6px}
+.kdone>summary>span,.kdone>summary>strong,.key div.kdone>span,.key div.kdone>strong{color:#1E8449}.cby{display:block;font-size:11px;color:var(--mut);font-weight:400;line-height:1.3;margin-top:1px}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -428,7 +429,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.8 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v5.9 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -438,7 +439,7 @@ const SB_URL='https://bkrgefddyculihfdhjwb.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrcmdlZmRkeWN1bGloZmRoandiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNzM0ODEsImV4cCI6MjA5NTk0OTQ4MX0.YhIsgS3IkRyTSeVG011EPqhZvX0UbR-tXcCLGoOSMEI';
 const db=supabase.createClient(SB_URL,SB_KEY);
 const T='catering_orders';
-let PREP_SYNC=null,SHARE=false,PREP=[],PSTAFF=[];
+let PREP_SYNC=null,SHARE=false,PREP=[],PSTAFF=[],PREP_LOADED=false;
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -455,7 +456,7 @@ function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'non
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
+  err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
 }
 function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel);
   return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
@@ -1025,7 +1026,7 @@ function card(lbl,os,cls){
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(gos);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a,b);const parts=bd[a]||[];
-      const la=parts.some(p=>p[3]==='n1')?'n1':parts.some(p=>p[3]==='n2')?'n2':'';return parts.length?`<details class="kd ${la}"><summary><span>${esc(a)}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''} ${p[3]||''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:`<div><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`}).join('')}</div>`:'';
+      const la=parts.some(p=>p[3]==='n1')?'n1':parts.some(p=>p[3]==='n2')?'n2':'';const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn?' kdone':''}"><summary><span>${esc(a)}${dn?`<small class="cby">${esc(dn)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''} ${p[3]||''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${dn?'kdone':''}"><span>${esc(a)}${dn?`<small class="cby">${esc(dn)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}</div>`:'';
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const tk=lbl+(gt||'');
     return `${gt?`<div class="cgrp${gt==='Cold ❄'?' isc':''}">${esc(gt)}</div>`:''}${keyHTML}
@@ -1058,14 +1059,17 @@ async function syncPrep(){if(prepBusy){PREP_SYNC();return}
     for(const k in have){if(want[k])continue;const e=have[k];
       if(!e.done_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
       else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,updated_at:now}).eq('id',e.id)}
-    prepSig=sig;if(SHARE){await loadPrep();if(route==='breakdown')renderBreakdown()}}
+    prepSig=sig;await loadPrep();if(route==='breakdown')renderBreakdown()}
   finally{prepBusy=false}}
 async function loadPrep(){const[a,b]=await Promise.all([db.from(PT).select('*').gte('prep_date',todayK),db.from(PS).select('id,name,store').order('name')]);
   if(a.error||b.error){err('Prep lists are not set up yet. Run the Cat Prep setup in Supabase.');PREP=[];PSTAFF=[];return}
   PREP=a.data||[];PSTAFF=b.data||[]}
 let prepChan=null;
-function prepLive(){if(prepChan)return;try{prepChan=db.channel('prep-main').on('postgres_changes',{event:'*',schema:'public',table:PT},async()=>{if(SHARE){await loadPrep();if(route==='breakdown')renderBreakdown()}}).on('postgres_changes',{event:'*',schema:'public',table:PS},async()=>{if(SHARE){await loadPrep();if(route==='breakdown')renderBreakdown()}}).subscribe()}catch(e){}}
+function prepLive(){if(prepChan)return;try{prepChan=db.channel('prep-main').on('postgres_changes',{event:'*',schema:'public',table:PT},async()=>{await loadPrep();if(route==='breakdown')renderBreakdown()}).on('postgres_changes',{event:'*',schema:'public',table:PS},async()=>{await loadPrep();if(route==='breakdown')renderBreakdown()}).subscribe()}catch(e){}}
 prepLive();
+function doneOf(d,item){if(!d)return null;const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===item);if(!r||!r.done_at)return null;
+  const nm=(PSTAFF.find(s=>s.id===r.done_by)||{}).name||'—';const t=new Date(r.done_at);
+  return 'Completed by '+nm+' · '+t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
 function shareLine(d,a,b){const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===a);const staff=PSTAFF.filter(s=>s.store===loc);const nm=id=>(PSTAFF.find(s=>s.id===id)||{}).name||'—';
   const when=s=>new Date(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   return `<div class="kshare"><div class="kl"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>
