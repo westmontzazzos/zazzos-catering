@@ -443,7 +443,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.2 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.3 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1054,7 +1054,7 @@ function card(lbl,os,cls){
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const pi=PRINT_SETS.push({lbl,os})-1;
     const col=!/combo/.test(cls),op=!col||BOPEN.has(lbl);
-    const pst=(()=>{if(!col||!os[0])return '';const rs=PREP.filter(x=>x.store===loc&&x.prep_date===os[0].event_date&&x.qty!=='0');if(!rs.length)return '';return rs.every(x=>x.done_at||x.verified_at)?' pdone':' pnot'})();
+    const pst=(()=>{if(!col||!os[0])return '';const rs=PREP.filter(x=>x.store===loc&&x.prep_date===os[0].event_date&&x.qty!=='0'&&!/^pizza\b/i.test(x.item));if(!rs.length)return '';return rs.every(x=>x.done_at||x.verified_at)?' pdone':' pnot'})();
     return `<section class="bday${cls}${col&&!op?' shut':''}${pst}"><h3${col?` class="bhd" data-bopen="${esc(lbl)}"`:''}><span>${lbl} <span class="dcnt">(${os.length} · ${fm(os.reduce((s,o)=>s+o.amount,0))})</span></span><small>${(()=>{const nw=col?os.filter(o=>newAge(o)):[];if(!nw.length)return '';const ni=PRINT_SETS.push({lbl:lbl+' · New items',os:nw,isNew:1})-1;return `<button class="newbtn ${nw.some(o=>newAge(o)==='n1')?'n1':'n2'}" data-new="${ni}" aria-label="New items for ${esc(lbl)}">New</button>`})()}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button>${col?`<span class="car">${op?'▴':'▾'}</span>`:''}</small></h3>${op?secs:''}
     ${op?`${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div>`:''}</section>`}
 let brange='0';
