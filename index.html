@@ -442,7 +442,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.5 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.6 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -720,6 +720,10 @@ function tally(os){
       if(/^catering package$/i.test(c.item)){const b=RND(c.qty/10);const id='Catering Package||bundles of 10|for '+c.qty+' people';(food[id]=food[id]||{item:'Catering Package',sub:'',size:'bundles of 10',detail:'for '+c.qty+' people',qty:0}).qty+=b;continue}
       let det=c.detail.split(', ').filter(Boolean);
       if(c.item==='Salad'){saladDress(addS,det,c.sub,c.qty);det=[]}
+      // Chicken/Eggplant Parm pans come with a pasta pan of the same size (pasta named on the ticket)
+      if(/parm/i.test(c.item)&&/pan$/i.test(c.size)){const pi=det.findIndex(d=>/^(mostacc?ioll?i|spaghetti|penne|rigatoni|fettuccine)$/i.test(d));
+        if(pi>=0){const pn=/^mostacc/i.test(det[pi])?'Mostaccioli':det[pi][0].toUpperCase()+det[pi].slice(1).toLowerCase();det.splice(pi,1);
+          const sc=det.filter(d=>SAUCE_SUB0.test(d));const pr={item:pn,sub:'',size:c.size,detail:sc.join(', ')};const pid=[pr.item,pr.sub,pr.size,pr.detail].join('|');(food[pid]=food[pid]||{...pr,qty:0}).qty+=c.qty}}
       if(/pc$/.test(c.size)&&/sticks|breadsticks/i.test(c.item))det=det.filter(d=>{if(/^marinara$/i.test(d)){addS('Red sauce cups',c.qty);return false}return true});
       if(/wings?$/i.test(c.item))det=det.filter(d=>{if(/^(ranch|blue cheese)$/i.test(d)){addS(sauceName(d),c.qty);return false}return true});
       det=det.filter(d=>{let m=d.match(/^w\/\s*(.+)$/i);if(m){addS(sauceName(m[1]),c.qty);return false}
@@ -742,6 +746,7 @@ function tally(os){
     return{item:m.item,sub:m.sub,size:m.size,qty:m.qty,detail:[...m.det,...(parts.length>1?[parts.join(' + ')]:parts)].join(', ')}});
   return{food:rows,sauce,missing,checks};
 }
+const SAUCE_SUB0=/^(marinara|vodka|alfredo|meat sauce)$/i;
 // Packages: what they turn into, per order (rounded up)
 //  Pizza Package: 1 pizza / 5 people, 1 salad / 20, 1 dessert / 20
 //  Pizza & Pasta: pasta pans to cover headcount (XL 30, full 20, half 10), garlic bread by the dozen, 1 salad / 20, 1 dessert / 20 (+ pizza 1 / 5)
