@@ -223,6 +223,7 @@ body{background:#fff;color:#161616}
 .newbtn{border:1px solid var(--ink);border-radius:8px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;min-height:30px}.newbtn.n1{background:#FFF176;animation:nflash 1.2s ease-in-out infinite}.newbtn.n2{background:#FFB74D}@keyframes nflash{50%{background:#fff}}
 .nkey{padding:0;background:#fff!important}.nkey .kd>summary{display:flex;justify-content:space-between;gap:10px;padding:6px;border-radius:6px}
 .kdone>summary>span,.kdone>summary>strong,.key div.kdone>span,.key div.kdone>strong{color:#1E8449}.cby{display:block;font-size:11px;color:var(--mut);font-weight:400;line-height:1.3;margin-top:1px}
+.kver .knm,.kver>summary>strong,.key div.kver>strong{text-decoration:line-through;text-decoration-thickness:2px}.vpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vpick .btn{min-height:48px}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -430,7 +431,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v6.0 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v6.1 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1027,7 +1028,7 @@ function card(lbl,os,cls){
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(gos);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a,b);const parts=bd[a]||[];
-      const la=parts.some(p=>p[3]==='n1')?'n1':parts.some(p=>p[3]==='n2')?'n2':'';const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn?' kdone':''}"><summary><span>${esc(a)}${dn?`<small class="cby">${esc(dn)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''} ${p[3]||''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${dn?'kdone':''}"><span>${esc(a)}${dn?`<small class="cby">${esc(dn)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}</div>`:'';
+      const la=parts.some(p=>p[3]==='n1')?'n1':parts.some(p=>p[3]==='n2')?'n2':'';const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn?' kdone':''}${dn&&dn.ver?' kver':''}"><summary${dn?` data-pid="${dn.id}"`:''}><span><span class="knm">${esc(a)}</span>${dn?`<small class="cby">${esc(dn.txt)}</small>${dn.ver?`<small class="cby">${esc(dn.ver)}</small>`:''}`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''} ${p[3]||''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${dn?'kdone':''}${dn&&dn.ver?' kver':''}"${dn?` data-pid="${dn.id}"`:''}><span><span class="knm">${esc(a)}</span>${dn?`<small class="cby">${esc(dn.txt)}</small>${dn.ver?`<small class="cby">${esc(dn.ver)}</small>`:''}`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}</div>`:'';
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const tk=lbl+(gt||'');
     return `${gt?`<div class="cgrp${gt==='Cold ❄'?' isc':''}">${esc(gt)}</div>`:''}${keyHTML}
@@ -1056,10 +1057,10 @@ async function syncPrep(){if(prepBusy){PREP_SYNC();return}
     const have={};(data||[]).forEach(r=>have[r.store+'|'+r.prep_date+'|'+r.item]=r);const now=new Date().toISOString();
     const ins=Object.keys(want).filter(k=>!have[k]).map(k=>want[k]);
     if(ins.length){const{error:e}=await db.from(PT).upsert(ins,{onConflict:'store,prep_date,item',ignoreDuplicates:true});if(e)return}
-    for(const k in want){const e=have[k];if(e&&e.qty!==want[k].qty)await db.from(PT).update({qty:want[k].qty,prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,updated_at:now}).eq('id',e.id)}
+    for(const k in want){const e=have[k];if(e&&e.qty!==want[k].qty)await db.from(PT).update({qty:want[k].qty,prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now}).eq('id',e.id)}
     for(const k in have){if(want[k])continue;const e=have[k];
       if(!e.done_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
-      else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,updated_at:now}).eq('id',e.id)}
+      else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now}).eq('id',e.id)}
     prepSig=sig;await loadPrep();if(route==='breakdown')renderBreakdown()}
   finally{prepBusy=false}}
 async function loadPrep(){const[a,b]=await Promise.all([db.from(PT).select('*').gte('prep_date',todayK),db.from(PS).select('id,name,store').order('name')]);
@@ -1069,8 +1070,19 @@ let prepChan=null;
 function prepLive(){if(prepChan)return;try{prepChan=db.channel('prep-main').on('postgres_changes',{event:'*',schema:'public',table:PT},async()=>{await loadPrep();if(route==='breakdown')renderBreakdown()}).on('postgres_changes',{event:'*',schema:'public',table:PS},async()=>{await loadPrep();if(route==='breakdown')renderBreakdown()}).subscribe()}catch(e){}}
 prepLive();
 function doneOf(d,item){if(!d)return null;const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===item);if(!r||!r.done_at)return null;
-  const nm=(PSTAFF.find(s=>s.id===r.done_by)||{}).name||'—';const t=new Date(r.done_at);
-  return 'Completed by '+nm+' · '+t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+  const nm=(PSTAFF.find(s=>s.id===r.done_by)||{}).name||'—';const w=s=>{const t=new Date(s);return t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+  return {id:r.id,txt:'Completed by '+nm+' · '+w(r.done_at),ver:r.verified_at?'Verified by '+r.verified_by+' · '+w(r.verified_at):''}}
+const VERIFIERS=['Ely','Dom','Mike','Alex'];let tap3={id:null,n:0,t:0};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-pid]');if(!el)return;const id=el.dataset.pid,now=Date.now();
+  if(tap3.id===id&&now-tap3.t<600)tap3.n++;else tap3={id,n:1,t:now};tap3.t=now;
+  if(tap3.n>=3){e.preventDefault();tap3={id:null,n:0,t:0};const d=el.closest('details');if(d)d.open=false;verifyPrep(id)}},true);
+async function verifyPrep(id,who){const r=PREP.find(x=>x.id===id);if(!r||!r.done_at)return;
+  who=who||store('zc-verifier');
+  if(!who){viewing=null;$('#ovh').textContent='Who is verifying?';$('#ovb').innerHTML=`<div class="vpick">${VERIFIERS.map(n=>`<button type="button" class="btn ghost" data-vwho="${n}" data-vid="${id}">${n}</button>`).join('')}</div><div class="ovn">This phone will remember it.</div>`;if(!$('#ov').open)$('#ov').showModal();return}
+  const up=r.verified_at?{verified_at:null,verified_by:null}:{verified_at:new Date().toISOString(),verified_by:who};
+  const{error}=await db.from(PT).update(up).eq('id',id);if(error){err('Could not save the verification. Run the verify setup in Supabase.');return}
+  Object.assign(r,up);if(route==='breakdown')renderBreakdown()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vwho]');if(!b)return;store('zc-verifier',b.dataset.vwho);$('#ov').close();verifyPrep(b.dataset.vid,b.dataset.vwho)});
 function shareLine(d,a,b){const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===a);const staff=PSTAFF.filter(s=>s.store===loc);const nm=id=>(PSTAFF.find(s=>s.id===id)||{}).name||'—';
   const when=s=>new Date(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   return `<div class="kshare"><div class="kl"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>
