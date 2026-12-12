@@ -116,6 +116,9 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 .pick .tile{aspect-ratio:auto;min-height:118px}
 .tile.cx.alert{animation:cxflash 1s ease-in-out infinite;background:#E31010;border-color:#E31010}
 .tile.cx.alert b,.tile.cx.alert span,.tile.cx.alert i{color:#fff}
+.tile.nw.alert{animation:nwflash 1s ease-in-out infinite;background:#FFF176}
+@keyframes nwflash{0%,100%{background:#FFF176}50%{background:#fff}}
+.ucard.n1{background:#FFF176}.ucard.n2{background:#FFB74D}.ucard.n1 .ub,.ucard.n2 .ub{background:transparent}
 @keyframes cxflash{0%,100%{background:#E31010}50%{background:#7a0606}}
 .tile{aspect-ratio:1;background:#fff;color:var(--ink);border:0;border-radius:14px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;text-align:left}
 .tile.alt{background:#fff}
@@ -213,7 +216,7 @@ body{background:#fff;color:#161616}
 .dnb{cursor:pointer;text-decoration:underline}
 .rbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.rbar .seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);width:100%}.rcust{grid-column:1/-1;display:flex;align-items:center;gap:8px}.rcust input{min-height:44px;flex:1;min-width:0}
 .rbar .nav:disabled{opacity:.35}
-@media(min-width:900px){#s-home,#s-menu,#s-calendar,#s-report,#s-upload,#s-cancelled,#s-changes,#s-breakdown{max-width:900px;margin-left:auto;margin-right:auto}#s-calendar .list,#s-calendar .empty{max-width:none}}
+@media(min-width:900px){#s-home,#s-menu,#s-calendar,#s-report,#s-upload,#s-cancelled,#s-changes,#s-new,#s-breakdown{max-width:900px;margin-left:auto;margin-right:auto}#s-calendar .list,#s-calendar .empty{max-width:none}}
 .cgrp{padding:10px 14px 4px;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:.05em;border-top:2px solid var(--ink)}.cgrp:first-of-type{border-top:0}
 .row.cdoubt{background:var(--g100)}
 .dcnt{font-family:'DM Mono',monospace;font-size:.72em;letter-spacing:0;font-weight:500;white-space:nowrap}
@@ -307,6 +310,10 @@ body{background:#fff;color:#161616}
   <div class="upw" id="cxOut"></div>
 </section>
 
+<section class="screen" id="s-new">
+  <div class="upw" id="nwOut"></div>
+</section>
+
 <section class="screen" id="s-changes">
   <div class="upw" id="chOut"></div>
 </section>
@@ -318,11 +325,12 @@ body{background:#fff;color:#161616}
     <button class="tile alt" data-go="breakdown"><i>📋</i><b>Prep</b><span>What to make each day</span></button>
     <button class="tile cx" id="cxTileS" data-go="scancelled"><i>✖</i><b>Cancelled tickets</b><span id="cntCxS">&nbsp;</span></button>
     <button class="tile cx" id="chTileS" data-go="schanges"><i>✎</i><b>Ticket changes</b><span id="cntChS">&nbsp;</span></button>
+    <button class="tile nw" id="nwTileS" data-go="snew"><i>★</i><b>New tickets</b><span id="cntNwS">&nbsp;</span></button>
   </div>
 </section>
 
 <style>
-.back{min-height:44px;padding:0 12px;font-weight:600;align-self:center}
+.back{min-height:44px;padding:0 12px;font-weight:600;align-self:center;white-space:nowrap;flex-shrink:0}
 .lead{margin:0}
 .bday{border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--sh)}
 .bday>h3{margin:0;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -435,7 +443,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.1 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.2 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1215,7 +1223,8 @@ function counts(){{const P=chPend(),n=P.length,t=$('#chTile');const ss=['Darien'
   const ts=$('#chTileS');if(ts){const m=P.filter(r=>r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntChS').textContent=m?m+' to review':'None to review'}if(route==='changes')renderCh();if(PREP_SYNC)PREP_SYNC()}
   const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
   {const ts=$('#cxTileS');if(ts){const m=CXL.filter(r=>!r.cancel.vAt&&r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntCxS').textContent=m?m+' to verify':'None to verify'}}
-  if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
+  {const ts=$('#nwTileS');if(ts){const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK);const a=L.filter(r=>newAge(r)==='n1').length,b2=L.filter(r=>newAge(r)==='n2').length;ts.classList.toggle('alert',a>0);$('#cntNwS').textContent=a?a+' new today':b2?b2+' new yesterday':'None new'}}
+  if(route==='new')renderNw();if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 let cxOpen=null,chOpen=null;
 function renderCh(){
   const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
@@ -1246,6 +1255,19 @@ document.addEventListener('click',async e=>{
     if(error){s.disabled=false;err('Could not save. Try again.');return}
     r.prev=prev;chOpen=null;counts();renderCh()}
 });
+function renderNw(){
+  const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK&&newAge(r)).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
+  const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    return `<div class="ucard cxc ${newAge(r)}"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
+      <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
+      ${r.customer?`<div>${esc(r.customer)}</div>`:''}
+      <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
+      <div class="row2"><button type="button" class="btn ghost" data-chview="${esc(r.id)}">View ticket</button></div>
+    </div></div>`};
+  const a=L.filter(r=>newAge(r)==='n1'),b=L.filter(r=>newAge(r)==='n2');
+  $('#nwOut').innerHTML=`<p class="lead">New today (${a.length})</p>${a.length?a.map(card).join(''):'<div class="ovn">Nothing new today.</div>'}
+    ${b.length?`<p class="lead">New yesterday (${b.length})</p>${b.map(card).join('')}`:''}`;
+}
 function renderCx(){
   const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const CX=CXL.filter(r=>!cxStore||r.location===cxStore);
@@ -1324,19 +1346,20 @@ function go(){
   const store=STORES[s];
   let scr='home';
   chStore=null;cxStore=null;
-  if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:page==='changes'?'changes':page==='cancelled'?'cancelled':'menu';if(scr==='changes')chStore=store;if(scr==='cancelled')cxStore=store}
+  if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:page==='changes'?'changes':page==='cancelled'?'cancelled':page==='new'?'new':'menu';if(scr==='changes')chStore=store;if(scr==='cancelled')cxStore=store}
   if(h==='upload')scr='upload';
   if(h==='cancelled')scr='cancelled';
   if(h==='changes')scr='changes';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';
-  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
-  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):"Zazzo's "+store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='new'?'New tickets':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
+  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):scr==='new'?"Zazzo's "+store+' · added today and yesterday':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='report'){ryr=null;renderReport()}
   if(scr==='cancelled')renderCx();
   if(scr==='changes')renderCh();
+  if(scr==='new')renderNw();
   if(scr==='menu')counts();
   if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
@@ -1344,8 +1367,8 @@ function go(){
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  location.hash=g==='schanges'||g==='scancelled'?Object.keys(STORES).find(k=>STORES[k]===loc)+(g==='schanges'?'-changes':'-cancelled'):g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=(route==='changes'&&chStore)||(route==='cancelled'&&cxStore)?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
+  location.hash=g==='snew'?Object.keys(STORES).find(k=>STORES[k]===loc)+'-new':g==='schanges'||g==='scancelled'?Object.keys(STORES).find(k=>STORES[k]===loc)+(g==='schanges'?'-changes':'-cancelled'):g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
+$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='new'||(route==='changes'&&chStore)||(route==='cancelled'&&cxStore)?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
