@@ -443,7 +443,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.3 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.4 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -459,6 +459,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // rounding: .5 or less stays down, more than .5 goes up, never below 1
 const RND=x=>Math.max(1,Math.ceil(x-0.5-1e-9));
+// beef, meatballs, sausage links: delivery/pickup round up, dine-in round down
+const MEATR=(x,din)=>Math.max(1,din?Math.floor(x+1e-9):Math.ceil(x-1e-9));
 const fm=v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const ft=t=>{let[h,m]=String(t).split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+String(m).padStart(2,'0')+ap};
 const key=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
@@ -820,7 +822,7 @@ function PKG(c,raw,food,addS){
   if(mash.length)mash.forEach(x=>panAdd('Mashed Potatoes','',x.mods));else if(isZaz||isBuffet||isFam)panAdd('Mashed Potatoes','',[]);
   if(isSports){panAdd('Mac & Cheese','',[]);const mc=find(/^mac/i)[0];if(mc){const p=pans(n),want=p.xl?'XL':p.full?'Full':'Half';const got=(mc.mods||[]).find(m=>/pan$/i.test(m));if(got&&!new RegExp(want,'i').test(got))flags.push(`Mac & Cheese: ticket says ${got}, math says ${want} pan for ${n} people`)}}
   // meats
-  if(isUlt||isSports||isBuffet||has(/beef/i))add('Italian Beef','','lb',qOr(/beef/i,RND(n/5),'Italian beef (lb)'),from);
+  if(isUlt||isSports||isBuffet||has(/beef/i))add('Italian Beef','','lb',qOr(/beef/i,MEATR(n/5,dineIn),'Italian beef (lb)'),from);
   if(isUlt||isBuffet||has(/chicken per piece|broasted/i))add('Broasted Chicken','','',isFam?n+5*Math.ceil(n/10)+FAMILY_EXTRA:qOr(/chicken per piece|broasted/i,n*2,'Chicken pieces'),from);
   if(isZaz)add('Ham','','',RND(n/15),from);
   if(isSports){let lg=Math.floor(n/30),r=n-lg*30,sm=0;if(r>15)lg++;else if(r>0)sm++;add('Sausage & Peppers','','Large',lg,from);add('Sausage & Peppers','','Small',sm,from);
@@ -942,7 +944,7 @@ function mathFor(k,rows,pkgName,n,o){
     if(/^chicken – broasted/i.test(k)&&!fam)return `${n} × 2 = ${n*2}`;
     if(/wings$/i.test(k)){const w=n*2,z=Math.ceil(w/12-1e-9)*12;return w===z?`${n} × 2 = ${w}`:`${n} × 2 = ${w} → ${z}`}
     if(/broasted/i.test(k))return `${n} × 2 = ${n*2}`;
-    if(/italian beef/i.test(k))return up(n,5)+' lb';
+    if(/italian beef/i.test(k)){const x=n/5,din=o&&o.order_type==='Dine-in';return Number.isInteger(x)?`${n} ÷ 5 = ${x} lb`:`${n} ÷ 5 = ${Math.round(x*100)/100} → ${MEATR(x,din)} lb (${din?'dine-in, down':'up'})`}
     if(/^bread/i.test(k))return upc(n,12)+' DZ';
     if(/^salad/i.test(k))return fam?`${t} tables × ¼ = ${t/4}`:up(n,20);
     if(/dessert/i.test(k))return up(n,20);
