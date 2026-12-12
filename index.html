@@ -268,8 +268,6 @@ body{background:#fff;color:#161616}
   <div class="pick">
     <button class="tile" data-go="darien"><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
     <button class="tile alt" data-go="westmont"><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
-    <button class="tile cx" id="cxTile" data-go="cancelled"><i>✖</i><b>Cancelled tickets</b><span id="cntCx">&nbsp;</span></button>
-    <button class="tile cx" id="chTile" data-go="changes"><i>✎</i><b>Ticket changes</b><span id="cntCh">&nbsp;</span></button>
   </div>
 </section>
 
@@ -318,6 +316,7 @@ body{background:#fff;color:#161616}
   <div class="pick">
     <button class="tile" data-go="calendar"><i>📅</i><b>Calendar</b><span>Orders by day, times, totals</span></button>
     <button class="tile alt" data-go="breakdown"><i>📋</i><b>Prep</b><span>What to make each day</span></button>
+    <button class="tile cx" id="cxTileS" data-go="scancelled"><i>✖</i><b>Cancelled tickets</b><span id="cntCxS">&nbsp;</span></button>
     <button class="tile cx" id="chTileS" data-go="schanges"><i>✎</i><b>Ticket changes</b><span id="cntChS">&nbsp;</span></button>
   </div>
 </section>
@@ -436,7 +435,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.0 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.1 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1215,6 +1214,7 @@ function counts(){{const P=chPend(),n=P.length,t=$('#chTile');const ss=['Darien'
   if(t){t.classList.toggle('alert',n>0);$('#cntCh').textContent=n?ss.join(' and ')+' · '+n+' to review':'None to review'}
   const ts=$('#chTileS');if(ts){const m=P.filter(r=>r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntChS').textContent=m?m+' to review':'None to review'}if(route==='changes')renderCh();if(PREP_SYNC)PREP_SYNC()}
   const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
+  {const ts=$('#cxTileS');if(ts){const m=CXL.filter(r=>!r.cancel.vAt&&r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntCxS').textContent=m?m+' to verify':'None to verify'}}
   if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 let cxOpen=null,chOpen=null;
 function renderCh(){
@@ -1248,8 +1248,9 @@ document.addEventListener('click',async e=>{
 });
 function renderCx(){
   const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  const pend=CXL.filter(r=>!r.cancel.vAt).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
-  const done=CXL.filter(r=>r.cancel.vAt).sort((a,b)=>b.cancel.vAt.localeCompare(a.cancel.vAt));
+  const CX=CXL.filter(r=>!cxStore||r.location===cxStore);
+  const pend=CX.filter(r=>!r.cancel.vAt).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
+  const done=CX.filter(r=>r.cancel.vAt).sort((a,b)=>b.cancel.vAt.localeCompare(a.cancel.vAt));
   const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
     return `<div class="ucard cxc"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
       <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
@@ -1316,14 +1317,14 @@ $('#rboth').addEventListener('click',()=>{rboth=!rboth;renderReport()});
 $('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${rboth?'Darien and Westmont':esc(loc)} · ${rby==='custom'?'Custom range':rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rboth?(()=>{const{A,B}=rptBoth();return bothHTML(A,B,'s3 ps3')})():rptList(R,'pb')}</div>`;
   const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()});
-let chStore=null;
+let chStore=null,cxStore=null;
 const STORES={darien:'Darien',westmont:'Westmont'};
 function go(){
   const h=location.hash.slice(1).toLowerCase(),[s,page]=h.split('-');
   const store=STORES[s];
   let scr='home';
-  chStore=null;
-  if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:page==='changes'?'changes':'menu';if(scr==='changes')chStore=store}
+  chStore=null;cxStore=null;
+  if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:page==='changes'?'changes':page==='cancelled'?'cancelled':'menu';if(scr==='changes')chStore=store;if(scr==='cancelled')cxStore=store}
   if(h==='upload')scr='upload';
   if(h==='cancelled')scr='cancelled';
   if(h==='changes')scr='changes';
@@ -1331,7 +1332,7 @@ function go(){
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';
   $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
-  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?'Verify with who took the order':scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):"Zazzo's "+store;
+  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='report'){ryr=null;renderReport()}
   if(scr==='cancelled')renderCx();
@@ -1343,8 +1344,8 @@ function go(){
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  location.hash=g==='schanges'?Object.keys(STORES).find(k=>STORES[k]===loc)+'-changes':g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='changes'&&chStore?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
+  location.hash=g==='schanges'||g==='scancelled'?Object.keys(STORES).find(k=>STORES[k]===loc)+(g==='schanges'?'-changes':'-cancelled'):g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
+$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=(route==='changes'&&chStore)||(route==='cancelled'&&cxStore)?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
