@@ -217,7 +217,7 @@ body{background:#fff;color:#161616}
 .cgrp{padding:10px 14px 4px;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:.05em;border-top:2px solid var(--ink)}.cgrp:first-of-type{border-top:0}
 .row.cdoubt{background:var(--g100)}
 .dcnt{font-family:'DM Mono',monospace;font-size:.72em;letter-spacing:0;font-weight:500;white-space:nowrap}
-.bhd{cursor:pointer}.bhd>span{white-space:nowrap;min-width:0}.bhd .dcnt{font-size:.64em}.bhd small{display:flex;align-items:center;gap:10px}.bday.shut>h3{border-bottom:0}
+.bhd{cursor:pointer}.bhd>span{min-width:0}.bhd .dcnt{font-size:.6em;white-space:nowrap;display:inline-block}.bhd small{display:flex;align-items:center;gap:10px}.bday.shut>h3{border-bottom:0}
 #s-breakdown .bdw{grid-template-columns:1fr}
 .row.n1,.kd.n1>summary,.kd li.n1{background:#FFF176}.row.n2,.kd.n2>summary,.kd li.n2{background:#FFB74D}.kd.n1>summary,.kd.n2>summary{border-radius:6px;padding-left:6px;padding-right:6px}
 .newbtn{border:1px solid var(--ink);border-radius:8px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;min-height:30px}.newbtn.n1{background:#FFF176;animation:nflash 1.2s ease-in-out infinite}.newbtn.n2{background:#FFB74D}@keyframes nflash{50%{background:#fff}}
@@ -226,6 +226,7 @@ body{background:#fff;color:#161616}
 .kver .knm,.kver>summary>strong,.kver>summary>strong,.key div.kver>strong{text-decoration:line-through;text-decoration-thickness:2px}.kdone [data-pid],[data-pid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.vdot{display:inline-block;vertical-align:-2px;width:16px;height:16px;border:2px solid #1E8449;border-radius:50%;background:#fff;margin-right:8px;padding:0;cursor:pointer;position:relative}.vdot::after{content:'';position:absolute;inset:-12px}.vdot.on{background:#1E8449;box-shadow:0 0 0 3px rgba(30,132,73,.25)}
 .vini{font-weight:800;color:var(--ink)}.vpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vpick .btn{min-height:48px}
 .cbar{grid-template-columns:44px minmax(0,8em) 44px 1fr 1fr}.cbar .stats{grid-column:1/-1;flex-wrap:nowrap;justify-content:space-between;gap:10px}.cbar .stat{min-width:0}.cbar .mon{overflow:hidden;text-overflow:ellipsis}
+.bday.pdone>h3{background:#1E8449!important;color:#fff}.bday.pnot>h3{background:var(--red)!important;color:#fff}.bday.pdone>h3 *,.bday.pnot>h3 *{color:#fff}.bday>h3 .newbtn,.bday>h3 .newbtn *{color:#161616!important}.bhd small .prbtn{margin-left:0}.bhd small{gap:6px}.newbtn{padding:4px 8px}.bhd>span{white-space:normal;overflow:visible}.bday.pdone .prbtn,.bday.pnot .prbtn{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -434,7 +435,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v6.8 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v6.9 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1045,7 +1046,8 @@ function card(lbl,os,cls){
     const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
     const pi=PRINT_SETS.push({lbl,os})-1;
     const col=!/combo/.test(cls),op=!col||BOPEN.has(lbl);
-    return `<section class="bday${cls}${col&&!op?' shut':''}"><h3${col?` class="bhd" data-bopen="${esc(lbl)}"`:''}><span>${lbl} <span class="dcnt">(${os.length} · ${fm(os.reduce((s,o)=>s+o.amount,0))})</span></span><small>${(()=>{const nw=col?os.filter(o=>newAge(o)):[];if(!nw.length)return '';const ni=PRINT_SETS.push({lbl:lbl+' · New items',os:nw,isNew:1})-1;return `<button class="newbtn ${nw.some(o=>newAge(o)==='n1')?'n1':'n2'}" data-new="${ni}" aria-label="New items for ${esc(lbl)}">New</button>`})()}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button>${col?`<span class="car">${op?'▴':'▾'}</span>`:''}</small></h3>${op?secs:''}
+    const pst=(()=>{if(!col||!os[0])return '';const rs=PREP.filter(x=>x.store===loc&&x.prep_date===os[0].event_date&&x.qty!=='0');if(!rs.length)return '';return rs.every(x=>x.done_at||x.verified_at)?' pdone':' pnot'})();
+    return `<section class="bday${cls}${col&&!op?' shut':''}${pst}"><h3${col?` class="bhd" data-bopen="${esc(lbl)}"`:''}><span>${lbl} <span class="dcnt">(${os.length} · ${fm(os.reduce((s,o)=>s+o.amount,0))})</span></span><small>${(()=>{const nw=col?os.filter(o=>newAge(o)):[];if(!nw.length)return '';const ni=PRINT_SETS.push({lbl:lbl+' · New items',os:nw,isNew:1})-1;return `<button class="newbtn ${nw.some(o=>newAge(o)==='n1')?'n1':'n2'}" data-new="${ni}" aria-label="New items for ${esc(lbl)}">New</button>`})()}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button>${col?`<span class="car">${op?'▴':'▾'}</span>`:''}</small></h3>${op?secs:''}
     ${op?`${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div>`:''}</section>`}
 let brange='0';
 const BOPEN=new Set();
