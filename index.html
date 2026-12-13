@@ -1367,6 +1367,9 @@ $('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date(
   const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()});
 let chStore=null,cxStore=null;
 const STORES={darien:'Darien',westmont:'Westmont'};
+/* Inside the Darien app (?app=darien): Back always shows; at the first screen Back and Home leave to the Darien home */
+const EMBED=new URLSearchParams(location.search).get('app')==='darien';
+function leaveToDarien(){try{parent.postMessage({zpExit:1},'*')}catch(e){}}
 function go(){
   const h=location.hash.slice(1).toLowerCase(),[s,page]=h.split('-');
   const store=STORES[s];
@@ -1378,7 +1381,7 @@ function go(){
   if(h==='changes')scr='changes';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
-  $('#back').hidden=scr==='home';$('#upBtn').hidden=scr!=='home';
+  $('#back').hidden=scr==='home'&&!EMBED;$('#upBtn').hidden=scr!=='home';
   $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='new'?'New tickets':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
   $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):scr==='new'?"Zazzo's "+store+' · added today and yesterday':"Zazzo's "+store;
   if(scr==='calendar')render();
@@ -1394,9 +1397,9 @@ function go(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
   location.hash=g==='snew'?Object.keys(STORES).find(k=>STORES[k]===loc)+'-new':g==='schanges'||g==='scancelled'?Object.keys(STORES).find(k=>STORES[k]===loc)+(g==='schanges'?'-changes':'-cancelled'):g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='new'||(route==='changes'&&chStore)||(route==='cancelled'&&cxStore)?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
+$('#back').addEventListener('click',()=>{if(EMBED&&route==='home'){leaveToDarien();return}const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='new'||(route==='changes'&&chStore)||(route==='cancelled'&&cxStore)?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
 addEventListener('hashchange',go);
-$('#dHome').addEventListener('click',()=>{location.hash=''});
+$('#dHome').addEventListener('click',()=>{if(EMBED){leaveToDarien();return}location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
 go();load();
 }
