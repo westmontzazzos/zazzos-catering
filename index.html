@@ -253,6 +253,12 @@ body{background:#fff;color:#161616}
 .ovch{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.ovch .ovtot{margin-top:4px}
 .ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
+.dock .ver{display:flex;flex-direction:column;line-height:1.35}.dock .ver b{font-weight:500;color:var(--mut)}
+.dockpz{flex-direction:column;gap:0!important;line-height:1.2}.dockpz .row1{display:flex;align-items:center;gap:8px}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
+#upd{position:fixed;inset:0;z-index:60;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:24px}
+#upd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:340px;padding:22px 20px 18px;text-align:center;border-top:6px solid #E31010}
+#upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
+#upd button{width:100%;min-height:50px;border:0;border-radius:12px;background:#E31010;color:#fff;font:700 16px 'DM Sans',sans-serif}
 </style></head><body>
 <style>
 .hd{display:flex;gap:12px;align-items:center}
@@ -442,7 +448,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt">v7.6 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.7 · Dec 13</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -468,10 +474,22 @@ const now=new Date(),todayK=key(now);
 let CXL=[],DATA=[],loc='Darien',route='',view='all',ym=[now.getFullYear(),now.getMonth()],editing=null;
 function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'none'}
 
+
+/* open timer + "Updated" pop-up (once per upload, per phone) */
+const OPEN_AT=Date.now();
+const openTxt=()=>{const m=Math.floor((Date.now()-OPEN_AT)/60000),h=Math.floor(m/60);return 'Open '+(h?h+'h '+(m%60)+'m':m+'m')};
+const tickOpen=()=>document.querySelectorAll('.openT').forEach(e=>e.textContent=openTxt());
+setInterval(tickOpen,30000);document.addEventListener('visibilitychange',tickOpen);window.addEventListener('pageshow',tickOpen);tickOpen();
+function lastUpload(rows){const c={};(rows||[]).forEach(r=>{if(!r||!r.updated_at)return;const t=new Date(r.updated_at);if(isNaN(t))return;const k=t.toISOString().slice(0,19);c[k]=(c[k]||0)+1});
+  const ks=Object.keys(c).filter(k=>c[k]>=2).sort();return ks.length?ks[ks.length-1]:null}
+function updPop(rows,key){const u=lastUpload(rows);if(!u||document.getElementById('upd'))return;let seen=null;try{seen=localStorage.getItem(key)}catch(e){}if(seen===u)return;
+  const d=new Date(u+'Z');const txt=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  document.body.insertAdjacentHTML('beforeend',`<div id="upd" role="dialog" aria-modal="true"><div><h2>Updated</h2><p>${txt}</p><button type="button" id="updOk">Acknowledge</button></div></div>`);
+  document.getElementById('updOk').addEventListener('click',()=>{try{localStorage.setItem(key,u)}catch(e){}document.getElementById('upd').remove()})}
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
+  err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();updPop(ALL,'zc-upd-ack');render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
 }
 function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel);
   return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
