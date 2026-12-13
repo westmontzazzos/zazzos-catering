@@ -448,7 +448,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.7 · Dec 13</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.8 · Dec 13</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -489,7 +489,7 @@ function updPop(rows,key){const u=lastUpload(rows);if(!u||document.getElementByI
 async function load(){
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
-  err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();updPop(ALL,'zc-upd-ack');render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
+  err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
 }
 function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel);
   return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
