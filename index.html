@@ -173,6 +173,11 @@ body{background:#fff;color:#161616}
 .cplist{overflow:auto;border:1px solid var(--line);border-radius:10px}
 .cpday{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-weight:600}.cpday:first-child{border-top:0}
 .cpday input{width:22px;height:22px;accent-color:#E31010}.cpday small{font-family:'DM Mono',monospace;color:var(--mut);font-weight:500}
+#pdfo{position:fixed;inset:0;z-index:80;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:24px}
+#pdfo>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:340px;padding:20px;text-align:center;border-top:6px solid #E31010}
+#pdfo h2{margin:0;font:400 28px 'Bebas Neue',sans-serif;letter-spacing:.05em}#pdfo p{margin:6px 0 14px;color:var(--mut);font-size:14px;word-break:break-word}
+.pdfb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pdfb .btn{width:100%;min-height:48px;justify-content:center}
+#pdfWrap{position:fixed;left:0;top:0;z-index:70;width:7.4in;background:#fff}#pdfWrap #printArea,#pdfWrap .pdfIn{display:block}
 #printArea{display:none}
 @media print{
   @page{size:letter;margin:.5in .55in}
@@ -456,7 +461,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.10 · Dec 14</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.11 · Dec 14</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -524,6 +529,26 @@ const showLoc=false;
 let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''} ${newAge(r)}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
+/* iPhone printing: build a PDF and hand it to the phone's Share/Print sheet */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function loadH2P(){return window.html2pdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function printCss(){let out='';for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs){if(r.media&&/print/.test(r.media.mediaText)){for(const x of r.cssRules){if(x.type===1&&!/^\s*body/.test(x.selectorText))out+=x.cssText+'\n'}}}}return out}
+function pdfBox(html){let o=document.getElementById('pdfo');if(!o){document.body.insertAdjacentHTML('beforeend','<div id="pdfo"><div></div></div>');o=document.getElementById('pdfo')}o.firstElementChild.innerHTML=html;return o}
+async function printOut(name){
+  if(!IOS){try{window.print()}catch(e){}return}
+  pdfBox('<h2>Making PDF…</h2><p>One second.</p>');
+  const wrap=document.createElement('div');wrap.id='pdfWrap';
+  wrap.innerHTML='<style>'+printCss()+'</style><div class="pdfIn">'+document.getElementById('printArea').innerHTML+'</div>';
+  document.body.appendChild(wrap);
+  try{await loadH2P();
+    const blob=await html2pdf().set({margin:[0.5,0.55,0.5,0.55],image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.pb','table.pcal','.ps3 tbody']}}).from(wrap.querySelector('.pdfIn')).outputPdf('blob');
+    wrap.remove();const fn=(name||'Zazzos print').replace(/[^A-Za-z0-9 ._-]/g,'')+'.pdf';const file=new File([blob],fn,{type:'application/pdf'});const url=URL.createObjectURL(blob);
+    const o=pdfBox(`<h2>Ready to print</h2><p>${fn}</p><div class="pdfb"><button type="button" class="btn ghost" id="pdfX">Close</button><button type="button" class="btn" id="pdfGo">Print</button></div>`);
+    o.querySelector('#pdfX').onclick=()=>{o.remove();URL.revokeObjectURL(url)};
+    o.querySelector('#pdfGo').onclick=async()=>{
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn})}catch(e){}}
+      else{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=fn;document.body.appendChild(a);a.click();a.remove()}};
+  }catch(e){wrap.remove();const o=pdfBox('<h2>Could not make the PDF</h2><p>Check the connection and try again.</p><div class="pdfb"><button type="button" class="btn" id="pdfX2" style="grid-column:1/-1">Close</button></div>');o.querySelector('#pdfX2').onclick=()=>o.remove()}}
 let CPAST=false,CAL={ks:[],days:{},lbl:''};
 /* print calendar: pick the days */
 const dLbl=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
@@ -544,7 +569,7 @@ function printCal(ks){const all=ks.flatMap(k=>CAL.days[k]);const now=new Date().
     return `<table class="pcal"><thead><tr><th colspan="5">${dLbl(k)} <span>(${rs.length} · ${fm(rs.reduce((a,r)=>a+r.amount,0))})</span></th></tr></thead><tbody>${rs.map(r=>{const c=coldOf(r);
       return `<tr><td>${esc(ft(r.event_time))}</td><td>#${esc(r.ticket)}</td><td>${c==='cold'?'❄ ':c==='doubt'?'❄? ':''}${esc(r.customer||'')}</td><td>${esc(r.order_type||'')}</td><td class="r">${fm(r.amount)}</td></tr>`}).join('')}</tbody></table>`};
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(loc)} catering calendar</h1><p>Zazzo's Pizza &amp; Catering · ${ks.length} day${ks.length===1?'':'s'} · ${all.length} caterings · ${fm(all.reduce((a,r)=>a+r.amount,0))} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${ks.map(day).join('')}</div>`;
-  try{window.print()}catch(e){}}
+  printOut(`Zazzos ${loc} calendar`)}
 function render(){
   $('#cPastBtn').setAttribute('aria-pressed',CPAST);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -1081,7 +1106,7 @@ function printSheet(lbl,os){
     ${g.sn.length?`<h2>${gt?esc(gt)+' · ':''}Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${g.sn.map(n=>`<tr><td>${esc(sName(n))}</td><td class="r">${fq(g.sauce[n])}</td></tr>`).join('')}</tbody></table>`:''}`).join('')}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   </div>`;
-  try{window.print()}catch(e){}
+  printOut(`Zazzos ${loc} prep ${lbl}`)
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
 function card(lbl,os,cls){
@@ -1393,7 +1418,7 @@ $('#rboth').addEventListener('click',()=>{rboth=!rboth;renderReport()});
 ['#rfrom','#rto'].forEach(s=>$(s).addEventListener('change',renderReport));
 $('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${rboth?'Darien and Westmont':esc(loc)} · ${rby==='custom'?'Custom range':rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rboth?(()=>{const{A,B}=rptBoth();return bothHTML(A,B,'s3 ps3')})():rptList(R,'pb')}</div>`;
-  try{window.print()}catch(e){}});
+  printOut('Zazzos report')});
 let chStore=null,cxStore=null;
 const STORES={darien:'Darien',westmont:'Westmont'};
 /* Inside the Darien app (?app=darien): Back always shows; at the first screen Back and Home leave to the Darien home */
