@@ -456,7 +456,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.9 · Dec 14</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.10 · Dec 14</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -544,7 +544,7 @@ function printCal(ks){const all=ks.flatMap(k=>CAL.days[k]);const now=new Date().
     return `<table class="pcal"><thead><tr><th colspan="5">${dLbl(k)} <span>(${rs.length} · ${fm(rs.reduce((a,r)=>a+r.amount,0))})</span></th></tr></thead><tbody>${rs.map(r=>{const c=coldOf(r);
       return `<tr><td>${esc(ft(r.event_time))}</td><td>#${esc(r.ticket)}</td><td>${c==='cold'?'❄ ':c==='doubt'?'❄? ':''}${esc(r.customer||'')}</td><td>${esc(r.order_type||'')}</td><td class="r">${fm(r.amount)}</td></tr>`}).join('')}</tbody></table>`};
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(loc)} catering calendar</h1><p>Zazzo's Pizza &amp; Catering · ${ks.length} day${ks.length===1?'':'s'} · ${all.length} caterings · ${fm(all.reduce((a,r)=>a+r.amount,0))} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${ks.map(day).join('')}</div>`;
-  const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()}
+  try{window.print()}catch(e){}}
 function render(){
   $('#cPastBtn').setAttribute('aria-pressed',CPAST);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -1081,8 +1081,7 @@ function printSheet(lbl,os){
     ${g.sn.length?`<h2>${gt?esc(gt)+' · ':''}Sauces &amp; dressings</h2><table class="ps-t"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${g.sn.map(n=>`<tr><td>${esc(sName(n))}</td><td class="r">${fq(g.sauce[n])}</td></tr>`).join('')}</tbody></table>`:''}`).join('')}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   </div>`;
-  const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);
-  if(img&&!img.complete){img.onload=go;img.onerror=go}else go();
+  try{window.print()}catch(e){}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
 function card(lbl,os,cls){
@@ -1394,7 +1393,7 @@ $('#rboth').addEventListener('click',()=>{rboth=!rboth;renderReport()});
 ['#rfrom','#rto'].forEach(s=>$(s).addEventListener('change',renderReport));
 $('#rprint').addEventListener('click',()=>{const R=rptRows();const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(R.title)} catering report</h1><p>Zazzo's Pizza &amp; Catering · ${rboth?'Darien and Westmont':esc(loc)} · ${rby==='custom'?'Custom range':rby==='day'?'By day':rby==='week'?'By week':'By month'} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${rboth?(()=>{const{A,B}=rptBoth();return bothHTML(A,B,'s3 ps3')})():rptList(R,'pb')}</div>`;
-  const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()});
+  try{window.print()}catch(e){}});
 let chStore=null,cxStore=null;
 const STORES={darien:'Darien',westmont:'Westmont'};
 /* Inside the Darien app (?app=darien): Back always shows; at the first screen Back and Home leave to the Darien home */
