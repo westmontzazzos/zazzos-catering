@@ -166,6 +166,13 @@ body{background:#fff;color:#161616}
 .prbtn{margin-left:10px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;min-height:32px;padding:0 10px;font:600 12px 'DM Sans',sans-serif;vertical-align:middle}
 .prbtn:active{background:var(--g100)}
 .bday.today .prbtn,.bday.combo .prbtn{border-color:rgba(255,255,255,.5);background:transparent;color:#fff}
+#cpd{position:fixed;inset:0;z-index:60;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:16px}
+#cpd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:420px;max-height:88vh;display:flex;flex-direction:column;padding:18px;border-top:6px solid #E31010;gap:10px}
+#cpd h2{margin:0;text-align:center;font:400 28px 'Bebas Neue',sans-serif;letter-spacing:.05em}.cpsub{margin:-8px 0 0;text-align:center;color:var(--mut);font-size:13px}
+.cp2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cp2 .btn{width:100%;min-height:46px;justify-content:center}
+.cplist{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.cpday{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-weight:600}.cpday:first-child{border-top:0}
+.cpday input{width:22px;height:22px;accent-color:#E31010}.cpday small{font-family:'DM Mono',monospace;color:var(--mut);font-weight:500}
 #printArea{display:none}
 @media print{
   @page{size:letter;margin:.5in .55in}
@@ -175,6 +182,8 @@ body{background:#fff;color:#161616}
   .ps{font:400 9.5pt/1.4 'DM Sans',Arial,sans-serif;color:#161616;font-variant-numeric:tabular-nums}
   .ps *{font-family:'DM Sans',Arial,sans-serif}
   .ps-h{display:flex;align-items:center;gap:16px}
+  .pcal{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:10pt;page-break-inside:avoid}.pcal th{text-align:left;font:400 15pt 'Bebas Neue',sans-serif;border-bottom:1.5px solid #161616;padding:4px 6px}.pcal th span{font:500 9pt 'DM Mono',monospace;color:#555153}
+  .pcal td{padding:3px 6px;border-bottom:1px solid #E2E0DC}.pcal td.r{text-align:right;font-family:'DM Mono',monospace}
   .ps-h img{height:64px;width:auto}
   .ps-h h1{margin:0;font:400 24pt/1.05 'Bebas Neue',sans-serif!important;color:#E31010;letter-spacing:0;text-transform:none}
   .ps-h p{margin:4px 0 0;font-size:9pt;color:#555153;letter-spacing:.02em}
@@ -228,7 +237,7 @@ body{background:#fff;color:#161616}
 .kver .knm,.kver>summary>strong,.kver>summary>strong,.key div.kver>strong{text-decoration:line-through;text-decoration-thickness:2px}.kdone [data-pid],[data-pid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.vdot{display:inline-block;vertical-align:-2px;width:16px;height:16px;border:2px solid #1E8449;border-radius:50%;background:#fff;margin-right:8px;padding:0;cursor:pointer;position:relative}.vdot::after{content:'';position:absolute;inset:-12px}.vdot.ro{cursor:default}.vdot.ro::after{display:none}
 .vdot.on{background:#1E8449;box-shadow:0 0 0 3px rgba(30,132,73,.25)}
 .vini{font-weight:800;color:var(--ink)}.vpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vpick .btn{min-height:48px}
-.cbar{grid-template-columns:44px minmax(0,8em) 44px 1fr 1fr}.cbar .stats{grid-column:1/-1;flex-wrap:nowrap;justify-content:space-between;gap:10px}.cbar .stat{min-width:0}.cbar .mon{overflow:hidden;text-overflow:ellipsis}
+.pbar.cbar{grid-template-columns:44px minmax(0,1fr) 44px}.ctiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cbar .stats{grid-column:1/-1;flex-wrap:nowrap;justify-content:space-between;gap:10px}.cbar .stat{min-width:0}.cbar .mon{overflow:hidden;text-overflow:ellipsis}
 .bday.pdone>h3{background:#1E8449!important;color:#fff}.bday.pnot>h3{background:var(--red)!important;color:#fff}.bday.pdone>h3 *,.bday.pnot>h3 *{color:#fff}.bday>h3 .newbtn,.bday>h3 .newbtn *{color:#161616!important}.bhd small .prbtn{margin-left:0}.bhd small{gap:6px}.newbtn{padding:4px 8px}.bhd>span{white-space:normal;overflow:visible}.bday.pdone .prbtn,.bday.pnot .prbtn{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
@@ -406,8 +415,7 @@ body{background:#fff;color:#161616}
   <button class="nav" id="prev" aria-label="Previous month">‹</button>
   <div class="mon" id="mon"></div>
   <button class="nav" id="next" aria-label="Next month">›</button>
-  <button class="rtile" id="cPastBtn" type="button">Past</button>
-  <button class="rtile" id="rptBtn" type="button">Report</button>
+  <div class="ctiles"><button class="rtile" id="cPastBtn" type="button">Past</button><button class="rtile" id="rptBtn" type="button">Report</button><button class="rtile" id="cPrintBtn" type="button">Print</button></div>
   <div class="stats" id="stats"></div>
 </div>
 <main class="wrap" id="out"></main>
@@ -448,7 +456,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.8 · Dec 13</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.9 · Dec 14</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -516,7 +524,27 @@ const showLoc=false;
 let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''} ${newAge(r)}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
-let CPAST=false;
+let CPAST=false,CAL={ks:[],days:{},lbl:''};
+/* print calendar: pick the days */
+const dLbl=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+function openCalPrint(){if(!CAL.ks.length){err('No caterings to print.');return}
+  document.body.insertAdjacentHTML('beforeend',`<div id="cpd"><div><h2>Print calendar</h2><p class="cpsub">Pick the days</p>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpAll">Select all</button><button type="button" class="btn ghost" id="cpNone">Clear</button></div>
+    <div class="cplist">${CAL.ks.map(k=>{const rs=CAL.days[k];return `<label class="cpday"><input type="checkbox" value="${k}" checked><span>${dLbl(k)}</span><small>${rs.length} · ${fm(rs.reduce((a,r)=>a+r.amount,0))}</small></label>`}).join('')}</div>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button><button type="button" class="btn" id="cpGo">Print</button></div></div></div>`);
+  const box=$('#cpd'),cbs=()=>[...box.querySelectorAll('.cplist input')];
+  box.addEventListener('click',e=>{const id=e.target.id;
+    if(e.target===box||id==='cpX'){box.remove();return}
+    if(id==='cpAll'){cbs().forEach(c=>c.checked=true);return}
+    if(id==='cpNone'){cbs().forEach(c=>c.checked=false);return}
+    if(id==='cpGo'){const ks=cbs().filter(c=>c.checked).map(c=>c.value);if(!ks.length){alertPick();return}box.remove();printCal(ks)}})}
+function alertPick(){const b=$('#cpd .cpsub');if(b){b.textContent='Pick at least one day';b.style.color='#E31010'}}
+function printCal(ks){const all=ks.flatMap(k=>CAL.days[k]);const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const day=k=>{const rs=[...CAL.days[k]].sort((a,b)=>String(a.event_time).localeCompare(String(b.event_time)));
+    return `<table class="pcal"><thead><tr><th colspan="5">${dLbl(k)} <span>(${rs.length} · ${fm(rs.reduce((a,r)=>a+r.amount,0))})</span></th></tr></thead><tbody>${rs.map(r=>{const c=coldOf(r);
+      return `<tr><td>${esc(ft(r.event_time))}</td><td>#${esc(r.ticket)}</td><td>${c==='cold'?'❄ ':c==='doubt'?'❄? ':''}${esc(r.customer||'')}</td><td>${esc(r.order_type||'')}</td><td class="r">${fm(r.amount)}</td></tr>`}).join('')}</tbody></table>`};
+  $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(loc)} catering calendar</h1><p>Zazzo's Pizza &amp; Catering · ${ks.length} day${ks.length===1?'':'s'} · ${all.length} caterings · ${fm(all.reduce((a,r)=>a+r.amount,0))} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${ks.map(day).join('')}</div>`;
+  const img=$('#printArea img');const go=()=>setTimeout(()=>{try{window.print()}catch(e){}},50);if(img&&!img.complete){img.onload=go;img.onerror=go}else go()}
 function render(){
   $('#cPastBtn').setAttribute('aria-pressed',CPAST);
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -537,6 +565,7 @@ function render(){
   const cnt=t=>shown.filter(r=>r.order_type===t).length;
   $('#stats').innerHTML=`<div class="stat big"><b class="money">${fm(shown.reduce((s,r)=>s+r.amount,0))}</b><span>Total</span></div><div class="stat"><b>${shown.length}</b><span>Caterings</span></div><div class="stat"><b>${cnt('Delivery')} / ${cnt('Dine-in')} / ${cnt('Pickup')}</b><span>Delivery / dine-in / pickup</span></div>`;
   const ks=Object.keys(days).filter(k=>k>=lo&&k<=b).sort();
+  CAL={ks,days,lbl};
   $('#out').innerHTML=ks.length?`<div class="list">${ks.map(k=>ldSec(k,days[k])).join('')}</div>`:`<div class="empty">${none}</div>`;
 }
 
@@ -655,6 +684,7 @@ function calStep(d){if(view==='all'||view==='custom')return;if(view==='day'||vie
   else{ym=d<0?(ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11]):(ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0]);cday=(ym[0]===now.getFullYear()&&ym[1]===now.getMonth())?new Date(now.getFullYear(),now.getMonth(),now.getDate()):new Date(ym[0],ym[1],1)}render()}
 $('#prev').addEventListener('click',()=>calStep(-1));$('#next').addEventListener('click',()=>calStep(1));
 $('#cPastBtn').addEventListener('click',()=>{CPAST=!CPAST;render()});
+$('#cPrintBtn').addEventListener('click',openCalPrint);
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render()});
 db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
