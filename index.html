@@ -187,6 +187,7 @@ body{background:#fff;color:#161616}
   .ps{font:400 9.5pt/1.4 'DM Sans',Arial,sans-serif;color:#161616;font-variant-numeric:tabular-nums}
   .ps *{font-family:'DM Sans',Arial,sans-serif}
   .ps-h{display:flex;align-items:center;gap:16px}
+  .tkp{font:10pt/1.35 'DM Mono',monospace!important;white-space:pre-wrap;max-width:4.6in}.tkp *{font-family:'DM Mono',monospace!important}.tkp .hlt{background:#FFF176;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pcal{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:10pt;page-break-inside:avoid}.pcal th{text-align:left;font:400 15pt 'Bebas Neue',sans-serif;border-bottom:1.5px solid #161616;padding:4px 6px}.pcal th span{font:500 9pt 'DM Mono',monospace;color:#555153}
   .pcal td{padding:3px 6px;border-bottom:1px solid #E2E0DC}.pcal td.r{text-align:right;font-family:'DM Mono',monospace}
   .ps-h img{height:64px;width:auto}
@@ -446,7 +447,7 @@ body{background:#fff;color:#161616}
 <dialog id="ov"><div>
   <div class="dh" id="ovh"></div>
   <div class="db" id="ovb"></div>
-  <div class="df"><span class="sp"></span><button type="button" class="btn" id="ovX">Close</button></div>
+  <div class="df"><button type="button" class="btn ghost" id="ovP" hidden>Print</button><span class="sp"></span><button type="button" class="btn" id="ovX">Close</button></div>
 </div></dialog>
 
 <dialog id="im"><div>
@@ -461,7 +462,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.12 · Dec 15</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.13 · Dec 15</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -645,8 +646,10 @@ function openOrder(r,old){
     if(!c.some(x=>/tax/i.test(x[0])))c=[...c.slice(0,-1),['Sales Tax',0],c[c.length-1]];
     const L=r.tlines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));const foot=ti>=0?L.slice(ti+1).filter(l=>!/^-{5}/.test(l)):[];
     return `<div class="ovch">${c.map(([l,v],i)=>`<div class="ovi${i===c.length-1?' ovtot':''}">${i===c.length-1?`<b>${esc(l)}</b>`:`<span>${esc(l)}</span>`}<span class="money">${v<0?'-'+fm(-v):fm(v)}</span></div>`).join('')}</div>${foot.length?`<div class="ovft">${foot.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}`})()}`;
+  PTK=r;$('#ovP').hidden=false;
   if(!$('#ov').open)$('#ov').showModal();
 }
+let PTK=null;
 document.addEventListener('click',e=>{const p=e.target.closest('[data-ovprev]');if(p){const v=viewing.prev[+p.dataset.ovprev];openOrder(normRow({...v.row,ticket:viewing.ticket,location:viewing.location}),v);$('#ovb').scrollTop=0;return}
   if(e.target.closest('[data-ovcur]')){openOrder(viewing);$('#ovb').scrollTop=0}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;e.preventDefault();e.stopPropagation();openOrder(DATA.find(r=>r.location===loc&&String(r.ticket)===b.dataset.tk))});
@@ -662,6 +665,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(
     <button type="button" class="btn" data-print="${b.dataset.new}" style="width:100%">Print new items</button>`;
   if(!$('#ov').open)$('#ov').showModal()},true);
 $('#ovX').addEventListener('click',()=>$('#ov').close());
+$('#ov').addEventListener('close',()=>{$('#ovP').hidden=true;PTK=null});
+$('#ovP').addEventListener('click',()=>{const r=PTK;if(!r)return;
+  const L=r.tlines&&r.tlines.length?r.tlines:null;
+  const body=L?`<div class="tkp">${L.map(l=>`<div${HLRE.test(l)?' class="hlt"':''}>${esc(l)||'&nbsp;'}</div>`).join('')}</div>`:`<div class="tkp2">${$('#ovb').innerHTML}</div>`;
+  $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>Ticket #${esc(r.ticket)}</h1><p>Zazzo's ${esc(r.location)} · ${esc(new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))} · ${esc(ft(r.event_time))} · ${esc(r.order_type)}</p></div></header><div class="ps-rule"></div>${body}</div>`;
+  $('#ov').close();printOut(`Zazzos ticket ${r.ticket}`)});
 
 // import
 let parsed=[];
