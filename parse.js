@@ -99,7 +99,8 @@
         location, ticket, type, customer,
         date: `${yr}-${pad(MON[mon])}-${pad(day)}`,
         time: `${pad(H)}:${mm}`,
-        amount: Number(amt.replace(/,/g, '')),
+        // the ticket's own Total line wins; the report header amount is only a fallback
+        amount: (() => { const t = lines.map(l => l.match(/^Total\s+(-?\(?[\d,]+\.\d{1,2})\)?$/i)).find(Boolean); return t ? Number(t[1].replace(/[,(]/g, '')) : Number(amt.replace(/,/g, '')); })(),
         items: (() => { const its = parseItems(lines); const st = body.match(/Subtotal\s+([\d,]+\.\d{1,2})/i);
           const sub = st ? Number(st[1].replace(/,/g, '')) : null;
           its.check = { subtotal: sub, read: its.priceSum, ok: sub == null || Math.abs(sub - its.priceSum) < 0.1 };
