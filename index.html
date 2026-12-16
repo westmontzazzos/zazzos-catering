@@ -178,6 +178,9 @@ body{background:#fff;color:#161616}
 #pdfo h2{margin:0;font:400 28px 'Bebas Neue',sans-serif;letter-spacing:.05em}#pdfo p{margin:6px 0 14px;color:var(--mut);font-size:14px;word-break:break-word}
 .pdfb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pdfb .btn{width:100%;min-height:48px;justify-content:center}
 #pdfWrap{position:absolute;left:0;top:0;z-index:70;width:7.4in;background:#fff}#pdfWrap #printArea,#pdfWrap .pdfIn{display:block}
+.chg{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;text-align:left;color:var(--ink)}.chg>b{font:400 18px 'Bebas Neue',sans-serif;letter-spacing:.05em;color:#E31010}
+.chr{padding:6px 0;border-top:1px solid var(--line)}.chr:first-of-type{border-top:0}.chr small{display:block;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.chr div{font-size:14px;line-height:1.35;display:grid;grid-template-columns:84px 1fr}.chr div span{font-size:12px;color:var(--mut);font-weight:600}.chr div:not(.nw){color:var(--mut);text-decoration:line-through}.chr div:not(.nw) span{text-decoration:none}.chr .nw{font-weight:700}
 #printArea{display:none}
 @media print{
   @page{size:letter;margin:.5in .55in}
@@ -462,7 +465,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.16 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.17 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -644,7 +647,7 @@ function openOrder(r,old){
   $('#ovh').textContent=(r.ticket?'#'+r.ticket+' · ':'')+r.location;
   const its=(r.items||[]).filter(i=>i&&!i.__check);
   const banner=old?`<div class="ovchg">Previous version · replaced ${esc(vd(old.at))}<button type="button" class="btn ghost" data-ovcur>Back to current</button></div>`
-    :vers.length?`<div class="ovchg">This ticket changed${vers.map((v,i)=>`<button type="button" class="btn ghost" data-ovprev="${i}">See version before ${esc(vd(v.at))}</button>`).join('')}</div>`:'';
+    :vers.length?`<div class="ovchg">This ticket changed${chHtml(tkChanges(prevRow(r,vers[0]),r))}${vers.map((v,i)=>`<button type="button" class="btn ghost" data-ovprev="${i}">See version before ${esc(vd(v.at))}</button>`).join('')}</div>`:'';
   const cxb=r.cancel?`<div class="ovchg">${r.cancel.vAt?'Cancelled · confirmed by '+esc(r.cancel.by):'Cancelled? Not on the report since '+esc(vd(r.cancel.at))+'. Needs to be verified.'}</div>`:'';
   $('#ovb').innerHTML=cxb+banner+`<div class="ovi"><b>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${ft(r.event_time)}</b><span class="tag ${r.order_type}">${esc(r.order_type)}</span></div>
   ${(()=>{const L=r.tlines||[];const d1=L.findIndex(l=>/^-{5}/.test(l));const head=d1>0?L.slice(0,d1):[];
@@ -1323,6 +1326,27 @@ function counts(){{const P=chPend(),n=P.length,t=$('#chTile');const ss=['Darien'
   {const ts=$('#nwTileS');if(ts){const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK);const a=L.filter(r=>newAge(r)==='n1').length,b2=L.filter(r=>newAge(r)==='n2').length;ts.classList.toggle('alert',a>0);$('#cntNwS').textContent=a?a+' new today':b2?b2+' new yesterday':'None new'}}
   if(route==='new')renderNw();if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 let cxOpen=null,chOpen=null;
+
+// What changed between two versions of a ticket: [[label, old, new]]
+function tkBlocks(L){const items=realLines(L)[1];const out=[];let q=null,pan='';
+  for(const l of items){const m=l.match(/^\*+\s*Qty\s+(\d+)\s+Of\s*\*+$/i);if(m){q=m[1];continue}
+    if(/^(half|full|x-large|xl|large|small|medium)\s+pan$/i.test(l)||/^-?\d+"$/.test(l)){pan=l;continue}
+    if(/^\+/.test(l)&&out.length){out[out.length-1].m.push(l.replace(/^\+\s*/,''));continue}
+    out.push({q:q||'1',n:(pan?pan+' ':'')+l,m:[]});q=null;pan=''}
+  return out.map(b=>({n:b.n,t:b.q+' × '+b.n+(b.m.length?' ('+b.m.join(', ')+')':'')}))}
+function tkChanges(oldR,newR){const ch=[];const fd=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  if(oldR.event_date!==newR.event_date)ch.push(['Date',fd(oldR.event_date),fd(newR.event_date)]);
+  if(String(oldR.event_time).slice(0,5)!==String(newR.event_time).slice(0,5))ch.push(['Time',ft(oldR.event_time),ft(newR.event_time)]);
+  if(oldR.order_type!==newR.order_type)ch.push(['Order type',oldR.order_type,newR.order_type]);
+  const oL=oldR.tlines||[],nL=newR.tlines||[];if(!oL.length||!nL.length)return ch;
+  const oh=realLines(oL)[0],nh=realLines(nL)[0];const mdiff=(a,b)=>{const c=[...b];return a.filter(x=>{const i=c.indexOf(x);if(i>=0){c.splice(i,1);return false}return true})};const hr=mdiff(oh,nh),ha=mdiff(nh,oh);
+  for(let i=0;i<Math.max(hr.length,ha.length);i++)ch.push(['Info',hr[i]||'—',ha[i]||'—']);
+  const ob=tkBlocks(oL),nb=tkBlocks(nL);const left=[...nb];const rem=[];
+  ob.forEach(b=>{const i=left.findIndex(x=>x.t===b.t);if(i>=0)left.splice(i,1);else rem.push(b)});
+  rem.forEach(b=>{const i=left.findIndex(x=>x.n===b.n);if(i>=0){ch.push(['Item',b.t,left[i].t]);left.splice(i,1)}else ch.push(['Removed',b.t,'—'])});
+  left.forEach(b=>ch.push(['Added','—',b.t]));return ch}
+function chHtml(ch){if(!ch.length)return '';return `<div class="chg"><b>Change${ch.length>1?'s':''}</b>${ch.map(([l,o,n])=>`<div class="chr"><small>${esc(l)}</small><div><span>Old ticket</span>${esc(o)}</div><div class="nw"><span>New ticket</span>${esc(n)}</div></div>`).join('')}</div>`}
+const prevRow=(r,v)=>normRow({...v.row,ticket:r.ticket,location:r.location});
 function renderCh(){
   const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   const all=DATA.filter(r=>r.prev&&r.prev.length&&(!chStore||r.location===chStore));
@@ -1334,6 +1358,7 @@ function renderCh(){
       ${r.customer?`<div>${esc(r.customer)}</div>`:''}
       <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
       <div class="ovn">Changed on the ${esc(dd(v.at))} upload</div>
+      ${chHtml(tkChanges(prevRow(r,v),r))}
       ${v.rev?`<div class="ok">✓ Reviewed by <b>${esc(v.rev.by)}</b> on ${esc(dd(v.rev.at))}</div>`:''}
       <div class="row2"><button type="button" class="btn ghost" data-chview="${esc(r.id)}">View ticket</button>${v.rev?'':`<button type="button" class="btn" data-chrev="${esc(r.id)}">Mark reviewed</button>`}</div>
       ${chOpen===r.id?`<div class="cxf"><label>Reviewed by<input id="chBy" autocomplete="off"></label><button type="button" class="btn" data-chsave="${esc(r.id)}">Save</button></div>`:''}
