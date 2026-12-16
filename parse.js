@@ -205,6 +205,19 @@
       return { item: cap(fix(pc[3] + (more && !w ? ' ' + more : ''))), sub: '', size: pc[1] + (pc[2] ? ' half-size' : ' pc'), qty: it.qty, detail: [w && 'w/ ' + cap(w), ...mods.map(cap)].filter(Boolean).join(', ') };
     }
 
+    // Ravioli: "+ 30 Piece" / "+ 60 Piece" is the size. A note with a different number gets a question.
+    if (/ravioli/i.test(name)) {
+      const pm = mods.find(m => /^\d+\s*(pc|pcs|piece|pieces)$/i.test(m));
+      if (pm) {
+        const n = +pm.match(/\d+/)[0];
+        const nt = [note, it.note].filter(Boolean).join(' ');
+        const nn = (nt.match(/\d+/) || [])[0];
+        const r = withNote({ item: cap(fix(name)), sub: '', size: n + ' pc', qty: it.qty, detail: mods.filter(m => m !== pm).map(cap).join(', ') });
+        if (nn && +nn !== n) r.q = `Rung in as ${n} piece, but the note says "${nt}". Check with whoever took the order.`;
+        return r;
+      }
+    }
+
     // Everything else
     const sz = mods.find(m => SIZE_MODS.test(m));
     let item = cap(fix(name + (more && !/^w\//i.test(more) ? ' ' + more : '')));

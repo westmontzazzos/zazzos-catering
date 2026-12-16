@@ -67,6 +67,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .db{padding:16px 18px;display:grid;gap:12px;max-height:65vh;overflow:auto}
 .df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 .df .sp{flex:1}
+.qm{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:0;background:var(--red);color:#fff;font:800 14px 'DM Sans',sans-serif;cursor:pointer;vertical-align:middle;margin-left:4px}
 .df.three .sp{display:none}.df.three .btn{flex:1 1 0;min-width:0}
 #ovM[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .row.away .t,.row.away .who,.row.away .money{text-decoration:line-through;color:var(--mut)}.row .awt{grid-column:1/-1;font:700 12px 'DM Sans',sans-serif;color:var(--red)}
@@ -488,7 +489,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.26 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.27 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -691,6 +692,7 @@ function openOrder(r,old){
   if(!$('#ov').open)$('#ov').showModal();
 }
 let PTK=null;
+document.addEventListener('click',e=>{const b=e.target.closest('.qm');if(!b)return;e.preventDefault();e.stopPropagation();viewing=null;$('#ovh').textContent='Question';$('#ovb').innerHTML=b.dataset.q.split('\n').map(l=>`<div class="ovn">${esc(l).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</div>`).join('');if(!$('#ov').open)$('#ov').showModal()},true);
 function madeBtn(r){const b=$('#ovM');$('#ovF').classList.toggle('three',!!r);if(!r||!r.id){b.hidden=true;return}
   const o=OTHER(r.location);b.hidden=false;b.dataset.at=o;b.setAttribute('aria-pressed',String(away(r)));b.textContent=away(r)?'✓ Made at '+o:o}
 $('#ovM').addEventListener('click',async()=>{const r=PTK;if(!r||!r.id)return;const b=$('#ovM');b.disabled=true;
@@ -870,7 +872,8 @@ function tally(os){
       det=det.filter(d=>{let m=d.match(/^w\/\s*(.+)$/i);if(m){addS(sauceName(m[1]),c.qty);return false}
         if(/^catering\s/i.test(d)){addS(sauceName(d),c.qty);return false}return true});
       const row={item:c.item,sub:c.sub,size:c.size,detail:det.join(', ')};
-      const id=[row.item,row.sub,row.size,row.detail].join('|');(food[id]=food[id]||{...row,qty:0}).qty+=c.qty}
+      const id=[row.item,row.sub,row.size,row.detail].join('|');(food[id]=food[id]||{...row,qty:0}).qty+=c.qty;
+      if(c.q)(food[id].q=food[id].q||[]).push('#'+o.ticket+': '+c.q)}
   }
   // merge into one line per item / type / size so packages and regular orders add up
   const SAUCE_SUB=/^(marinara|vodka|alfredo|meat sauce)$/i,merged={};
@@ -879,12 +882,12 @@ function tally(os){
     if(/pan$/i.test(r.size)&&!sub&&det.length&&SAUCE_SUB.test(det[0])){sub=det[0].replace(/\b\w/g,x=>x.toUpperCase());det=det.slice(1)}
     const src=det.filter(d=>/^(from |for \d+ people)/i.test(d));det=det.filter(d=>!/^(from |for \d+ people)/i.test(d));
     const id=[r.item,sub,r.size].join('|');
-    const m=merged[id]=merged[id]||{item:r.item,sub,size:r.size,qty:0,det:new Set(),src:{}};
+    const m=merged[id]=merged[id]||{item:r.item,sub,size:r.size,qty:0,det:new Set(),src:{},q:[]};if(r.q)m.q.push(...r.q);
     m.qty+=r.qty;det.forEach(d=>m.det.add(d));
     src.forEach(s=>m.src[s]=(m.src[s]||0)+r.qty);if(!src.length)m.src['']=(m.src['']||0)+r.qty;
   }
   const rows=Object.values(merged).map(m=>{const ks=Object.keys(m.src);const parts=ks.length>1||ks[0]!==''?ks.map(k=>m.src[k]+' '+(k?k.replace(/^from /,'in '):'ordered')):[];
-    return{item:m.item,sub:m.sub,size:m.size,qty:m.qty,detail:[...m.det,...(parts.length>1?[parts.join(' + ')]:parts)].join(', ')}});
+    return{item:m.item,sub:m.sub,size:m.size,qty:m.qty,detail:[...m.det,...(parts.length>1?[parts.join(' + ')]:parts)].join(', '),...(m.q.length?{q:m.q}:{})}});
   return{food:rows,sauce,missing,checks};
 }
 const SAUCE_SUB0=/^(marinara|vodka|alfredo|meat sauce)$/i;
@@ -1177,6 +1180,8 @@ function printSheet(lbl,os){
   printOut(`Zazzos ${loc} prep ${lbl}`)
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
+// a question on a prep line: "?" — tap it to see what's unclear
+const qBtn=(a,food)=>{const qs=[...new Set(food.filter(r=>r.q&&keyName(r)===a).flatMap(r=>r.q))];return qs.length?` <button type="button" class="qm" data-q="${esc(qs.join('\n'))}" aria-label="Question">?</button>`:''};
 function card(lbl,os,cls){
     const AW=os.filter(away);
     const awHTML=AW.length?`<div class="awy">${AW.map(o=>`<div class="awh">#${esc(o.ticket)} ${esc(String(o.customer||'').split(',')[0])} · Made at ${esc(o.made.at)}</div>${(o.items||[]).filter(i=>i&&i.name).map(i=>`<div class="awi">${esc(i.qty??'')} ${esc(i.name)}${i.more?' '+esc(i.more):''}${(i.mods||[]).length?' · '+i.mods.map(esc).join(', '):''}</div>`).join('')}`).join('')}</div>`:'';
@@ -1194,7 +1199,7 @@ function card(lbl,os,cls){
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(gos);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a,b);const parts=bd[a]||[];
-      const la=HLRE.test(a)?'hlt':'';const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn&&dn.done?' kdone':''}${dn&&dn.ver?' kver':''}"><summary${dn?` data-pid="${dn.id}"`:''}><span>${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${HLRE.test(a)?'hlt ':''}${dn&&dn.done?'kdone':''}${dn&&dn.ver?' kver':''}"${dn?` data-pid="${dn.id}"`:''}><span>${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}</div>`:'';
+      const la=HLRE.test(a)?'hlt':'';const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn&&dn.done?' kdone':''}${dn&&dn.ver?' kver':''}"><summary${dn?` data-pid="${dn.id}"`:''}><span>${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${HLRE.test(a)?'hlt ':''}${dn&&dn.done?'kdone':''}${dn&&dn.ver?' kver':''}"${dn?` data-pid="${dn.id}"`:''}><span>${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}</div>`:'';
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr class="${HLRE.test(nm+' '+(r.sub||''))?'hlt':''}"><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const tk=lbl+(gt||'');
     return `${gt?`<div class="cgrp${gt==='Cold ❄'?' isc':''}">${esc(gt)}</div>`:''}${keyHTML}
