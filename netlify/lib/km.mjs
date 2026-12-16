@@ -75,7 +75,8 @@ function realLines(lines) { const L = (lines || []).map(l => String(l).trim()); 
   const body = ds.length > 1 ? L.slice(ds[0] + 1, ds[1]) : ds.length ? L.slice(ds[0] + 1) : [];
   const items = body.filter(l => l && !/^(delivery fee|delivery charge|credit card fee|service charge|gratuity|tip)\b/i.test(l)).map(l => l.replace(/\s+-?\(?\$?[\d,]+\.\d{2}\)?$/, ''));
   return [head, items]; }
-const tkSig = (date, time, type, amount, lines) => JSON.stringify([date, String(time).slice(0, 5), type, lines ? realLines(lines) : Number(amount).toFixed(2)]);
+// A change = the date or the food (items, quantities, sizes, add-ons), same rule as the app
+const tkSig = (date, time, type, amount, lines) => JSON.stringify([date, lines ? realLines(lines)[1] : Number(amount).toFixed(2)]);
 const mark = (items, k) => (items || []).find(i => i && typeof i === 'object' && k in i)?.[k];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

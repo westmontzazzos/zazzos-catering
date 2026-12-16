@@ -116,8 +116,7 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 .pick .tile{aspect-ratio:auto;min-height:118px}
 .tile.cx.alert{animation:cxflash 1s ease-in-out infinite;background:#E31010;border-color:#E31010}
 .tile.cx.alert b,.tile.cx.alert span,.tile.cx.alert i{color:#fff}
-.tile.nw.alert{animation:nwflash 1s ease-in-out infinite;background:#FFF176}
-@keyframes nwflash{0%,100%{background:#FFF176}50%{background:#fff}}
+.tile.nw.alert{background:#FFF176}
 @keyframes cxflash{0%,100%{background:#E31010}50%{background:#7a0606}}
 .tile{aspect-ratio:1;background:#fff;color:var(--ink);border:0;border-radius:14px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;text-align:left}
 .tile.alt{background:#fff}
@@ -244,7 +243,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bhd{cursor:pointer}.bhd>span{min-width:0}.bhd .dcnt{font-size:.6em;white-space:nowrap;display:inline-block}.bhd small{display:flex;align-items:center;gap:10px}.bday.shut>h3{border-bottom:0}
 #s-breakdown .bdw{grid-template-columns:1fr}
 .kd.hlt>summary,.kd>div.hlt,tr.hlt>td{background:#FFF176;-webkit-print-color-adjust:exact;print-color-adjust:exact}.kd.hlt>summary,.kd>div.hlt{border-radius:6px;padding-left:6px;padding-right:6px}
-.newbtn{border:1px solid var(--ink);border-radius:8px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;min-height:30px}.newbtn.n1{background:#FFF176;animation:nflash 1.2s ease-in-out infinite}.newbtn.n2{background:#FFB74D}@keyframes nflash{50%{background:#fff}}
+.newbtn{border:1px solid var(--ink);border-radius:8px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;min-height:30px}.newbtn.n1{background:#FFF176}.newbtn.n2{background:#FFB74D}
 .nkey{padding:0;background:#fff!important}.nkey .kd>summary{display:flex;justify-content:space-between;gap:10px;padding:6px;border-radius:6px}
 .kdone>summary>span,.kdone>summary>strong,.key div.kdone>span,.key div.kdone>strong{color:#1E8449}.cby{display:block;font-size:11px;color:var(--mut);font-weight:400;line-height:1.3;margin-top:1px}
 .kver .knm,.kver>summary>strong,.kver>summary>strong,.key div.kver>strong{text-decoration:line-through;text-decoration-thickness:2px}.kdone [data-pid],[data-pid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.vdot{display:inline-block;vertical-align:-2px;width:16px;height:16px;border:2px solid #1E8449;border-radius:50%;background:#fff;margin-right:8px;padding:0;cursor:pointer;position:relative}.vdot::after{content:'';position:absolute;inset:-12px}.vdot.ro{cursor:default}.vdot.ro::after{display:none}
@@ -484,7 +483,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.23 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.24 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -542,7 +541,8 @@ function realLines(lines){const L=(lines||[]).map(l=>String(l).trim());const ds=
   const body=ds.length>1?L.slice(ds[0]+1,ds[1]):ds.length?L.slice(ds[0]+1):[];
   const items=body.filter(l=>l&&!/^(delivery fee|delivery charge|credit card fee|service charge|gratuity|tip)\b/i.test(l)).map(l=>l.replace(/\s+-?\(?\$?[\d,]+\.\d{2}\)?$/,''));
   return [head,items]}
-function tkSig(date,time,type,amount,lines){return JSON.stringify([date,String(time).slice(0,5),type,lines?realLines(lines):Number(amount).toFixed(2)])}
+// A change = the date or the food (items, quantities, sizes, add-ons). Address, notes, time, payment, tips, fees don't count.
+function tkSig(date,time,type,amount,lines){return JSON.stringify([date,lines?realLines(lines)[1]:Number(amount).toFixed(2)])}
 function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\d+)\s+\d+:\d+\s*(am|pm)\s+(.+)$/i);return m?{who:m[3],on:m[1]}:null}
 async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
   const items=[...r.raw,...(r.seen?[{__seen:r.seen}]:[]),...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
@@ -1367,7 +1367,6 @@ function tkChanges(oldR,newR){const ch=[];const fd=k=>new Date(k+'T12:00').toLoc
   if(oldR.order_type!==newR.order_type)ch.push(['Order type',oldR.order_type,newR.order_type]);
   const oL=oldR.tlines||[],nL=newR.tlines||[];if(!oL.length||!nL.length)return ch;
   const oh=realLines(oL)[0],nh=realLines(nL)[0];const mdiff=(a,b)=>{const c=[...b];return a.filter(x=>{const i=c.indexOf(x);if(i>=0){c.splice(i,1);return false}return true})};const hr=mdiff(oh,nh),ha=mdiff(nh,oh);
-  for(let i=0;i<Math.max(hr.length,ha.length);i++)ch.push(['Info',hr[i]||'—',ha[i]||'—']);
   const ob=tkBlocks(oL),nb=tkBlocks(nL);const left=[...nb];const rem=[];
   ob.forEach(b=>{const i=left.findIndex(x=>x.t===b.t);if(i>=0)left.splice(i,1);else rem.push(b)});
   rem.forEach(b=>{const i=left.findIndex(x=>x.n===b.n);if(i>=0){ch.push(['Item',b.t,left[i].t]);left.splice(i,1)}else ch.push(['Removed',b.t,'—'])});
