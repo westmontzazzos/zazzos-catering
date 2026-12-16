@@ -67,6 +67,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .db{padding:16px 18px;display:grid;gap:12px;max-height:65vh;overflow:auto}
 .df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 .df .sp{flex:1}
+.df.three .sp{display:none}.df.three .btn{flex:1 1 0;min-width:0}
+#ovM[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row.away .t,.row.away .who,.row.away .money{text-decoration:line-through;color:var(--mut)}.row .awt{grid-column:1/-1;font:700 12px 'DM Sans',sans-serif;color:var(--red)}
+.awy{margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}.awh{font-weight:800;color:var(--red);margin-top:4px}.awi{text-decoration:line-through;color:var(--mut);font-size:13px}
+tr.away td{text-decoration:line-through;color:#777}
 label{display:grid;gap:4px;font-size:14px;font-weight:600}
 input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--cell);min-height:44px;width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -468,7 +473,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 <dialog id="ov"><div>
   <div class="dh" id="ovh"></div>
   <div class="db" id="ovb"></div>
-  <div class="df"><button type="button" class="btn ghost" id="ovP" hidden>Print</button><span class="sp"></span><button type="button" class="btn" id="ovX">Close</button></div>
+  <div class="df" id="ovF"><button type="button" class="btn ghost" id="ovP" hidden>Print</button><button type="button" class="btn ghost" id="ovM" hidden></button><span class="sp"></span><button type="button" class="btn" id="ovX">Close</button></div>
 </div></dialog>
 
 <dialog id="im"><div>
@@ -483,7 +488,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.25 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.26 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -529,8 +534,8 @@ async function load(){if(!AUTHED)return;
   if(error){err('Could not load caterings: '+error.message);return}
   err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
 }
-function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel),sv=its.find(i=>i&&i.__seen);
-  return{...r,_all:its,seen:sv?sv.__seen:null,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel||i.__seen))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel||i.__seen||i.__km))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
+function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel),sv=its.find(i=>i&&i.__seen),md=its.find(i=>i&&i.__made);
+  return{...r,_all:its,made:md?md.__made:null,seen:sv?sv.__seen:null,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel||i.__seen))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel||i.__seen||i.__km||i.__made))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
 // what counts as a change: the ticket itself (not the Print: time or the loyalty footer)
 // Real changes only: date, time, pickup/delivery, customer/address/notes, and the items (qty + names + mods).
 // Ignored: who took it, print time, payment/card lines, balances, prices, fees, tips, totals, loyalty footer.
@@ -557,12 +562,15 @@ const TYPES=[['Delivery','Delivery'],['Dine-in','Dine-in'],['Pickup','Pickup']];
 function daySum(rs){const t=TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return[l,x.length,x.reduce((s,r)=>s+r.amount,0)]});
   return `<div class="dsum">${t.map(([l,n,a])=>`<div><span>${l} (${n})</span><span class="money">${fm(a)}</span></div>`).join('')}<div class="dst"><span>Total (${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></div>`}
 const DOPEN=new Set();
+// "Made at": a ticket rung at one store but made at the other. It stays here (money), but its food doesn't count here.
+const OTHER=l=>l==='Darien'?'Westmont':'Darien';
+const away=r=>!!(r&&r.made&&r.made.at&&r.made.at!==r.location);
 function rows(){return DATA.filter(r=>loc==='all'||r.location===loc)}
 function byDay(rs){const m={};rs.forEach(r=>(m[r.event_date]=m[r.event_date]||[]).push(r));Object.values(m).forEach(a=>a.sort((x,y)=>x.event_time.localeCompare(y.event_time)));return m}
 const showLoc=false;
 let cday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date(yy,mm-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''} ${newAge(r)}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span></button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
+  return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''}${away(r)?' away':''} ${newAge(r)}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span>${away(r)?`<span class="awt">Made at ${esc(r.made.at)}</span>`:''}</button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
 /* iPhone printing: build a PDF and hand it to the phone's Share/Print sheet */
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function loadH2P(){return window.html2pdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
@@ -601,7 +609,7 @@ function alertPick(){const b=$('#cpd .cpsub');if(b){b.textContent='Pick at least
 function printCal(ks){const all=ks.flatMap(k=>CAL.days[k]);const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const day=k=>{const rs=[...CAL.days[k]].sort((a,b)=>String(a.event_time).localeCompare(String(b.event_time)));
     return `<table class="pcal"><thead><tr><th colspan="5">${dLbl(k)} <span>(${rs.length} · ${fm(rs.reduce((a,r)=>a+r.amount,0))})</span></th></tr></thead><tbody>${rs.map(r=>{const c=coldOf(r);
-      return `<tr><td>${esc(ft(r.event_time))}</td><td>#${esc(r.ticket)}</td><td>${c==='cold'?'❄ ':c==='doubt'?'❄? ':''}${esc(r.customer||'')}</td><td>${esc(r.order_type||'')}</td><td class="r">${fm(r.amount)}</td></tr>`}).join('')}</tbody></table>`};
+      return `<tr${away(r)?' class="away"':''}><td>${esc(ft(r.event_time))}</td><td>#${esc(r.ticket)}</td><td>${c==='cold'?'❄ ':c==='doubt'?'❄? ':''}${esc(r.customer||'')}${away(r)?' · Made at '+esc(r.made.at):''}</td><td>${esc(r.order_type||'')}</td><td class="r">${fm(r.amount)}</td></tr>`}).join('')}</tbody></table>`};
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(loc)} catering calendar</h1><p>Zazzo's Pizza &amp; Catering · ${ks.length} day${ks.length===1?'':'s'} · ${all.length} caterings · ${fm(all.reduce((a,r)=>a+r.amount,0))} · Printed ${esc(now)}</p></div></header><div class="ps-rule"></div>${ks.map(day).join('')}</div>`;
   printOut(`Zazzos ${loc} calendar`)}
 function render(){
@@ -679,10 +687,20 @@ function openOrder(r,old){
     if(!c.some(x=>/tax/i.test(x[0])))c=[...c.slice(0,-1),['Sales Tax',0],c[c.length-1]];
     const L=r.tlines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));const foot=ti>=0?L.slice(ti+1).filter(l=>!/^-{5}/.test(l)):[];
     return `<div class="ovch">${c.map(([l,v],i)=>`<div class="ovi${i===c.length-1?' ovtot':''}">${i===c.length-1?`<b>${esc(l)}</b>`:`<span>${esc(l)}</span>`}<span class="money">${v<0?'-'+fm(-v):fm(v)}</span></div>`).join('')}</div>${foot.length?`<div class="ovft">${foot.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}`})()}`;
-  PTK=r;$('#ovP').hidden=false;if(!old)markSeen(r);
+  PTK=r;$('#ovP').hidden=false;madeBtn(old?null:r);if(!old)markSeen(r);
   if(!$('#ov').open)$('#ov').showModal();
 }
 let PTK=null;
+function madeBtn(r){const b=$('#ovM');$('#ovF').classList.toggle('three',!!r);if(!r||!r.id){b.hidden=true;return}
+  const o=OTHER(r.location);b.hidden=false;b.dataset.at=o;b.setAttribute('aria-pressed',String(away(r)));b.textContent=away(r)?'✓ Made at '+o:o}
+$('#ovM').addEventListener('click',async()=>{const r=PTK;if(!r||!r.id)return;const b=$('#ovM');b.disabled=true;
+  const made=away(r)?null:{at:b.dataset.at,by:ME,ts:new Date().toISOString()};
+  const all=[...(r._all||[]).filter(i=>!(i&&i.__made)),...(made?[{__made:made}]:[])];
+  const{error}=await db.from(T).update({items:all}).eq('id',r.id);b.disabled=false;
+  if(error){syncMsg('Could not save that. Check the connection.',6000);return}
+  r._all=all;r.made=made;r.raw=all.filter(i=>!(i&&(i.__prev||i.__cancel||i.__seen)));madeBtn(r);
+  const d=DATA.find(x=>x.id===r.id);if(d&&d!==r){d._all=all;d.made=made;d.raw=r.raw}
+  render();if(route==='breakdown')renderBreakdown();PREP_SYNC()});
 // opening a new ticket (anywhere, by anyone) marks it seen; the New tickets tile stops flashing once all of today's are opened
 let ME='';
 async function markSeen(r){if(!r||!r.id||r.seen||newAge(r)!=='n1')return;const seen={at:new Date().toISOString(),by:ME};r.seen=seen;
@@ -703,7 +721,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(
     <button type="button" class="btn" data-print="${b.dataset.new}" style="width:100%">Print new items</button>`;
   if(!$('#ov').open)$('#ov').showModal()},true);
 $('#ovX').addEventListener('click',()=>$('#ov').close());
-$('#ov').addEventListener('close',()=>{$('#ovP').hidden=true;PTK=null;if(route==='new')renderNw()});
+$('#ov').addEventListener('close',()=>{$('#ovP').hidden=true;madeBtn(null);PTK=null;if(route==='new')renderNw()});
 $('#ovP').addEventListener('click',()=>{const r=PTK;if(!r)return;
   const L=r.tlines&&r.tlines.length?r.tlines:null;
   const body=L?`<div class="tkp">${L.map(l=>`<div${HLRE.test(l)?' class="hlt"':''}>${esc(l)||'&nbsp;'}</div>`).join('')}</div>`:`<div class="tkp2">${$('#ovb').innerHTML}</div>`;
@@ -741,7 +759,7 @@ $('#imGo').addEventListener('click',async()=>{
   const L=$('#imLoc').value,ts=new Date().toISOString();$('#imGo').disabled=true;
   const rowsUp=parsed.map(p=>{const m=[...DATA,...CXL].find(m=>m.location===L&&m.ticket===p.ticket);let prev=m?m.prev:[];
     if(m&&tkSig(m.event_date,m.event_time,m.order_type,m.amount,m.tlines)!==tkSig(p.date,p.time,p.type||'Delivery',p.amount,m.tlines?p.lines:null))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
-    return{location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[]),...(m&&m.seen?[{__seen:m.seen}]:[])],updated_at:ts}});
+    return{location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[]),...(m&&m.seen?[{__seen:m.seen}]:[]),...(m&&m.made?[{__made:m.made}]:[])],updated_at:ts}});
   const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
   if(error){err('Import failed: '+error.message);$('#imGo').disabled=false;return}
   {const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await markCancelled(ids,ts)}
@@ -814,6 +832,7 @@ function tally(os){
   const food={},sauce={},checks=[];let missing=0;
   const addS=(n,q)=>{sauce[n]=(sauce[n]||0)+q};
   for(const o of os){
+    if(away(o))continue;
     if(!Array.isArray(o.items)||!o.items.length){missing++;continue}
     const cl=o.items.map(raw=>({raw,c:cleanItem(raw)})).filter(x=>x.c);
     for(const x of cl)if(/sausage (&|and) peppers?|wing/i.test(x.c.item)&&/^(x-?large|xl|extra large)$/i.test(String(x.c.size).trim()))x.c.size='Large';
@@ -1159,6 +1178,8 @@ function printSheet(lbl,os){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
 function card(lbl,os,cls){
+    const AW=os.filter(away);
+    const awHTML=AW.length?`<div class="awy">${AW.map(o=>`<div class="awh">#${esc(o.ticket)} ${esc(String(o.customer||'').split(',')[0])} · Made at ${esc(o.made.at)}</div>${(o.items||[]).filter(i=>i&&i.name).map(i=>`<div class="awi">${esc(i.qty??'')} ${esc(i.name)}${i.more?' '+esc(i.more):''}${(i.mods||[]).length?' · '+i.mods.map(esc).join(', '):''}</div>`).join('')}`).join('')}</div>`:'';
     const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
     const groups=cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]];
     const {missing,checks}=tally(os);
@@ -1185,7 +1206,7 @@ function card(lbl,os,cls){
     const col=!/combo/.test(cls),op=!col||BOPEN.has(lbl);
     const pst=(()=>{if(!col||!os[0])return '';const rs=PREP.filter(x=>x.store===loc&&x.prep_date===os[0].event_date&&x.qty!=='0'&&!/^pizza\b/i.test(x.item));if(!rs.length)return '';return rs.every(x=>x.done_at||x.verified_at)?' pdone':' pnot'})();
     return `<section class="bday${cls}${col&&!op?' shut':''}${pst}"><h3${col?` class="bhd" data-bopen="${esc(lbl)}"`:''}><span>${lbl} <span class="dcnt">(${os.length} · ${fm(os.reduce((s,o)=>s+o.amount,0))})</span></span><small>${(()=>{const nw=col?os.filter(o=>newAge(o)):[];if(!nw.length)return '';const ni=PRINT_SETS.push({lbl:lbl+' · New items',os:nw,isNew:1})-1;return `<button class="newbtn ${nw.some(o=>newAge(o)==='n1')?'n1':'n2'}" data-new="${ni}" aria-label="New items for ${esc(lbl)}">New</button>`})()}<button class="prbtn" data-print="${pi}" aria-label="Print ${esc(lbl)}">Print</button>${col?`<span class="car">${op?'▴':'▾'}</span>`:''}</small></h3>${op?secs:''}
-    ${op?`${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div>`:''}</section>`}
+    ${op?`${checks.length?`<div class="chkbox"><b>Needs a look</b>${checks.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`:''}${missing?`<div class="bnone">${missing} order${missing>1?'s have':' has'} no item list yet. Re-import the report to add them.</div>`:''}<div class="bord">${ords}</div>${awHTML}`:''}</section>`}
 let brange='0';
 const BOPEN=new Set();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bopen]');if(!b||e.target.closest('[data-print]'))return;if(e.target.closest('[data-new]'))return;const k=b.dataset.bopen;BOPEN.has(k)?BOPEN.delete(k):BOPEN.add(k);renderBreakdown()});
@@ -1335,7 +1356,7 @@ $('#upGo').addEventListener('click',async()=>{
     if(!s.rows.length||!s.store||(s.said&&s.said!==s.store))continue;
     const rowsUp=s.rows.map(p=>{const m=[...DATA,...CXL].find(m=>m.location===s.store&&m.ticket===p.ticket);let prev=m?m.prev:[];
       if(m&&s.changed&&s.changed.has(p.ticket))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
-      return{location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[]),...(m&&m.seen?[{__seen:m.seen}]:[])],updated_at:ts}});
+      return{location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[]),...(m&&m.seen?[{__seen:m.seen}]:[]),...(m&&m.made?[{__made:m.made}]:[])],updated_at:ts}});
     const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
     if(error){fail=error.message;break}saved+=rowsUp.length;
     if(s.gone&&s.gone.length)removed+=await markCancelled(s.gone,ts);

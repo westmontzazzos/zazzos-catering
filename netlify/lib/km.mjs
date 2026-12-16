@@ -144,12 +144,13 @@ export async function runSync(by) {
       let prev = (ex && mark(ex.items, '__prev')) || [];
       const isNew = !ex;
       const changed = !!ex && tkSig(ex.event_date, ex.event_time, ex.order_type, ex.amount, exLines || null) !== tkSig(p.date, p.time, p.type || 'Delivery', p.amount, exLines ? p.lines : null);
-      if (changed) prev = [{ at: ts, row: { event_date: ex.event_date, event_time: ex.event_time, order_type: ex.order_type, amount: ex.amount, customer: ex.customer, items: (ex.items || []).filter(i => !(i && typeof i === 'object' && ('__prev' in i || '__cancel' in i || '__seen' in i))) } }, ...prev].slice(0, 10);
+      if (changed) prev = [{ at: ts, row: { event_date: ex.event_date, event_time: ex.event_time, order_type: ex.order_type, amount: ex.amount, customer: ex.customer, items: (ex.items || []).filter(i => !(i && typeof i === 'object' && ('__prev' in i || '__cancel' in i || '__seen' in i || '__made' in i))) } }, ...prev].slice(0, 10);
       if (ex && mark(ex.items, '__cancel')) out.reopened++;
       if (isNew) { out.new++; bs.new++; } else if (changed) { out.changed++; bs.changed++; } else out.same++;
       const seen = ex && mark(ex.items, '__seen');
+      const made = ex && mark(ex.items, '__made');
       up.push({ location: loc, ticket: tk, event_date: p.date, event_time: p.time, order_type: p.type || 'Delivery', amount: p.amount, customer: p.customer || null,
-        items: [...(p.items || []), ...(p.check ? [{ __check: p.check }] : []), ...(p.charges ? [{ __charges: p.charges }] : []), ...(p.lines ? [{ __ticket: p.lines }] : []), ...(prev.length ? [{ __prev: prev }] : []), ...(seen ? [{ __seen: seen }] : []),
+        items: [...(p.items || []), ...(p.check ? [{ __check: p.check }] : []), ...(p.charges ? [{ __charges: p.charges }] : []), ...(p.lines ? [{ __ticket: p.lines }] : []), ...(prev.length ? [{ __prev: prev }] : []), ...(seen ? [{ __seen: seen }] : []), ...(made ? [{ __made: made }] : []),
           { __km: { last_edited: t.last_edited || null, store_code: t.store_code, synced: ts } }],
         updated_at: ts });
     }
