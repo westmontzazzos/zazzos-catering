@@ -23,7 +23,8 @@ export async function runCheck(by) {
   if (out.missing.length) { await log({ kind: 'check', ok: false, detail: out }).catch(() => {}); return out; }
   try {
     const st = await km('/api/v1/stores');
-    out.stores_status = st.status; out.stores_code = st.body?.code || null; out.request_id = st.reqId;
+    out.stores_status = st.status; out.stores_code = st.body?.code || null; out.request_id = st.reqId || st.body?.request_id || null;
+    out.id_looks_like_uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env('KM_CLIENT_ID'));
     out.stores = (st.body?.data || []).map(s => ({ code: s.store_code, name: s.name, tz: s.time_zone, last_upload_at: s.last_upload_at, order_types: (s.order_types || []).map(o => `${o.code}:${o.name}:${o.category}`) }));
     out.notices = st.body?.notices || [];
     if (st.status === 200) {
