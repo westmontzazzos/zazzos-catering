@@ -1,7 +1,7 @@
-// Timer: Kitchen Magic check every 5 minutes.
+// Timer: Kitchen Magic sync every 5 minutes.
 // If Kitchen Magic last said "unauthorized", the timer waits (Kitchen Magic says never retry a 401);
 // a manager's 5-tap Sync now tries again.
-import { runCheck, envGet } from '../lib/km.mjs';
+import { runSync, envGet } from '../lib/km.mjs';
 const SB = 'https://bkrgefddyculihfdhjwb.supabase.co';
 export default async () => {
   try {
@@ -9,6 +9,6 @@ export default async () => {
     const last = r.ok ? (await r.json())[0] : null;
     if (last && last.detail && last.detail.stores_status === 401) return new Response('paused: unauthorized');
   } catch {}
-  await runCheck('timer'); return new Response('ok');
+  await runSync('timer'); return new Response('ok');
 };
 export const config = { schedule: '*/5 * * * *' };

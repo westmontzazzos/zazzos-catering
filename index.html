@@ -484,7 +484,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.22 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.23 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -531,7 +531,7 @@ async function load(){if(!AUTHED)return;
   err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
 }
 function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel),sv=its.find(i=>i&&i.__seen);
-  return{...r,_all:its,seen:sv?sv.__seen:null,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel||i.__seen))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel||i.__seen))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
+  return{...r,_all:its,seen:sv?sv.__seen:null,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel||i.__seen))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel||i.__seen||i.__km))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
 // what counts as a change: the ticket itself (not the Print: time or the loyalty footer)
 // Real changes only: date, time, pickup/delivery, customer/address/notes, and the items (qty + names + mods).
 // Ignored: who took it, print time, payment/card lines, balances, prices, fees, tips, totals, loyalty footer.
@@ -1546,9 +1546,10 @@ function syncMsg(t,ms){let m=$('#syncMsg');if(!m){document.body.insertAdjacentHT
 document.querySelector('header .logo')?.addEventListener('click',async()=>{if(!AUTHED)return;const n=Date.now();LOGO_T=LOGO_T.filter(x=>n-x<2500);LOGO_T.push(n);if(LOGO_T.length<5)return;LOGO_T=[];
   syncMsg('Syncing…');const{data}=await db.auth.getSession();const tok=data&&data.session&&data.session.access_token;
   try{const r=await fetch('/.netlify/functions/km-run',{method:'POST',headers:{Authorization:'Bearer '+tok}});const o=await r.json();
-    if(!r.ok||o.stores_status!==200){syncMsg('Kitchen Magic did not answer'+(o.stores_code?' ('+esc(o.stores_code)+')':o.error?' ('+esc(o.error)+')':o.missing&&o.missing.length?' (missing '+esc(o.missing.join(', '))+')':'')+'.',8000);return}
-    const per=o.tickets_by_store||{},names={};(o.stores||[]).forEach(s=>names[s.code]=s.name);
-    syncMsg('Kitchen Magic connected · '+Object.keys(per).map(k=>esc(names[k]||k)+' '+per[k]).join(' · ')+' open tickets · receipts '+(o.receipt_status===200?'on':'OFF')+'<br><small>Checked '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</small>',10000);await load()}
+    if(!r.ok||o.stores_status!==200||o.error){syncMsg('Sync did not finish'+(o.stores_code?' ('+esc(o.stores_code)+')':o.error?' ('+esc(o.error)+')':o.missing&&o.missing.length?' (missing '+esc(o.missing.join(', '))+')':'')+'.',9000);return}
+    const bits=[o.new+' new',o.changed+' changed'];if(o.flagged)bits.push(o.flagged+' to verify');if(o.reopened)bits.push(o.reopened+' back');
+    const warn=[...(o.stale&&o.stale.length?['Not current: '+o.stale.join(', ')]:[]),...(o.parse_failed&&o.parse_failed.length?['Could not read '+o.parse_failed.join(', ')]:[]),...(o.held_back||[]),...(o.complete===false?['List was incomplete, nothing flagged']:[])];
+    syncMsg('Synced · '+esc(bits.join(' · '))+(warn.length?'<br><small>'+esc(warn.join(' · '))+'</small>':'')+'<br><small>'+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</small>',10000);await load()}
   catch(e){syncMsg('Sync failed. Check the connection.',6000)}});
 boot();
 }
