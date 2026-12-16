@@ -281,6 +281,10 @@ body{background:#fff;color:#161616}
 <style>
 .hd{display:flex;gap:12px;align-items:center}
 .screen{display:none}.screen.on{display:block}
+.lgn{margin:12px 16px;padding:16px;background:#fff;border:1px solid #EFEDEA;border-radius:14px;box-shadow:var(--sh);display:grid;gap:12px;max-width:420px}
+.lgn label{display:grid;gap:6px;font-weight:600;font-size:14px}.lgn input{min-height:48px;font-size:16px}.lgn .btn{min-height:48px;width:100%;justify-content:center}.lgE{color:#E31010;font-weight:600;min-height:1.2em}
+.lgout{display:flex;justify-content:center;margin:28px 16px 8px}.lgout .btn{min-height:40px;font-size:13px}
+@media(min-width:900px){#s-login{max-width:900px;margin-left:auto;margin-right:auto}}
 .tile.soon{background:var(--cell);color:var(--ink);border:2px dashed var(--line);box-shadow:none}
 </style>
 <header class="top">
@@ -289,12 +293,23 @@ body{background:#fff;color:#161616}
 </header>
 <div class="msg" id="msg"></div>
 
+<section class="screen" id="s-login">
+  <p class="lead">Sign in</p>
+  <div class="lgn">
+    <label>Username<input id="lgU" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@name"></label>
+    <label>Password<input id="lgP" type="password" autocomplete="current-password"></label>
+    <div class="lgE" id="lgE"></div>
+    <button type="button" class="btn" id="lgGo">Sign in</button>
+  </div>
+</section>
+
 <section class="screen" id="s-home">
   <p class="lead">Pick a store</p>
   <div class="pick">
     <button class="tile" data-go="darien"><b>Darien</b><span id="cntDarien">&nbsp;</span></button>
     <button class="tile alt" data-go="westmont"><b>Westmont</b><span id="cntWestmont">&nbsp;</span></button>
   </div>
+  <div class="lgout"><button type="button" class="btn ghost" id="lgOut">Sign out</button></div>
 </section>
 
 <style>
@@ -465,7 +480,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.18 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.19 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -473,7 +488,10 @@ body{background:#fff;color:#161616}
 {
 const SB_URL='https://bkrgefddyculihfdhjwb.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrcmdlZmRkeWN1bGloZmRoandiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNzM0ODEsImV4cCI6MjA5NTk0OTQ4MX0.YhIsgS3IkRyTSeVG011EPqhZvX0UbR-tXcCLGoOSMEI';
-const db=supabase.createClient(SB_URL,SB_KEY);
+const EMB0=new URLSearchParams(location.search).get('app')==='darien';
+// Inside the Darien app the sign-in comes from the Darien app (it keeps it fresh); on its own it stays signed in until Sign out
+const db=supabase.createClient(SB_URL,SB_KEY,EMB0?{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}:{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+let AUTHED=false;
 const T='catering_orders';
 let PREP_SYNC=null,SHARE=false,PREP=[],PSTAFF=[],PREP_LOADED=false;
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -503,7 +521,7 @@ function updPop(rows,key){const u=lastUpload(rows);if(!u||document.getElementByI
   const d=new Date(u+'Z');const txt=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   document.body.insertAdjacentHTML('beforeend',`<div id="upd" role="dialog" aria-modal="true"><div><h2>Updated</h2><p>${txt}</p><button type="button" id="updOk">Acknowledge</button></div></div>`);
   document.getElementById('updOk').addEventListener('click',()=>{try{localStorage.setItem(key,u)}catch(e){}document.getElementById('upd').remove()})}
-async function load(){
+async function load(){if(!AUTHED)return;
   const{data,error}=await db.from(T).select('*').order('event_date').order('event_time');
   if(error){err('Could not load caterings: '+error.message);return}
   err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
@@ -735,7 +753,7 @@ $('#prev').addEventListener('click',()=>calStep(-1));$('#next').addEventListener
 $('#cPastBtn').addEventListener('click',()=>{CPAST=!CPAST;render()});
 $('#cPrintBtn').addEventListener('click',openCalPrint);
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render()});
-db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe();
+let LIVE=false;function liveOn(){if(LIVE)return;LIVE=true;db.channel('catering').on('postgres_changes',{event:'*',schema:'public',table:T},()=>load()).subscribe()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 const SZ=s=>{const m=String(s).match(/^(\d+)/);if(m)return +m[1];const o={small:1,medium:2,large:3,'x-large':4,'half pan':5,'small pan':5,'large pan':6,'x-large pan':7,'full pan':8,lb:0};return o[String(s).toLowerCase()]??50};
 // Prep rules from the kitchen chart: pieces per pan / per lb / bags per salads
@@ -1470,7 +1488,7 @@ const STORES={darien:'Darien',westmont:'Westmont'};
 /* Inside the Darien app (?app=darien): Back always shows; at the first screen Back and Home leave to the Darien home */
 const EMBED=new URLSearchParams(location.search).get('app')==='darien';
 function leaveToDarien(){try{parent.postMessage({zpExit:1},'*')}catch(e){}}
-function go(){
+function go(){if(!AUTHED){showLogin();return}
   const h=location.hash.slice(1).toLowerCase(),[s,page]=h.split('-');
   const store=STORES[s];
   let scr='home';
@@ -1501,7 +1519,23 @@ $('#back').addEventListener('click',()=>{if(EMBED&&route==='home'){leaveToDarien
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{if(EMBED){leaveToDarien();return}location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
-go();load();
+/* Sign-in */
+function showLogin(){route='login';document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-login'));$('#back').hidden=!EMBED;$('#upBtn').hidden=true;$('#ttl').textContent='Catering';$('#sub').textContent='Sign in';setTimeout(()=>{const u=$('#lgU');if(u&&!u.value)u.focus()},50)}
+function start(){AUTHED=true;$('#lgOut').parentElement.hidden=EMBED;liveOn();go();load()}
+async function signIn(){const u=String($('#lgU').value||'').trim().replace(/^@/,'').toLowerCase(),pw=$('#lgP').value||'';
+  if(!u||!pw){$('#lgE').textContent='Type your username and password.';return}
+  $('#lgGo').disabled=true;const{error}=await db.auth.signInWithPassword({email:u+'@zazzos.local',password:pw});$('#lgGo').disabled=false;
+  if(error){$('#lgE').textContent='Wrong username or password.';return}$('#lgE').textContent='';$('#lgP').value='';start()}
+$('#lgGo').addEventListener('click',signIn);$('#lgP').addEventListener('keydown',e=>{if(e.key==='Enter')signIn()});
+$('#lgOut').addEventListener('click',async()=>{await db.auth.signOut();AUTHED=false;location.hash='';location.reload()});
+let gotSess=null;
+addEventListener('message',async e=>{if(!EMBED||e.source!==parent||!e.data||!e.data.zpSession)return;const s=e.data.zpSession;
+  const{error}=await db.auth.setSession({access_token:s.access_token,refresh_token:s.refresh_token});if(gotSess){gotSess(!error);gotSess=null}else if(!error&&!AUTHED)start()});
+async function boot(){
+  if(EMBED){const ok=await new Promise(res=>{gotSess=res;try{parent.postMessage({zpNeedSession:1},'*')}catch(e){}setTimeout(()=>{if(gotSess){gotSess=null;res(false)}},4000)});
+    setInterval(()=>{try{parent.postMessage({zpNeedSession:1},'*')}catch(e){}},30*60*1000);if(ok){start();return}}
+  const{data}=await db.auth.getSession();if(data&&data.session){start();return}showLogin()}
+boot();
 }
 </script>
 </body></html>
