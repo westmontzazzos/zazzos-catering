@@ -10,7 +10,7 @@ async function km(path) {
   try {
     const r = await fetch(base + path, { headers: { 'X-KitchenMagic-Client-Id': env('KM_CLIENT_ID'), 'Authorization': 'Bearer ' + env('KM_CLIENT_KEY') }, signal: ctl.signal });
     let body = null; try { body = await r.json(); } catch {}
-    return { status: r.status, body, reqId: r.headers.get('x-request-id'), remaining: r.headers.get('ratelimit-remaining') };
+    return { status: r.status, body, reqId: r.headers.get('x-request-id'), remaining: r.headers.get('ratelimit-remaining'), www: r.headers.get('www-authenticate') };
   } finally { clearTimeout(t); }
 }
 
@@ -24,6 +24,10 @@ export async function runCheck(by) {
   try {
     const st = await km('/api/v1/stores');
     out.stores_status = st.status; out.stores_code = st.body?.code || null; out.request_id = st.reqId || st.body?.request_id || null;
+    { const k = env('KM_CLIENT_KEY'), b = env('KM_BASE_URL');
+      out.key_check = { length: k.length, has_space: /\s/.test(k), starts_with_bearer: /^bearer/i.test(k), has_quotes: /["']/.test(k) };
+      out.base_check = { https: /^https:\/\//.test(b), host: (b.match(/^https?:\/\/([^\/]+)/) || [])[1] || null, has_path: /^https?:\/\/[^\/]+\/./.test(b) };
+      out.km_time_utc = new Date().toISOString(); out.www_authenticate = st.www || null; out.error_detail = st.body?.detail || null; }
     out.id_looks_like_uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env('KM_CLIENT_ID'));
     out.stores = (st.body?.data || []).map(s => ({ code: s.store_code, name: s.name, tz: s.time_zone, last_upload_at: s.last_upload_at, order_types: (s.order_types || []).map(o => `${o.code}:${o.name}:${o.category}`) }));
     out.notices = st.body?.notices || [];
