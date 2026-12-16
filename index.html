@@ -222,6 +222,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
   .ps3 tr.st th,.ps3 tr.st td{font-weight:600;border-top:1px solid #E2E0DC;padding-top:6px}.ps3 tr.sr th{font-weight:400;color:#555153;padding-left:18pt}.ps3 tbody{page-break-inside:avoid}.ps3 tbody.stot tr.st th,.ps3 tbody.stot tr.st td{border-top:2px solid #161616}
   .ps-r td b,.ps-r td small{display:block}.ps-r td small{font-size:8.5pt;color:#555153}.ps-r tfoot td{border-top:2px solid #161616;font-weight:600}.ps-note{font-size:8.5pt;color:#555153;margin:6px 0 0}
   .pkh{background:#E2E0DC;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pbk{page-break-before:always;break-before:page}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
@@ -259,6 +260,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bday.pdone>h3{background:#1E8449!important;color:#fff}.bday.pnot>h3{background:var(--red)!important;color:#fff}.bday.pdone>h3 *,.bday.pnot>h3 *{color:#fff}.bday>h3 .newbtn,.bday>h3 .newbtn *{color:#161616!important}.bhd small .prbtn{margin-left:0}.bhd small{gap:6px}.newbtn{padding:4px 8px}.bhd>span{white-space:normal;overflow:visible}.bday.pdone .prbtn,.bday.pnot .prbtn{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
+.bpbar{padding-top:0;padding-bottom:4px}#bPrintBtn{width:100%}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
 .rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .rb{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:3px}.rb .rh,.rb .rl{display:flex;justify-content:space-between;gap:10px}.rb .rh{font-weight:800;font-size:16px}.rb .rl{font-size:15px;color:var(--mut);padding-left:14px}.rb .rl .money{color:var(--ink)}.rb.rtot{border-top:2px solid var(--ink)}
@@ -438,6 +440,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
   <button class="rtile" id="bPastBtn" type="button">Past</button>
   <button class="rtile" id="bShareBtn" type="button">Share</button>
 </div>
+<div class="bar bpbar"><button class="rtile" id="bPrintBtn" type="button">Print days</button></div>
 <div class="bdw" id="bout"></div>
 </section>
 
@@ -489,7 +492,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.31 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.32 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -613,6 +616,22 @@ function openCalPrint(){if(!CAL.ks.length){err('No caterings to print.');return}
     if(id==='cpAll'){cbs().forEach(c=>c.checked=true);return}
     if(id==='cpNone'){cbs().forEach(c=>c.checked=false);return}
     if(id==='cpGo'){const ks=cbs().filter(c=>c.checked).map(c=>c.value);if(!ks.length){alertPick();return}box.remove();printCal(ks)}})}
+// Prep: print several days at once, each day on its own pages
+function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)),ks=Object.keys(days).sort();
+  if(!ks.length){err('No upcoming caterings to print.');return}
+  document.body.insertAdjacentHTML('beforeend',`<div id="cpd"><div><h2>Print prep</h2><p class="cpsub">Pick the days</p>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpAll">Select all</button><button type="button" class="btn ghost" id="cpNone">Clear</button></div>
+    <div class="cplist">${ks.map(k=>`<label class="cpday"><input type="checkbox" value="${k}"><span>${dLbl(k)}</span><small>${days[k].length} order${days[k].length===1?'':'s'}</small></label>`).join('')}</div>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button><button type="button" class="btn" id="cpGo">Print</button></div></div></div>`);
+  const box=$('#cpd'),cbs=()=>[...box.querySelectorAll('.cplist input')];
+  box.addEventListener('click',e=>{const id=e.target.id;
+    if(e.target===box||id==='cpX'){box.remove();return}
+    if(id==='cpAll'){cbs().forEach(c=>c.checked=true);return}
+    if(id==='cpNone'){cbs().forEach(c=>c.checked=false);return}
+    if(id==='cpGo'){const sel=cbs().filter(c=>c.checked).map(c=>c.value);if(!sel.length){alertPick();return}box.remove();
+      $('#printArea').innerHTML=sel.map((k,i)=>`<div class="${i?'pbk':''}">${printSheet(dayLabel(k),days[k],true)}</div>`).join('');
+      printOut(`Zazzos ${loc} prep ${sel.length} day${sel.length===1?'':'s'}`)}})}
+$('#bPrintBtn').addEventListener('click',openPrepPrint);
 function alertPick(){const b=$('#cpd .cpsub');if(b){b.textContent='Pick at least one day';b.style.color='#E31010'}}
 function printCal(ks){const all=ks.flatMap(k=>CAL.days[k]);const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const day=k=>{const rs=[...CAL.days[k]].sort((a,b)=>String(a.event_time).localeCompare(String(b.event_time)));
@@ -1157,7 +1176,7 @@ function whereFrom(os){
 }
 let PRINT_SETS=[];
 const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^pizza/i.test(Array.isArray(r)?r[0]:catName(r.item,r.sub))):rows;
-function printSheet(lbl,os){
+function printSheet(lbl,os,ret){
   const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
   const PGROUPS=(cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]]).map(([gt,gos])=>{const t=tally(gos);const ds={};Object.keys(t.sauce).forEach(n=>{const k=sName(n);ds[k]=(ds[k]||0)+t.sauce[n]});
     return [gt,{tot:noPz(dayTotals(t.food).concat(Object.keys(ds).map(k=>[k,fq(ds[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd:whereFrom(gos),sauce:t.sauce,sn:Object.keys(t.sauce).sort((a,b)=>sName(a).localeCompare(sName(b)))}]});
@@ -1170,7 +1189,7 @@ function printSheet(lbl,os){
   const sum=os.reduce((s,o)=>s+o.amount,0);
   const sn=Object.keys(sauce).sort((a,b)=>sName(a).localeCompare(sName(b)));
   const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  $('#printArea').innerHTML=`
+  const html=`
   <div class="ps">
     <header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(lbl)}</h1><p>Zazzo's Pizza &amp; Catering · ${esc(loc)} · Catering prep sheet · Printed ${esc(now)}</p></div></header>
     <div class="ps-rule"></div>
@@ -1187,6 +1206,8 @@ function printSheet(lbl,os){
     `).join('')}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   </div>`;
+  if(ret)return html;
+  $('#printArea').innerHTML=html;
   printOut(`Zazzos ${loc} prep ${lbl}`)
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;e.preventDefault();e.stopPropagation();const s=PRINT_SETS[+b.dataset.print];if(s)printSheet(s.lbl,s.os)},true);
