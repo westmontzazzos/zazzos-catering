@@ -84,9 +84,10 @@
       seen.add(ticket);
       const body = text.slice(h.end, i + 1 < hits.length ? hits[i + 1].at : undefined);
       let H = +hh % 12; if (ap.toLowerCase() === 'pm') H += 12;
-      const type = /\*+\s*(PICK\s*UP|TO\s*GO)\s*\*+/i.test(body) ? 'Pickup'
-        : /\*+\s*DELIVERY\s*\*+/i.test(body) ? 'Delivery'
-        : /\*+\s*DINE\s*IN\s*\*+/i.test(body) ? 'Dine-in' : null;
+      // also online orders: "*** ONL-PICKUP ***", "*** ONL-DELIVERY ***"
+      const type = /\*+\s*(?:[A-Z]{2,4}[-\s])?(PICK\s*UP|TO\s*GO|CARRY\s*OUT)\s*\*+/i.test(body) ? 'Pickup'
+        : /\*+\s*(?:[A-Z]{2,4}[-\s])?DELIVERY\s*\*+/i.test(body) ? 'Delivery'
+        : /\*+\s*(?:[A-Z]{2,4}[-\s])?DINE[-\s]*IN\s*\*+/i.test(body) ? 'Dine-in' : null;
       const lines = body.split('\n').map(tidy).filter(Boolean);
       const bad = l => /^(\*|Visa|MasterCard|Amex|Discover|House Account|Print:|Required:|Assigned|https?:|Page \d|-{5})/i.test(l);
       let customer = '';

@@ -153,11 +153,11 @@ export async function runSync(by) {
         updated_at: ts });
     }
     for (let i = 0; i < up.length; i += 50) await sb('catering_orders?on_conflict=location,ticket', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(up.slice(i, i + 50)) });
-    // tickets that dropped off Kitchen Magic's list: fired (past its print time) = fine; before print time = Cancelled to verify
+    // tickets that dropped off Kitchen Magic's list: due today = went active, fine; due a later day = Cancelled to verify
     if (complete) {
       for (const loc of ['Darien', 'Westmont']) {
         if (out.stale.includes(loc) || !Object.values(LOC).includes(loc)) continue;
-        const gone = existing.filter(r => r.location === loc && r.ticket && !seenKeys.has(loc + '|' + r.ticket) && !mark(r.items, '__cancel') && r.event_date >= now.date && (() => { const pa = printAt(mark(r.items, '__ticket')); return pa ? now.stamp < pa : r.event_date > now.date; })());
+        const gone = existing.filter(r => r.location === loc && r.ticket && !seenKeys.has(loc + '|' + r.ticket) && !mark(r.items, '__cancel') && r.event_date > now.date); // today's tickets leave the deferred list when they go active (online orders early): never flag those
         const future = existing.filter(r => r.location === loc && r.event_date >= now.date && !mark(r.items, '__cancel')).length;
         if (gone.length > Math.max(5, Math.ceil(future * 0.3))) { out.held_back = (out.held_back || []).concat([`${loc}: ${gone.length} would be flagged, held back`]); continue; }
         for (const r of gone) {
