@@ -462,7 +462,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.15 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.16 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -508,8 +508,16 @@ async function load(){
 function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel);
   return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
 // what counts as a change: the ticket itself (not the Print: time or the loyalty footer)
-function tkSig(date,time,type,amount,lines){const L=lines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));
-  return JSON.stringify([date,String(time).slice(0,5),type,Number(amount).toFixed(2),(ti>=0?L.slice(0,ti+1):L).filter(l=>!/^Print:/i.test(l)&&!/^\d+\/\d+\/\d+\s+\d+:\d+\s*(am|pm)\b/i.test(l)&&!/^\*{4,}\s*\d*$/.test(l.trim()))])}// ignore who took the order and masked card lines
+// Real changes only: date, time, pickup/delivery, customer/address/notes, and the items (qty + names + mods).
+// Ignored: who took it, print time, payment/card lines, balances, prices, fees, tips, totals, loyalty footer.
+const PAYRE=/^(visa|master\s*card|mastercard|amex|american express|discover|cash|check|house account|gift card|credit|debit)\b|\(balance|^\*{3,}\s*\d*$|^balance owing/i;
+function realLines(lines){const L=(lines||[]).map(l=>String(l).trim());const ds=L.map((l,i)=>/^-{5,}/.test(l)?i:-1).filter(i=>i>=0);
+  const head=(ds.length?L.slice(0,ds[0]):L.slice(0,L.findIndex(l=>/^Subtotal\b/i.test(l))>=0?L.findIndex(l=>/^Subtotal\b/i.test(l)):L.length))
+    .filter((l,i)=>i>0&&l&&!/^Print:|^Required:/i.test(l)&&!/^\d+\/\d+\/\d+\s+\d+:\d+\s*(am|pm)\b/i.test(l)&&!PAYRE.test(l)&&!/^-?\$?[\d,]+\.\d{2}$/.test(l));
+  const body=ds.length>1?L.slice(ds[0]+1,ds[1]):ds.length?L.slice(ds[0]+1):[];
+  const items=body.filter(l=>l&&!/^(delivery fee|delivery charge|credit card fee|service charge|gratuity|tip)\b/i.test(l)).map(l=>l.replace(/\s+-?\(?\$?[\d,]+\.\d{2}\)?$/,''));
+  return [head,items]}
+function tkSig(date,time,type,amount,lines){return JSON.stringify([date,String(time).slice(0,5),type,lines?realLines(lines):Number(amount).toFixed(2)])}
 function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\d+)\s+\d+:\d+\s*(am|pm)\s+(.+)$/i);return m?{who:m[3],on:m[1]}:null}
 async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
   const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
