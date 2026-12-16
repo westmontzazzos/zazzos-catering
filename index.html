@@ -181,6 +181,7 @@ body{background:#fff;color:#161616}
 .chg{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;text-align:left;color:var(--ink)}.chg>b{font:400 18px 'Bebas Neue',sans-serif;letter-spacing:.05em;color:#E31010}
 .chr{padding:6px 0;border-top:1px solid var(--line)}.chr:first-of-type{border-top:0}.chr small{display:block;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .chr div{font-size:14px;line-height:1.35;display:grid;grid-template-columns:84px 1fr}.chr div span{font-size:12px;color:var(--mut);font-weight:600}.chr div:not(.nw){color:var(--mut);text-decoration:line-through}.chr div:not(.nw) span{text-decoration:none}.chr .nw{font-weight:700}
+#syncMsg{position:fixed;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));z-index:90;background:#0D0D0D;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;max-width:92vw;text-align:center;box-shadow:var(--sh)}#syncMsg small{font-weight:400;opacity:.8}
 #printArea{display:none}
 @media print{
   @page{size:letter;margin:.5in .55in}
@@ -480,7 +481,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.19 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.20 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1535,6 +1536,16 @@ async function boot(){
   if(EMBED){const ok=await new Promise(res=>{gotSess=res;try{parent.postMessage({zpNeedSession:1},'*')}catch(e){}setTimeout(()=>{if(gotSess){gotSess=null;res(false)}},4000)});
     setInterval(()=>{try{parent.postMessage({zpNeedSession:1},'*')}catch(e){}},30*60*1000);if(ok){start();return}}
   const{data}=await db.auth.getSession();if(data&&data.session){start();return}showLogin()}
+/* Hidden Sync now: tap the Zazzo's logo 5 times quickly */
+let LOGO_T=[];
+function syncMsg(t,ms){let m=$('#syncMsg');if(!m){document.body.insertAdjacentHTML('beforeend','<div id="syncMsg"></div>');m=$('#syncMsg')}m.innerHTML=t;m.hidden=false;clearTimeout(syncMsg.t);if(ms)syncMsg.t=setTimeout(()=>{m.hidden=true},ms)}
+document.querySelector('header .logo')?.addEventListener('click',async()=>{if(!AUTHED)return;const n=Date.now();LOGO_T=LOGO_T.filter(x=>n-x<2500);LOGO_T.push(n);if(LOGO_T.length<5)return;LOGO_T=[];
+  syncMsg('Syncing…');const{data}=await db.auth.getSession();const tok=data&&data.session&&data.session.access_token;
+  try{const r=await fetch('/.netlify/functions/km-run',{method:'POST',headers:{Authorization:'Bearer '+tok}});const o=await r.json();
+    if(!r.ok||o.stores_status!==200){syncMsg('Kitchen Magic did not answer'+(o.stores_code?' ('+esc(o.stores_code)+')':o.error?' ('+esc(o.error)+')':o.missing&&o.missing.length?' (missing '+esc(o.missing.join(', '))+')':'')+'.',8000);return}
+    const per=o.tickets_by_store||{},names={};(o.stores||[]).forEach(s=>names[s.code]=s.name);
+    syncMsg('Kitchen Magic connected · '+Object.keys(per).map(k=>esc(names[k]||k)+' '+per[k]).join(' · ')+' open tickets · receipts '+(o.receipt_status===200?'on':'OFF')+'<br><small>Checked '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</small>',10000);await load()}
+  catch(e){syncMsg('Sync failed. Check the connection.',6000)}});
 boot();
 }
 </script>
