@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Zazzo's Catering</title>
 <meta name="theme-color" content="#0D0D0D">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -182,6 +182,8 @@ body{background:#fff;color:#161616}
 .chr{padding:6px 0;border-top:1px solid var(--line)}.chr:first-of-type{border-top:0}.chr small{display:block;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .chr div{font-size:14px;line-height:1.35;display:grid;grid-template-columns:84px 1fr}.chr div span{font-size:12px;color:var(--mut);font-weight:600}.chr div:not(.nw){color:var(--mut);text-decoration:line-through}.chr div:not(.nw) span{text-decoration:none}.chr .nw{font-weight:700}
 #syncMsg{position:fixed;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));z-index:90;background:#0D0D0D;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;max-width:92vw;text-align:center;box-shadow:var(--sh)}#syncMsg small{font-weight:400;opacity:.8}
+html,body{touch-action:manipulation}
+header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #printArea{display:none}
 @media print{
   @page{size:letter;margin:.5in .55in}
@@ -481,7 +483,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.20 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.21 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
