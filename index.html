@@ -483,7 +483,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.24 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.25 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -769,9 +769,11 @@ const CHART=[
   [/sausage (&|and) peppers?/i,{half:8,full:15},'links'],[/italian (roasted )?potato/i,{half:5,full:10,xl:15},'potatoes'],
   [/mashed/i,{xl:3},'bags powder'],[/wing tray|^wings?$/i,{half:36,xl:72},'wings']
 ];
+// "(50 1/2)" = 50 halves = 25 whole
+const PCN=sz=>{const m=String(sz).match(/^(\d+)\s*(pc|half-size)$/);return m?(m[2]==='half-size'?+m[1]/2:+m[1]):0};
 function totalFor(r){
   const n=r.qty,sz=String(r.size||'');let m;
-  if((m=sz.match(/^(\d+)\s*(pc|half-size)$/)))return String(n*+m[1]);
+  if(PCN(sz))return String(n*PCN(sz));
   if(/wings? tray/i.test(r.item)&&/^(small|large|half|xl|x-?large)/i.test(sz))return String(n*(/^(small|half)/i.test(sz)?36:72));
   if(/meatball/i.test(r.item)&&sz==='lb')return String(n*4);
   if(/^sausage$/i.test(r.item)&&sz==='lb')return String(n*2);
@@ -1027,8 +1029,8 @@ function dayTotals(food){
   const out=[];
   for(const k of Object.keys(g).sort((a,b)=>a.localeCompare(b))){
     const rs=g[k];let pcs=0,pcsOnly=true;
-    for(const r of rs){let m=String(r.size).match(/^(\d+)\s*(pc|half-size)$/);
-      if(m)pcs+=r.qty*+m[1];else if(/wings? tray/i.test(r.item))pcs+=r.qty*(/^(small|half)/i.test(r.size)?36:72);else if(!r.size&&/^(wings|broasted chicken|chicken)$/i.test(r.item))pcs+=r.qty;else pcsOnly=false}
+    for(const r of rs){
+      if(PCN(r.size))pcs+=r.qty*PCN(r.size);else if(/wings? tray/i.test(r.item))pcs+=r.qty*(/^(small|half)/i.test(r.size)?36:72);else if(!r.size&&/^(wings|broasted chicken|chicken)$/i.test(r.item))pcs+=r.qty;else pcsOnly=false}
     let v;
     if(/^bread/i.test(k)&&rs.every(r=>r.size==='dozen')){const dz=rs.reduce((s,r)=>s+r.qty,0);v=dz+' DZ'}
     else if(pcsOnly&&pcs&&!/^(bosco|pretzel|mozz|cheese bread)/i.test(k))v=String(pcs);
@@ -1083,7 +1085,7 @@ function mathFor(k,rows,pkgName,n,o){
   // regular ordered items: show the ticket's own line and any per-piece math
   const r=rows[0];let m;
   if(/wings? tray/i.test(r.item))return `${q} ${r.size} × ${/^(small|half)/i.test(r.size)?36:72} = ${q*(/^(small|half)/i.test(r.size)?36:72)}`;
-  if((m=String(r.size).match(/^(\d+)\s*(pc|half-size)$/)))return rows.map(x=>{const mm=String(x.size).match(/^(\d+)/);return `${x.qty} × ${mm?mm[1]:1}`}).join(' + ')+` = ${rows.reduce((s,x)=>s+x.qty*(+(String(x.size).match(/^(\d+)/)||[,1])[1]),0)}`;
+  if((m=String(r.size).match(/^(\d+)\s*(pc|half-size)$/)))return rows.map(x=>`${x.qty} × ${PCN(x.size)}`).join(' + ')+` = ${rows.reduce((s,x)=>s+x.qty*PCN(x.size),0)}`;
   if(/meatball/i.test(r.item)&&r.size==='lb')return `${q} lb × 4 = ${q*4}`;
   if(/catering package/i.test(r.item)){const ppl=rows.reduce((s,x)=>s+(+((String(x.detail).match(/for (\d+) people/)||[,0])[1])),0);return up(ppl,10)}
   if(rows.length>1&&!rows.some(x=>/pan$/i.test(x.size)))return rows.map(x=>`${fq(x.qty)} ${x.sub||String(x.size)}`.trim()).join(' + ')+` = ${fq(q)}`;
