@@ -489,7 +489,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.29 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.30 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -508,6 +508,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // rounding: .5 or less stays down, more than .5 goes up, never below 1
 const RND=x=>Math.max(1,Math.ceil(x-0.5-1e-9));
+// Mini beef: half a full beef (5.5 oz) = 2.75 oz each
+const MINIB=(n,din)=>{const oz=n*2.75,x=oz/16;return{oz,x,lb:MEATR(x,din)}};
 // beef, meatballs, sausage links: delivery/pickup round up, dine-in round down
 const MEATR=(x,din)=>Math.max(1,din?Math.floor(x+1e-9):Math.ceil(x-1e-9));
 const fm=v=>'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -873,7 +875,8 @@ function tally(os){
         if(/^catering\s/i.test(d)){addS(sauceName(d),c.qty);return false}return true});
       const row={item:c.item,sub:c.sub,size:c.size,detail:det.join(', ')};
       const id=[row.item,row.sub,row.size,row.detail].join('|');(food[id]=food[id]||{...row,qty:0}).qty+=c.qty;
-      if(c.q)(food[id].q=food[id].q||[]).push('#'+o.ticket+': '+c.q)}
+      if(c.q)(food[id].q=food[id].q||[]).push('#'+o.ticket+': '+c.q);
+      if(/^mini beef/i.test(c.item))food[id].din=(food[id].din??true)&&o.order_type==='Dine-in'}
   }
   // merge into one line per item / type / size so packages and regular orders add up
   const SAUCE_SUB=/^(marinara|vodka|alfredo|meat sauce)$/i,merged={};
@@ -882,12 +885,12 @@ function tally(os){
     if(/pan$/i.test(r.size)&&!sub&&det.length&&SAUCE_SUB.test(det[0])){sub=det[0].replace(/\b\w/g,x=>x.toUpperCase());det=det.slice(1)}
     const src=det.filter(d=>/^(from |for \d+ people)/i.test(d));det=det.filter(d=>!/^(from |for \d+ people)/i.test(d));
     const id=[r.item,sub,r.size].join('|');
-    const m=merged[id]=merged[id]||{item:r.item,sub,size:r.size,qty:0,det:new Set(),src:{},q:[]};if(r.q)m.q.push(...r.q);
+    const m=merged[id]=merged[id]||{item:r.item,sub,size:r.size,qty:0,det:new Set(),src:{},q:[]};if(r.q)m.q.push(...r.q);if('din' in r)m.din=(m.din??true)&&r.din;
     m.qty+=r.qty;det.forEach(d=>m.det.add(d));
     src.forEach(s=>m.src[s]=(m.src[s]||0)+r.qty);if(!src.length)m.src['']=(m.src['']||0)+r.qty;
   }
   const rows=Object.values(merged).map(m=>{const ks=Object.keys(m.src);const parts=ks.length>1||ks[0]!==''?ks.map(k=>m.src[k]+' '+(k?k.replace(/^from /,'in '):'ordered')):[];
-    return{item:m.item,sub:m.sub,size:m.size,qty:m.qty,detail:[...m.det,...(parts.length>1?[parts.join(' + ')]:parts)].join(', '),...(m.q.length?{q:m.q}:{})}});
+    return{item:m.item,sub:m.sub,size:m.size,qty:m.qty,detail:[...m.det,...(parts.length>1?[parts.join(' + ')]:parts)].join(', '),...(m.q.length?{q:m.q}:{}),...(m.din!==undefined?{din:m.din}:{})}});
   return{food:rows,sauce,missing,checks};
 }
 const SAUCE_SUB0=/^(marinara|vodka|alfredo|meat sauce)$/i;
@@ -1054,6 +1057,7 @@ function dayTotals(food){
     for(const r of rs){
       if(PCN(r.size))pcs+=r.qty*PCN(r.size);else if(/wings? tray/i.test(r.item))pcs+=r.qty*(/^(small|half)/i.test(r.size)?36:72);else if(!r.size&&/^(wings|broasted chicken|chicken)$/i.test(r.item))pcs+=r.qty;else pcsOnly=false}
     let v;
+    if(/^mini beef/i.test(k)){const n=rs.reduce((s,r)=>s+r.qty,0);v=`${n} (${MINIB(n,rs.every(r=>r.din)).lb} lb beef)`;out.push([k,v]);continue}
     if(/^bread/i.test(k)&&rs.every(r=>r.size==='dozen')){const dz=rs.reduce((s,r)=>s+r.qty,0);v=dz+' DZ'}
     else if(pcsOnly&&pcs&&!/^(bosco|pretzel|mozz|cheese bread)/i.test(k))v=String(pcs);
     else if(/^(bosco|pretzel|mozz|cheese bread)/i.test(k)&&pcsOnly)v=String(pcs);
@@ -1109,6 +1113,7 @@ function mathFor(k,rows,pkgName,n,o){
   if(/wings? tray/i.test(r.item))return `${q} ${r.size} × ${/^(small|half)/i.test(r.size)?36:72} = ${q*(/^(small|half)/i.test(r.size)?36:72)}`;
   if((m=String(r.size).match(/^(\d+)\s*(pc|half-size)$/)))return rows.map(x=>`${x.qty} × ${PCN(x.size)}`).join(' + ')+` = ${rows.reduce((s,x)=>s+x.qty*PCN(x.size),0)}`;
   if(/meatball/i.test(r.item)&&r.size==='lb')return `${q} lb × 4 = ${q*4}`;
+  if(/^mini beef/i.test(r.item)){const din=o&&o.order_type==='Dine-in',b=MINIB(q,din);return `${q} × 2.75 oz = ${b.oz} oz = ${Math.round(b.x*100)/100} lb → ${b.lb} lb beef (${din?'dine-in, down':'up'})`}
   if(/catering package/i.test(r.item)){const ppl=rows.reduce((s,x)=>s+(+((String(x.detail).match(/for (\d+) people/)||[,0])[1])),0);return up(ppl,10)}
   if(rows.length>1&&!rows.some(x=>/pan$/i.test(x.size)))return rows.map(x=>`${fq(x.qty)} ${x.sub||String(x.size)}`.trim()).join(' + ')+` = ${fq(q)}`;
   if(/pan$/i.test(r.size)||rows.length>1)return 'ticket: '+rows.map(x=>`${x.qty} ${String(x.size).replace(/\s*pan$/i,'')}`.trim()).join(', ');
