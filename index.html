@@ -184,6 +184,7 @@ body{background:#fff;color:#161616}
 #syncMsg{position:fixed;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));z-index:90;background:#0D0D0D;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;max-width:92vw;text-align:center;box-shadow:var(--sh)}#syncMsg small{font-weight:400;opacity:.8}
 html,body{touch-action:manipulation}
 header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nwst{font-weight:700;font-size:13px;margin-bottom:4px}.nwst.no{color:#E31010}.nwst.ok{color:#1E8449}
 #printArea{display:none}
 @media print{
   @page{size:letter;margin:.5in .55in}
@@ -483,7 +484,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.21 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.22 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -683,9 +684,10 @@ function openOrder(r,old){
 }
 let PTK=null;
 // opening a new ticket (anywhere, by anyone) marks it seen; the New tickets tile stops flashing once all of today's are opened
-async function markSeen(r){if(!r||!r.id||r.seen||!newAge(r))return;const seen={at:new Date().toISOString()};r.seen=seen;
-  const all=[...(r._all||[]).filter(i=>!(i&&i.__seen)),{__seen:seen}];r._all=all;counts();
-  const{error}=await db.from(T).update({items:all}).eq('id',r.id);if(error){r.seen=null;counts()}}
+let ME='';
+async function markSeen(r){if(!r||!r.id||r.seen||newAge(r)!=='n1')return;const seen={at:new Date().toISOString(),by:ME};r.seen=seen;
+  const all=[...(r._all||[]).filter(i=>!(i&&i.__seen)),{__seen:seen}];r._all=all;counts();if(route==='new')renderNw();
+  const{error}=await db.from(T).update({items:all}).eq('id',r.id);if(error){r.seen=null;counts();if(route==='new')renderNw();syncMsg('Could not save that #'+esc(r.ticket)+' was opened. Check the connection.',6000)}}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-ovprev]');if(p){const v=viewing.prev[+p.dataset.ovprev];openOrder(normRow({...v.row,ticket:viewing.ticket,location:viewing.location}),v);$('#ovb').scrollTop=0;return}
   if(e.target.closest('[data-ovcur]')){openOrder(viewing);$('#ovb').scrollTop=0}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;e.preventDefault();e.stopPropagation();openOrder(DATA.find(r=>r.location===loc&&String(r.ticket)===b.dataset.tk))});
@@ -701,7 +703,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(
     <button type="button" class="btn" data-print="${b.dataset.new}" style="width:100%">Print new items</button>`;
   if(!$('#ov').open)$('#ov').showModal()},true);
 $('#ovX').addEventListener('click',()=>$('#ov').close());
-$('#ov').addEventListener('close',()=>{$('#ovP').hidden=true;PTK=null});
+$('#ov').addEventListener('close',()=>{$('#ovP').hidden=true;PTK=null;if(route==='new')renderNw()});
 $('#ovP').addEventListener('click',()=>{const r=PTK;if(!r)return;
   const L=r.tlines&&r.tlines.length?r.tlines:null;
   const body=L?`<div class="tkp">${L.map(l=>`<div${HLRE.test(l)?' class="hlt"':''}>${esc(l)||'&nbsp;'}</div>`).join('')}</div>`:`<div class="tkp2">${$('#ovb').innerHTML}</div>`;
@@ -1348,7 +1350,7 @@ function counts(){{const P=chPend(),n=P.length,t=$('#chTile');const ss=['Darien'
   const ts=$('#chTileS');if(ts){const m=P.filter(r=>r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntChS').textContent=m?m+' to review':'None to review'}if(route==='changes')renderCh();if(PREP_SYNC)PREP_SYNC()}
   const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
   {const ts=$('#cxTileS');if(ts){const m=CXL.filter(r=>!r.cancel.vAt&&r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntCxS').textContent=m?m+' to verify':'None to verify'}}
-  {const ts=$('#nwTileS');if(ts){const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK);const a=L.filter(r=>newAge(r)==='n1').length,u=L.filter(r=>newAge(r)==='n1'&&!r.seen).length,b2=L.filter(r=>newAge(r)==='n2').length;ts.classList.toggle('alert',u>0);$('#cntNwS').textContent=u?u+' not opened yet':a?a+' new today · all opened':b2?b2+' new yesterday':'None new'}}
+  {const ts=$('#nwTileS');if(ts){const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK);const a=L.filter(r=>newAge(r)==='n1').length,u=L.filter(r=>newAge(r)==='n1'&&!r.seen).length,b2=L.filter(r=>newAge(r)==='n2').length;ts.classList.toggle('alert',u>0);$('#cntNwS').textContent=u?u+' not opened yet':a?a+' new today · all opened':'None new today'}}
   if(route==='new')renderNw();if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 let cxOpen=null,chOpen=null;
 
@@ -1403,17 +1405,17 @@ document.addEventListener('click',async e=>{
     r.prev=prev;chOpen=null;counts();renderCh()}
 });
 function renderNw(){
-  const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK&&newAge(r)).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
+  const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK&&newAge(r)==='n1').sort((a,b)=>(!!a.seen-!!b.seen)||(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-    return `<div class="ucard cxc ${newAge(r)}"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
+    const sv=r.seen?`<div class="nwst ok">✓ Opened${r.seen.by?' by '+esc(r.seen.by):''} · ${new Date(r.seen.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</div>`:'<div class="nwst no">Not opened yet</div>';
+    return `<div class="ucard cxc"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">${sv}
       <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
       ${r.customer?`<div>${esc(r.customer)}</div>`:''}
       <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
       <div class="row2"><button type="button" class="btn ghost" data-chview="${esc(r.id)}">View ticket</button></div>
     </div></div>`};
-  const a=L.filter(r=>newAge(r)==='n1'),b=L.filter(r=>newAge(r)==='n2');
-  $('#nwOut').innerHTML=`<p class="lead">New today (${a.length})</p>${a.length?a.map(card).join(''):'<div class="ovn">Nothing new today.</div>'}
-    ${b.length?`<p class="lead">New yesterday (${b.length})</p>${b.map(card).join('')}`:''}`;
+  const u=L.filter(r=>!r.seen).length;
+  $('#nwOut').innerHTML=`<p class="lead">New today (${L.length})${L.length?` · ${u?u+' not opened':'all opened'}`:''}</p>${L.length?L.map(card).join(''):'<div class="ovn">Nothing new today.</div>'}`;
 }
 function renderCx(){
   const dd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
@@ -1504,7 +1506,7 @@ function go(){if(!AUTHED){showLogin();return}
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home'&&!EMBED;$('#upBtn').hidden=scr!=='home';
   $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='new'?'New tickets':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
-  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):scr==='new'?"Zazzo's "+store+' · added today and yesterday':"Zazzo's "+store;
+  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):scr==='new'?"Zazzo's "+store+' · added today':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='report'){ryr=null;renderReport()}
   if(scr==='cancelled')renderCx();
@@ -1524,7 +1526,7 @@ $('#dHome').addEventListener('click',()=>{if(EMBED){leaveToDarien();return}locat
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
 /* Sign-in */
 function showLogin(){route='login';document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-login'));$('#back').hidden=!EMBED;$('#upBtn').hidden=true;$('#ttl').textContent='Catering';$('#sub').textContent='Sign in';setTimeout(()=>{const u=$('#lgU');if(u&&!u.value)u.focus()},50)}
-function start(){AUTHED=true;$('#lgOut').parentElement.hidden=EMBED;liveOn();go();load()}
+function start(){AUTHED=true;db.auth.getUser().then(({data})=>{const e=data&&data.user&&data.user.email||'';const n=e.split('@')[0];ME=n?n[0].toUpperCase()+n.slice(1):''}).catch(()=>{});$('#lgOut').parentElement.hidden=EMBED;liveOn();go();load()}
 async function signIn(){const u=String($('#lgU').value||'').trim().replace(/^@/,'').toLowerCase(),pw=$('#lgP').value||'';
   if(!u||!pw){$('#lgE').textContent='Type your username and password.';return}
   $('#lgGo').disabled=true;const{error}=await db.auth.signInWithPassword({email:u+'@zazzos.local',password:pw});$('#lgGo').disabled=false;
