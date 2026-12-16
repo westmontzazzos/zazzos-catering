@@ -489,7 +489,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.30 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.31 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -576,6 +576,7 @@ function ldSec(k,rs){const[yy,mm,dd]=k.split('-').map(Number);const lbl=new Date
   return `<section class="ld${k===todayK?' today':''}"><h3><button type="button" class="dhd" data-dsum="${k}" aria-expanded="${DOPEN.has(k)}"><span>${lbl} <span class="dcnt">(${rs.length} · ${fm(rs.reduce((s,r)=>s+r.amount,0))})</span></span><span class="car">${DOPEN.has(k)?'▴':'▾'}</span></button></h3>${DOPEN.has(k)?daySum(rs):''}${rs.map(r=>{const cd=coldOf(r);return `<button class="row${cd==='doubt'?' cdoubt':''}${away(r)?' away':''} ${newAge(r)}" data-id="${esc(r.id)}"><span class="t">${ft(r.event_time)}</span><span class="tag ${r.order_type}">${r.order_type}</span><span class="who">${showLoc?esc(r.location)+' · ':''}${r.ticket?'#'+esc(r.ticket)+(cd==='cold'?' ❄':cd==='doubt'?' ❄?':'')+' · ':''}${esc(r.customer)}</span><span class="money">${fm(r.amount)}</span>${away(r)?`<span class="awt">Made at ${esc(r.made.at)}</span>`:''}</button>`}).join('')}<div class="ltot"><span>Total</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></section>`}
 /* iPhone printing: build a PDF and hand it to the phone's Share/Print sheet */
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+setTimeout(()=>{if(IOS)loadH2P().catch(()=>{})},2500);
 function loadH2P(){return window.html2pdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function printCss(){let out='';for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs){if(r.media&&/print/.test(r.media.mediaText)){for(const x of r.cssRules){if(x.type===1&&!/^\s*body/.test(x.selectorText))out+=x.cssText+'\n'}}}}return out}
 function pdfBox(html){let o=document.getElementById('pdfo');if(!o){document.body.insertAdjacentHTML('beforeend','<div id="pdfo"><div></div></div>');o=document.getElementById('pdfo')}o.firstElementChild.innerHTML=html;return o}
@@ -588,11 +589,15 @@ async function printOut(name){
   try{await loadH2P();
     const blob=await html2pdf().set({margin:[0.5,0.55,0.5,0.55],image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:wrap.scrollWidth,windowHeight:wrap.scrollHeight},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.pb','table.pcal','.ps3 tbody','.tkp>div']}}).from(wrap.querySelector('.pdfIn')).outputPdf('blob');
     wrap.remove();window.scrollTo(0,sy);const fn=(name||'Zazzos print').replace(/[^A-Za-z0-9 ._-]/g,'')+'.pdf';const file=new File([blob],fn,{type:'application/pdf'});const url=URL.createObjectURL(blob);
+    const can=navigator.canShare&&navigator.canShare({files:[file]});
+    const done=()=>{const x=document.getElementById('pdfo');if(x)x.remove();URL.revokeObjectURL(url)};
+    // Straight to Apple's print sheet; when it's closed, this closes too. Only if the phone blocks it, one more tap.
+    if(can){try{await navigator.share({files:[file],title:fn});done();return}catch(e){if(e&&e.name==='AbortError'){done();return}}}
     const o=pdfBox(`<h2>Ready to print</h2><p>${fn}</p><div class="pdfb"><button type="button" class="btn ghost" id="pdfX">Close</button><button type="button" class="btn" id="pdfGo">Print</button></div>`);
-    o.querySelector('#pdfX').onclick=()=>{o.remove();URL.revokeObjectURL(url)};
+    o.querySelector('#pdfX').onclick=done;
     o.querySelector('#pdfGo').onclick=async()=>{
-      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn})}catch(e){}}
-      else{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=fn;document.body.appendChild(a);a.click();a.remove()}};
+      if(can){try{await navigator.share({files:[file],title:fn})}catch(e){}done()}
+      else{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=fn;document.body.appendChild(a);a.click();a.remove();done()}};
   }catch(e){wrap.remove();window.scrollTo(0,sy);const o=pdfBox('<h2>Could not make the PDF</h2><p>Check the connection and try again.</p><div class="pdfb"><button type="button" class="btn" id="pdfX2" style="grid-column:1/-1">Close</button></div>');o.querySelector('#pdfX2').onclick=()=>o.remove()}}
 let CPAST=false,CAL={ks:[],days:{},lbl:''};
 /* print calendar: pick the days */
