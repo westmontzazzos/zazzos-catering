@@ -465,7 +465,7 @@ body{background:#fff;color:#161616}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.17 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.18 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -508,8 +508,8 @@ async function load(){
   if(error){err('Could not load caterings: '+error.message);return}
   err('');if(!PREP_LOADED){PREP_LOADED=true;loadPrep().then(()=>{if(route==='breakdown')renderBreakdown()})}const ALL=data.map(normRow);DATA=ALL.filter(r=>!r.cancel);CXL=ALL.filter(r=>r.cancel);counts();render();if(route==='breakdown')renderBreakdown();if(route==='report')renderReport();
 }
-function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel);
-  return{...r,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
+function normRow(r){const its=Array.isArray(r.items)?r.items:[];const ck=its.find(i=>i&&i.__check),cg=its.find(i=>i&&i.__charges),tl=its.find(i=>i&&i.__ticket),pv=its.find(i=>i&&i.__prev),cx=its.find(i=>i&&i.__cancel),sv=its.find(i=>i&&i.__seen);
+  return{...r,_all:its,seen:sv?sv.__seen:null,check:ck?ck.__check:null,charges:cg?cg.__charges:null,tlines:tl?tl.__ticket:null,prev:pv?pv.__prev:[],cancel:cx?cx.__cancel:null,raw:its.filter(i=>!(i&&(i.__prev||i.__cancel||i.__seen))),items:its.filter(i=>!(i&&(i.__check||i.__charges||i.__ticket||i.__prev||i.__cancel||i.__seen))),event_time:String(r.event_time).slice(0,5),amount:Number(r.amount)}}
 // what counts as a change: the ticket itself (not the Print: time or the loyalty footer)
 // Real changes only: date, time, pickup/delivery, customer/address/notes, and the items (qty + names + mods).
 // Ignored: who took it, print time, payment/card lines, balances, prices, fees, tips, totals, loyalty footer.
@@ -523,7 +523,7 @@ function realLines(lines){const L=(lines||[]).map(l=>String(l).trim());const ds=
 function tkSig(date,time,type,amount,lines){return JSON.stringify([date,String(time).slice(0,5),type,lines?realLines(lines):Number(amount).toFixed(2)])}
 function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\d+)\s+\d+:\d+\s*(am|pm)\s+(.+)$/i);return m?{who:m[3],on:m[1]}:null}
 async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
-  const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
+  const items=[...r.raw,...(r.seen?[{__seen:r.seen}]:[]),...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
 // cold orders: "COLD ORDER" on the ticket = cold; "cold" anywhere else = flag it
 const coldOf=r=>{const t=[...(r.tlines||[]),r.notes||'',r.customer||'',JSON.stringify(r.items||[])].join(' ');return /cold\s*order/i.test(t)?'cold':/\bcold\b/i.test(t)?'doubt':''};
 // new tickets: added today = yellow, added yesterday = orange, then normal
@@ -657,10 +657,14 @@ function openOrder(r,old){
     if(!c.some(x=>/tax/i.test(x[0])))c=[...c.slice(0,-1),['Sales Tax',0],c[c.length-1]];
     const L=r.tlines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));const foot=ti>=0?L.slice(ti+1).filter(l=>!/^-{5}/.test(l)):[];
     return `<div class="ovch">${c.map(([l,v],i)=>`<div class="ovi${i===c.length-1?' ovtot':''}">${i===c.length-1?`<b>${esc(l)}</b>`:`<span>${esc(l)}</span>`}<span class="money">${v<0?'-'+fm(-v):fm(v)}</span></div>`).join('')}</div>${foot.length?`<div class="ovft">${foot.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}`})()}`;
-  PTK=r;$('#ovP').hidden=false;
+  PTK=r;$('#ovP').hidden=false;if(!old)markSeen(r);
   if(!$('#ov').open)$('#ov').showModal();
 }
 let PTK=null;
+// opening a new ticket (anywhere, by anyone) marks it seen; the New tickets tile stops flashing once all of today's are opened
+async function markSeen(r){if(!r||!r.id||r.seen||!newAge(r))return;const seen={at:new Date().toISOString()};r.seen=seen;
+  const all=[...(r._all||[]).filter(i=>!(i&&i.__seen)),{__seen:seen}];r._all=all;counts();
+  const{error}=await db.from(T).update({items:all}).eq('id',r.id);if(error){r.seen=null;counts()}}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-ovprev]');if(p){const v=viewing.prev[+p.dataset.ovprev];openOrder(normRow({...v.row,ticket:viewing.ticket,location:viewing.location}),v);$('#ovb').scrollTop=0;return}
   if(e.target.closest('[data-ovcur]')){openOrder(viewing);$('#ovb').scrollTop=0}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;e.preventDefault();e.stopPropagation();openOrder(DATA.find(r=>r.location===loc&&String(r.ticket)===b.dataset.tk))});
@@ -714,7 +718,7 @@ $('#imGo').addEventListener('click',async()=>{
   const L=$('#imLoc').value,ts=new Date().toISOString();$('#imGo').disabled=true;
   const rowsUp=parsed.map(p=>{const m=[...DATA,...CXL].find(m=>m.location===L&&m.ticket===p.ticket);let prev=m?m.prev:[];
     if(m&&tkSig(m.event_date,m.event_time,m.order_type,m.amount,m.tlines)!==tkSig(p.date,p.time,p.type||'Delivery',p.amount,m.tlines?p.lines:null))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
-    return{location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[])],updated_at:ts}});
+    return{location:L,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[]),...(m&&m.seen?[{__seen:m.seen}]:[])],updated_at:ts}});
   const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
   if(error){err('Import failed: '+error.message);$('#imGo').disabled=false;return}
   {const ids=JSON.parse($('#imGo').dataset.gone||'[]');if(ids.length)await markCancelled(ids,ts)}
@@ -1306,7 +1310,7 @@ $('#upGo').addEventListener('click',async()=>{
     if(!s.rows.length||!s.store||(s.said&&s.said!==s.store))continue;
     const rowsUp=s.rows.map(p=>{const m=[...DATA,...CXL].find(m=>m.location===s.store&&m.ticket===p.ticket);let prev=m?m.prev:[];
       if(m&&s.changed&&s.changed.has(p.ticket))prev=[{at:ts,row:{event_date:m.event_date,event_time:m.event_time,order_type:m.order_type,amount:m.amount,customer:m.customer,items:m.raw}},...prev].slice(0,10);
-      return{location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[])],updated_at:ts}});
+      return{location:s.store,ticket:p.ticket,event_date:p.date,event_time:p.time,order_type:p.type||'Delivery',amount:p.amount,customer:p.customer||null,items:[...(p.items||[]),...(p.check?[{__check:p.check}]:[]),...(p.charges?[{__charges:p.charges}]:[]),...(p.lines?[{__ticket:p.lines}]:[]),...(prev.length?[{__prev:prev}]:[]),...(m&&m.seen?[{__seen:m.seen}]:[])],updated_at:ts}});
     const{error}=await db.from(T).upsert(rowsUp,{onConflict:'location,ticket'});
     if(error){fail=error.message;break}saved+=rowsUp.length;
     if(s.gone&&s.gone.length)removed+=await markCancelled(s.gone,ts);
@@ -1323,7 +1327,7 @@ function counts(){{const P=chPend(),n=P.length,t=$('#chTile');const ss=['Darien'
   const ts=$('#chTileS');if(ts){const m=P.filter(r=>r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntChS').textContent=m?m+' to review':'None to review'}if(route==='changes')renderCh();if(PREP_SYNC)PREP_SYNC()}
   const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
   {const ts=$('#cxTileS');if(ts){const m=CXL.filter(r=>!r.cancel.vAt&&r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntCxS').textContent=m?m+' to verify':'None to verify'}}
-  {const ts=$('#nwTileS');if(ts){const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK);const a=L.filter(r=>newAge(r)==='n1').length,b2=L.filter(r=>newAge(r)==='n2').length;ts.classList.toggle('alert',a>0);$('#cntNwS').textContent=a?a+' new today':b2?b2+' new yesterday':'None new'}}
+  {const ts=$('#nwTileS');if(ts){const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK);const a=L.filter(r=>newAge(r)==='n1').length,u=L.filter(r=>newAge(r)==='n1'&&!r.seen).length,b2=L.filter(r=>newAge(r)==='n2').length;ts.classList.toggle('alert',u>0);$('#cntNwS').textContent=u?u+' not opened yet':a?a+' new today · all opened':b2?b2+' new yesterday':'None new'}}
   if(route==='new')renderNw();if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 let cxOpen=null,chOpen=null;
 
@@ -1373,7 +1377,7 @@ document.addEventListener('click',async e=>{
   const s=e.target.closest('[data-chsave]');if(s){const by=($('#chBy').value||'').trim();if(!by){$('#chBy').focus();return}
     const r=DATA.find(x=>x.id===s.dataset.chsave);if(!r)return;s.disabled=true;
     const prev=[{...r.prev[0],rev:{by,at:new Date().toISOString()}},...r.prev.slice(1)];
-    const{error}=await db.from(T).update({items:[...r.raw,{__prev:prev}]}).eq('id',r.id);
+    const{error}=await db.from(T).update({items:[...r.raw,...(r.seen?[{__seen:r.seen}]:[]),{__prev:prev}]}).eq('id',r.id);
     if(error){s.disabled=false;err('Could not save. Try again.');return}
     r.prev=prev;chOpen=null;counts();renderCh()}
 });
@@ -1414,7 +1418,7 @@ document.addEventListener('click',async e=>{
   const o=e.target.closest('[data-cxver]');if(o){cxOpen=o.dataset.cxver;renderCx();return}
   const s=e.target.closest('[data-cxsave]');if(s){const by=($('#cxBy').value||'').trim();if(!by){$('#cxBy').focus();return}
     const r=CXL.find(x=>x.id===s.dataset.cxsave);if(!r)return;s.disabled=true;
-    const items=[...r.raw,...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{...r.cancel,by,vAt:new Date().toISOString()}}];
+    const items=[...r.raw,...(r.seen?[{__seen:r.seen}]:[]),...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{...r.cancel,by,vAt:new Date().toISOString()}}];
     const{error}=await db.from(T).update({items}).eq('id',r.id);if(error){err('Save failed: '+error.message);s.disabled=false;return}
     cxOpen=null;await load();}
 });
