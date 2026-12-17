@@ -317,6 +317,16 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .lgout{display:flex;justify-content:center;margin:28px 16px 8px}.lgout .btn{min-height:40px;font-size:13px}
 @media(min-width:900px){#s-login{max-width:900px;margin-left:auto;margin-right:auto}}
 .tile.soon{background:var(--cell);color:var(--ink);border:2px dashed var(--line);box-shadow:none}
+/* One look across the app (same as the Report): black header bars, red stripe on rows, bold red money */
+.lead{background:#0D0D0D!important;color:#fff!important;font:400 24px 'Bebas Neue',sans-serif!important;letter-spacing:.05em;margin:14px 12px 8px!important;padding:10px 14px!important;border-radius:12px;box-shadow:var(--sh)}
+.ucard h3{background:#0D0D0D;color:#fff;border-bottom:0;font-size:22px}.ucard h3 *{color:#fff!important}.ucard h3 small{color:#fff;font-family:'DM Mono',monospace;font-size:15px;font-weight:600}
+.ucard{border-left:5px solid #E31010}
+.pick .tile,.menu .tile,.tile{border-left:5px solid #E31010}.tile.alert{border-left-color:#0D0D0D}.tile.soon{border-left:2px dashed var(--line)}
+.pick.two .tile{border-left:5px solid #E31010}
+.dh{background:#0D0D0D;color:#fff!important;font:400 26px 'Bebas Neue',sans-serif;letter-spacing:.05em;border-bottom:0}
+#cpd h2{background:#0D0D0D;color:#fff;margin:-18px -18px 0;padding:14px;border-radius:12px 12px 0 0}#cpd .cpsub{margin-top:0}
+.bday .key>b{background:#0D0D0D;color:#fff!important;display:block;padding:6px 10px;border-radius:8px;font:400 20px 'Bebas Neue',sans-serif;letter-spacing:.05em}
+.lgn{border-left:5px solid #E31010}
 </style>
 <header class="top">
   <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
@@ -512,7 +522,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.38 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.40 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -578,6 +588,7 @@ function takenBy(r){const l=(r.tlines||[])[1]||'';const m=l.match(/^(\d+\/\d+\/\
 async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.find(x=>x.id===id);if(!r)continue;
   const items=[...r.raw,...(r.seen?[{__seen:r.seen}]:[]),...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
 // cold orders: "COLD ORDER" on the ticket = cold; "cold" anywhere else = flag it
+const SNOW=r=>{const c=coldOf(r);return c==='cold'?'❄ ':c==='doubt'?'❄? ':''};
 const coldOf=r=>{const t=[...(r.tlines||[]),r.notes||'',r.customer||'',JSON.stringify(r.items||[])].join(' ');return /cold\s*order/i.test(t)?'cold':/\bcold\b/i.test(t)?'doubt':''};
 // new tickets: added today = yellow, added yesterday = orange, then normal
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -721,7 +732,7 @@ function openOrder(r,old){
   if(!r)return;if(!old)viewing=r;
   const vers=viewing&&viewing.prev||[];const vd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   const d=new Date(r.event_date+'T12:00');
-  $('#ovh').textContent=(r.ticket?'#'+r.ticket+' · ':'')+r.location;
+  $('#ovh').textContent=SNOW(r)+(r.ticket?'#'+r.ticket+' · ':'')+r.location;
   const its=(r.items||[]).filter(i=>i&&!i.__check);
   const banner=old?`<div class="ovchg">Previous version · replaced ${esc(vd(old.at))}<button type="button" class="btn ghost" data-ovcur>Back to current</button></div>`
     :vers.length?`<div class="ovchg">This ticket changed${chHtml(tkChanges(prevRow(r,vers[0]),r))}${vers.map((v,i)=>`<button type="button" class="btn ghost" data-ovprev="${i}">See version before ${esc(vd(v.at))}</button>`).join('')}</div>`:'';
@@ -1257,7 +1268,7 @@ function card(lbl,os,cls){
     <details class="tbl" data-tbl="${esc(tk)}"${TBL_OPEN.has(tk)?' open':''}><summary><b>Table</b><span class="car">▾</span></summary><table class="pt"><colgroup><col><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>Item</th><th>Size</th><th class="n">Qty</th><th class="t">Total</th></tr></thead><tbody>${noPz(food).map(tr).join('')}</tbody>
     ${pies&&!$('#hidePz').checked?`<tbody class="sum">${pies?`<tr><td>Pizza total</td><td></td><td class="n">${pies}</td><td class="t">pies</td></tr>`:''}</tbody>`:''}
     ${sn.length?`<tbody class="sc"><tr><th colspan="4">Sauces &amp; dressings</th></tr>${sn.map(n=>`<tr><td>${esc(sName(n))}</td><td></td><td class="n">${fq(sauce[n])}</td><td></td></tr>`).join('')}</tbody>`:''}</table></details>`}).join('');
-    const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} #${esc(o.ticket||'')}`).join(' · ');
+    const ords=os.map(o=>`${ft(o.event_time)} ${o.order_type==='Delivery'?'del':o.order_type==='Pickup'?'p/u':'dine'} ${SNOW(o)}#${esc(o.ticket||'')}`).join(' · ');
     const pi=PRINT_SETS.push({lbl,os})-1;
     const col=!/combo/.test(cls),op=!col||BOPEN.has(lbl);
     const pst=(()=>{if(!col||!os[0])return '';const rs=PREP.filter(x=>x.store===loc&&x.prep_date===os[0].event_date&&x.qty!=='0'&&!/^pizza\b/i.test(x.item));if(!rs.length)return '';return rs.every(x=>x.done_at||x.verified_at)?' pdone':' pnot'})();
@@ -1458,7 +1469,7 @@ function renderCh(){
   const tK=key(new Date());const pend=all.filter(r=>!r.prev[0].rev&&r.event_date>=tK).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const done=all.filter(r=>r.prev[0].rev).sort((a,b)=>b.prev[0].rev.at.localeCompare(a.prev[0].rev.at));
   const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});const v=r.prev[0];
-    return `<div class="ucard cxc"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
+    return `<div class="ucard cxc"><h3><span>${SNOW(r)}#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
       <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
       ${r.customer?`<div>${esc(r.customer)}</div>`:''}
       <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
@@ -1486,7 +1497,7 @@ function renderNw(){
   const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK&&newAge(r)==='n1').sort((a,b)=>(!!a.seen-!!b.seen)||(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
     const sv=r.seen?`<div class="nwst ok">✓ Opened${r.seen.by?' by '+esc(r.seen.by):''} · ${new Date(r.seen.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</div>`:'<div class="nwst no">Not opened yet</div>';
-    return `<div class="ucard cxc"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">${sv}
+    return `<div class="ucard cxc"><h3><span>${SNOW(r)}#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">${sv}
       <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
       ${r.customer?`<div>${esc(r.customer)}</div>`:''}
       <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
@@ -1501,7 +1512,7 @@ function renderCx(){
   const pend=CX.filter(r=>!r.cancel.vAt).sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
   const done=CX.filter(r=>r.cancel.vAt).sort((a,b)=>b.cancel.vAt.localeCompare(a.cancel.vAt));
   const card=r=>{const tb=takenBy(r);const d=new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-    return `<div class="ucard cxc"><h3><span>#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
+    return `<div class="ucard cxc"><h3><span>${SNOW(r)}#${esc(r.ticket)} · ${esc(r.location)}</span><small>${fm(r.amount)}</small></h3><div class="ub">
       <div><b>${d} · ${ft(r.event_time)}</b> · ${esc(r.order_type)}</div>
       ${r.customer?`<div>${esc(r.customer)}</div>`:''}
       <div>Taken by <b>${tb?esc(tb.who):'?'}</b>${tb?' on '+esc(tb.on):''}</div>
@@ -1547,7 +1558,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-byh],[data-tk],
 function byHour(rs){const sl={};for(const r of rs){const[h,m]=String(r.event_time||'00:00').split(':').map(Number);const k=String(h).padStart(2,'0')+':'+String(Math.floor((m||0)/15)*15).padStart(2,'0');(sl[k]=sl[k]||[]).push(r)}
   const ks=Object.keys(sl).sort(),mx=Math.max(...ks.map(k=>sl[k].length));
   return `<div class="bhw"><button type="button" class="btn ghost bhp" data-bhp="${esc(rs[0]&&rs[0].event_date||'')}">Print day</button>${ks.map(k=>{const x=sl[k].sort(BHSORT);const cnt=TYPES.map(([t,l])=>[l,x.filter(r=>r.order_type===t).length]).filter(z=>z[1]).map(z=>z[1]+' '+z[0].toLowerCase()).join(' · ');
-    return `<div class="bhs"><div class="bht"><b>${esc(ft(k))}</b><span>${x.length} (${esc(cnt)})</span><span class="bhrt"><button type="button" class="bhsp" data-bhp="${esc(x[0].event_date)}" data-slot="${k}">Print</button><span class="money">${fm(x.reduce((a,r)=>a+r.amount,0))}</span></span></div>${x.map(r=>`<button type="button" class="bhr${away(r)?' away':''}" data-tk="${esc(r.ticket)}"><span>#${esc(r.ticket)}</span><span>${esc(String(r.customer||'').split(',')[0])} <span class="bha">(${fm(r.amount)})</span></span><span>${esc(r.order_type)}${String(r.event_time).slice(0,5)!==k?' '+esc(ft(r.event_time)):''}${away(r)?' · Made at '+esc(r.made.at):''}</span></button>`).join('')}</div>`}).join('')}</div>`}
+    return `<div class="bhs"><div class="bht"><b>${esc(ft(k))}</b><span>${x.length} (${esc(cnt)})</span><span class="bhrt"><button type="button" class="bhsp" data-bhp="${esc(x[0].event_date)}" data-slot="${k}">Print</button><span class="money">${fm(x.reduce((a,r)=>a+r.amount,0))}</span></span></div>${x.map(r=>`<button type="button" class="bhr${away(r)?' away':''}" data-tk="${esc(r.ticket)}"><span>#${esc(r.ticket)}</span><span>${SNOW(r)}${esc(String(r.customer||'').split(',')[0])} <span class="bha">(${fm(r.amount)})</span></span><span>${esc(r.order_type)}${String(r.event_time).slice(0,5)!==k?' '+esc(ft(r.event_time)):''}${away(r)?' · Made at '+esc(r.made.at):''}</span></button>`).join('')}</div>`}).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-byh]');if(!b)return;const k=b.dataset.byh;BYH.has(k)?BYH.delete(k):BYH.add(k);renderReport()});
 function printByHour(k,slot){const rs=rptRows().all.filter(r=>r.event_date===k);if(!rs.length)return;const sl={};
   for(const r of rs){const[h,m]=String(r.event_time||'00:00').split(':').map(Number);const t=String(h).padStart(2,'0')+':'+String(Math.floor((m||0)/15)*15).padStart(2,'0');(sl[t]=sl[t]||[]).push(r)}
@@ -1555,7 +1566,7 @@ function printByHour(k,slot){const rs=rptRows().all.filter(r=>r.event_date===k);
   const cntOf=x=>{const c=TYPES.map(([t,l])=>[l,x.filter(r=>r.order_type===t).length]).filter(z=>z[1]).map(z=>z[1]+' '+z[0].toLowerCase()).join(' · ');return (c.includes('·')?x.length+' · ':'')+c};
   $('#printArea').innerHTML=`<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))}${slot?' · '+esc(ft(slot)):''}</h1><p>Zazzo's ${esc(loc)} · ${slot?sl[slot].length+' caterings · '+fm(sl[slot].reduce((a,r)=>a+r.amount,0)):rs.length+' caterings · '+fm(rs.reduce((a,r)=>a+r.amount,0))} · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
     ${slot?'':`<table class="pcal"><tbody>${TYPES.map(([t,l])=>{const x=rs.filter(r=>r.order_type===t);return `<tr><td>${l} (${x.length})</td><td class="r">${fm(x.reduce((a,r)=>a+r.amount,0))}</td></tr>`}).join('')}<tr><td><b>Total (${rs.length})</b></td><td class="r"><b>${fm(rs.reduce((a,r)=>a+r.amount,0))}</b></td></tr></tbody></table>`}
-    ${ks.map(t=>{const x=sl[t].sort(BHSORT);return `<table class="pcal"><thead><tr><th colspan="2">${esc(ft(t))} <span>${x.length} (${esc(cntOf(x).replace(/^\d+ · /,''))})</span></th><th class="r"><span>${fm(x.reduce((a,r)=>a+r.amount,0))}</span></th></tr></thead><tbody>${x.map(r=>`<tr${away(r)?' class="away"':''}><td style="width:16%">#${esc(r.ticket)}</td><td>${esc(r.customer||'')} (${fm(r.amount)})${away(r)?' · Made at '+esc(r.made.at):''}</td><td class="r" style="width:20%">${esc(r.order_type)}${String(r.event_time).slice(0,5)!==t?' '+esc(ft(r.event_time)):''}</td></tr>`).join('')}</tbody></table>`}).join('')}</div>`;
+    ${ks.map(t=>{const x=sl[t].sort(BHSORT);return `<table class="pcal"><thead><tr><th colspan="2">${esc(ft(t))} <span>${x.length} (${esc(cntOf(x).replace(/^\d+ · /,''))})</span></th><th class="r"><span>${fm(x.reduce((a,r)=>a+r.amount,0))}</span></th></tr></thead><tbody>${x.map(r=>`<tr${away(r)?' class="away"':''}><td style="width:16%">#${esc(r.ticket)}</td><td>${SNOW(r)}${esc(r.customer||'')} (${fm(r.amount)})${away(r)?' · Made at '+esc(r.made.at):''}</td><td class="r" style="width:20%">${esc(r.order_type)}${String(r.event_time).slice(0,5)!==t?' '+esc(ft(r.event_time)):''}</td></tr>`).join('')}</tbody></table>`}).join('')}</div>`;
   printOut(`Zazzos ${loc} ${k}${slot?' '+slot.replace(':',''):''}`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bhp]');if(!b)return;e.stopPropagation();printByHour(b.dataset.bhp,b.dataset.slot)});
 function rptCells(rs){return TYPES.map(([k])=>{const x=rs.filter(r=>r.order_type===k);return[x.length,x.reduce((s,r)=>s+r.amount,0)]}).concat([[rs.length,rs.reduce((s,r)=>s+r.amount,0)]])}
