@@ -231,6 +231,10 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 #s-breakdown .bar.rng{padding-top:calc(10px + env(safe-area-inset-top))!important;padding-bottom:8px;position:sticky;top:0;z-index:15;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.05)}
 .hidepz{flex-basis:100%;margin-top:2px}
 .dock{position:fixed}.dockpz{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:600;white-space:nowrap;gap:8px;min-height:44px}.dockpz input{width:22px;height:22px;min-height:22px}
+.byh{margin-left:auto;margin-right:10px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font:700 13px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;flex:none}.byh[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rb .rh{align-items:center}.bhw{display:grid;gap:8px;margin:6px 0 4px}.bhs{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.bhs.busy{border:2px solid #E31010}
+.bht{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.bht b{font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.04em}.bht span{font-size:13px;color:var(--mut);font-weight:600}.bhs.busy .bht b,.bhs.busy .bht span{color:#E31010}
+.bhr{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:4.2em 1fr auto;gap:8px;padding:7px 2px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}.bhr span:first-child{color:var(--red);font-weight:700;text-decoration:underline}.bhr span:last-child{color:var(--mut);font-weight:600}.bhr.away span{text-decoration:line-through}
 .tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
 .ovchg{display:grid;gap:8px;background:#fff;border:1px solid #E31010;border-radius:12px;padding:10px 12px;font-weight:700;color:#E31010}
@@ -492,7 +496,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.32 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.33 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1519,10 +1523,17 @@ function rptRows(st,keep){const[y,mo]=ym;const all=(st?DATA.filter(r=>r.location
   if(rby==='day'){for(let d=first;d<=last;d++){const k=key(new Date(y,mo,d));const rs=inM.filter(r=>r.event_date===k);if(keep?keep.has(k):rs.length)out.push(pack(new Date(y,mo,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),rs,k))}}
   else{let d=first;while(d<=last){const dow=new Date(y,mo,d).getDay(),e=Math.min(last,d+6-dow);const a=key(new Date(y,mo,d)),b=key(new Date(y,mo,e));out.push(pack(d===e?md(d):md(d)+' – '+new Date(y,mo,e).getDate(),inM.filter(r=>r.event_date>=a&&r.event_date<=b)));d=e+1}}
   return{title:new Date(y,mo,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),short:new Date(y,mo,1).toLocaleDateString('en-US',{month:'short',year:'numeric'}),rows:out,all:inM}}
+// Report by day → "By hour": the day's caterings in 15-minute slots, with pickup / delivery counts. Busiest slot in red.
+const BYH=new Set();
+function byHour(rs){const sl={};for(const r of rs){const[h,m]=String(r.event_time||'00:00').split(':').map(Number);const k=String(h).padStart(2,'0')+':'+String(Math.floor((m||0)/15)*15).padStart(2,'0');(sl[k]=sl[k]||[]).push(r)}
+  const ks=Object.keys(sl).sort(),mx=Math.max(...ks.map(k=>sl[k].length));
+  return `<div class="bhw">${ks.map(k=>{const x=sl[k].sort((a,b)=>String(a.event_time).localeCompare(String(b.event_time)));const cnt=TYPES.map(([t,l])=>[l,x.filter(r=>r.order_type===t).length]).filter(z=>z[1]).map(z=>z[1]+' '+z[0].toLowerCase()).join(' · ');
+    return `<div class="bhs${x.length===mx&&mx>1?' busy':''}"><div class="bht"><b>${esc(ft(k))}</b><span>${cnt.includes('·')?x.length+' · ':''}${esc(cnt)}</span></div>${x.map(r=>`<button type="button" class="bhr${away(r)?' away':''}" data-tk="${esc(r.ticket)}"><span>#${esc(r.ticket)}</span><span>${esc(String(r.customer||'').split(',')[0])}</span><span>${esc(r.order_type)}${String(r.event_time).slice(0,5)!==k?' '+esc(ft(r.event_time)):''}${away(r)?' · Made at '+esc(r.made.at):''}</span></button>`).join('')}</div>`}).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-byh]');if(!b)return;const k=b.dataset.byh;BYH.has(k)?BYH.delete(k):BYH.add(k);renderReport()});
 function rptCells(rs){return TYPES.map(([k])=>{const x=rs.filter(r=>r.order_type===k);return[x.length,x.reduce((s,r)=>s+r.amount,0)]}).concat([[rs.length,rs.reduce((s,r)=>s+r.amount,0)]])}
-function rptBlock(lbl,rs,cls){const tot=rs.reduce((s,r)=>s+r.amount,0);
-  return `<div class="${cls}"><div class="rh"><span>${esc(lbl)} (${rs.length})</span><span class="money">${fm(tot)}</span></div>${TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return `<div class="rl"><span>${l} (${x.length})</span><span class="money">${fm(x.reduce((s,r)=>s+r.amount,0))}</span></div>`}).join('')}</div>`}
-function rptList(R,cls){return (R.rows.length?R.rows.map(x=>rptBlock(x.lbl,x.rs,cls)).join(''):`<div class="${cls}"><div class="rl"><span>No caterings.</span></div></div>`)+rptBlock('Total',R.all,cls+' rtot')}
+function rptBlock(lbl,rs,cls,k){const tot=rs.reduce((s,r)=>s+r.amount,0);const bh=k&&cls==='rb'&&k.length===10;
+  return `<div class="${cls}"><div class="rh"><span>${esc(lbl)} (${rs.length})</span>${bh?`<button type="button" class="byh" data-byh="${k}" aria-pressed="${BYH.has(k)}">By hour</button>`:''}<span class="money">${fm(tot)}</span></div>${bh&&BYH.has(k)?byHour(rs):''}${TYPES.map(([k,l])=>{const x=rs.filter(r=>r.order_type===k);return `<div class="rl"><span>${l} (${x.length})</span><span class="money">${fm(x.reduce((s,r)=>s+r.amount,0))}</span></div>`}).join('')}</div>`}
+function rptList(R,cls){return (R.rows.length?R.rows.map(x=>rptBlock(x.lbl,x.rs,cls,x.k)).join(''):`<div class="${cls}"><div class="rl"><span>No caterings.</span></div></div>`)+rptBlock('Total',R.all,cls+' rtot')}
 function rptBoth(){const days=new Set();if(rby==='day'||rby==='custom')for(const st of ['Darien','Westmont'])rptRows(st).rows.forEach(x=>days.add(x.k));
   const A=rptRows('Darien',rby==='day'||rby==='custom'?days:null),B=rptRows('Westmont',rby==='day'||rby==='custom'?days:null);return{A,B}}
 function bothHTML(A,B,cls){const c=rs=>`<td><div class="cv"><span class="n">(${rs.length})</span><span class="money">${fm(rs.reduce((s,r)=>s+r.amount,0))}</span></div></td>`;
