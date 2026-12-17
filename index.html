@@ -236,6 +236,21 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .rb .rh{align-items:center}.rb.rcol .rh{cursor:pointer}.rcar{font-style:normal;display:inline-block;width:1.1em;color:var(--mut)}.bhp{width:100%;height:40px}.bhw{display:grid;gap:8px;margin:6px 0 4px}.bhs{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.bhs.busy{border:2px solid #E31010}
 .bht{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center}.bht>span:nth-child(2){grid-column:1/3;grid-row:2}.bht .bhrt{grid-column:3;grid-row:1/3}@media(min-width:600px){.bht>span:nth-child(2){grid-column:2;grid-row:1}.bht .bhrt{grid-row:1}}.bht>span:nth-child(2){white-space:nowrap;font-size:12px}.bht .money{white-space:nowrap}.bha{white-space:nowrap}.bht b{font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.04em}.bht span{font-size:13px;color:var(--mut);font-weight:600}.bhs.busy .bht b,.bhs.busy .bht span{color:#E31010}
 .bhr{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:4.2em 1fr auto;gap:8px;padding:7px 2px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}.bhr>span:first-child{color:var(--red);font-weight:700;text-decoration:underline}.bhr>span:nth-child(3){color:var(--mut);font-weight:600}.bha{font-family:'DM Mono',monospace;color:var(--ink);font-weight:600}.bhsp{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;flex:none}.bhr .money,.bht .money{font-family:'DM Mono',monospace;font-weight:600;color:var(--ink)}.bhrt{margin-left:auto;display:flex;gap:10px;align-items:center;white-space:nowrap}.bhr.away span{text-decoration:line-through}
+/* Report: more contrast, same look as the other screens */
+#s-report .bday>h3{background:#0D0D0D;color:#fff;border-bottom:0;font:400 26px 'Bebas Neue',sans-serif;letter-spacing:.05em}#s-report .bday>h3 small{color:#fff;opacity:.8}
+#s-report .rb.rcol{border-left:5px solid #E31010;padding-left:12px}
+#s-report .rb.rcol .rh>span:first-child{font:400 21px 'Bebas Neue',sans-serif;letter-spacing:.03em;white-space:nowrap}#s-report .rb .rh .money{white-space:nowrap;min-width:6.4em;text-align:right}#s-report .byh{margin-right:6px;padding:0 10px}
+#s-report .rb .rh .money{color:#E31010;font-size:17px}
+#s-report .rb.rcol .rh[aria-expanded=true]{background:#E31010;color:#fff;margin:-10px -14px 4px -12px;padding:10px 14px 10px 12px}
+#s-report .rb.rcol .rh[aria-expanded=true] .money,#s-report .rb.rcol .rh[aria-expanded=true] .rcar{color:#fff}
+#s-report .rb.rcol .rh[aria-expanded=true] .byh{border-color:rgba(255,255,255,.7);background:transparent;color:#fff}
+#s-report .byh[aria-pressed=true]{background:#0D0D0D;color:#fff;border-color:#0D0D0D}
+#s-report .bhs{padding:0;overflow:hidden;border:0;box-shadow:var(--sh)}
+#s-report .bht{background:#0D0D0D;color:#fff;padding:8px 10px}#s-report .bht b{color:#fff;font-size:24px}#s-report .bht>span:nth-child(2){color:#D9D9D9}
+#s-report .bht .money{color:#fff;font-size:16px}#s-report .bhsp{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+#s-report .bhr{padding:9px 10px}#s-report .bhr>span:nth-child(2){font-weight:700}
+#s-report .bhp{background:#E31010;color:#fff;border-color:#E31010}
+#s-report .rb.rtot .rh{background:#0D0D0D;color:#fff;margin:-10px -14px 4px;padding:12px 14px;font:400 24px 'Bebas Neue',sans-serif;letter-spacing:.05em}#s-report .rb.rtot .rh .money{color:#fff}
 .tklink{all:unset;color:var(--red);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
 .ovi{display:flex;justify-content:space-between;align-items:center;gap:10px}.ovn{color:var(--g400)}.ovt{width:100%;border-collapse:collapse}.ovt td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}.ovt td.n{width:32px;font-weight:700}.ovt td.money{text-align:right;white-space:nowrap}.ovt small{display:block;color:var(--g400);font-size:13px;margin-top:2px}.ovhd{display:grid;gap:2px}.ovft{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;color:var(--g400)}
 .ovchg{display:grid;gap:8px;background:#fff;border:1px solid #E31010;border-radius:12px;padding:10px 12px;font-weight:700;color:#E31010}
@@ -497,7 +512,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.37 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.38 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
