@@ -116,7 +116,7 @@
 
   // ---------- clean names for the breakdown ----------
   const WORDS = [
-    [/\bChese\b|\bChz\b|\bChez\b/gi, 'Cheese'], [/\bSaus\b/gi, 'Sausage'], [/\bPepp?\b|\bPep\b/gi, 'Pepperoni'],
+    [/\bChese\b|\bChz\b|\bChez\b/gi, 'Cheese'], [/\bSaus\b/gi, 'Sausage'], [/\bSweet\s+Pep(p|s|pers?)?\b/gi, 'Sweet Peppers'], [/\bPepp?\b|\bPep\b/gi, 'Pepperoni'],
     [/\bStks?\b|\bSTX\b/gi, 'Sticks'], [/\bChx\b/gi, 'Chicken'], [/\bFngrs?\b|\bfing\b/gi, 'Fingers'],
     [/\bPrtzl\b/gi, 'Pretzel'], [/\bItln\b/gi, 'Italian'], [/\bRstd\b/gi, 'Roasted'],
     [/\bmt bl\b/gi, 'Meatballs'], [/\bChs\b/gi, 'Cheese'], [/\bBrdsticks\b/gi, 'Breadsticks'], [/\bLemn\b/gi, 'Lemon'], [/\bChix\b/gi, 'Chicken'], [/\bBwlng\b/gi, 'Bowling'], [/\bPiza\b/gi, 'Pizza'], [/\bSasg\b/gi, 'Sausage'], [/\bDZN\b/gi, 'Dozen'], [/\bIND\b/g, 'Individual'], [/\bCaprs\b/gi, 'Caprese'], [/\bAcct\b/gi, ''], [/\bSndwch\b/gi, 'Sandwich'], [/\bMac (n|and|&)\b/gi, 'Mac &']
