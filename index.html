@@ -522,7 +522,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.42 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.43 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -898,6 +898,10 @@ function tally(os){
     const hq=cl.filter(x=>x.c.size==='people').map(x=>x.c.qty),heads=new Set(hq);if(hq.length>1)heads.add(hq.reduce((a,b)=>a+b,0));
     let upgrade='';const pk=cl.filter(x=>x.c.size==='people');
     for(const x of cl){if(/upgrade to (chopped|caesar|tossed)/i.test(x.c.item)){upgrade=x.c.item.match(/to (\w+)/i)[1];x.skip=1}}
+    // "Baked mostaccioli" charge (Open Food) when the ticket already has mostaccioli = a charge to bake it, not another pan
+    {const most=x=>/mostac|mostoc|mostic/i.test(x.name||'')||/mostac|mostoc|mostic/i.test(x.more||'');
+     const hasM=o.items.some(i=>i&&!/open food/i.test(i.name||'')&&(most(i)||(i.comps||[]).some(most)));
+     if(hasM)for(const x of cl)if(/open food/i.test(x.raw.name||'')&&/bake/i.test(x.raw.more||'')&&most(x.raw))x.skip=1}
     // package parts the POS printed further down: pizzas go to the pizza package, pasta to the other package
     if(pk.length>1){const pz=pk.find(x=>/pizza/i.test(x.c.item)),ot=pk.find(x=>!/pizza/i.test(x.c.item));
       for(const x of pk){const cs=x.raw.comps||[];for(let i=cs.length-1;i>=0;i--){const cp=cs[i];
