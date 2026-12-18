@@ -10,7 +10,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>if(/[?&]app=darien/.test(location.search))document.documentElement.classList.add('emb')</script>
 <style>
+:root{--sat:env(safe-area-inset-top)}html.emb{--sat:0px}
 :root{color-scheme:light;--bg:#F8F7F5;--card:#FFFFFF;--ink:#2D2926;--blk:#0D0D0D;--mut:#6B6660;--g400:#A8A49E;--line:#E2E0DC;--cell:#FAFAF9;--g100:#F0EFED;--red:#E31010;--red2:#B50D0D;--redbg:#FDECEC;--sl:#2D2926;--slbg:#F0EFED;--acc:#E31010;--dn:#27AE60;--dnbg:#E7F6EE;--tagink:#fff;--sh:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -18,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'DM Sans',sys
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .money{white-space:nowrap;font-variant-numeric:tabular-nums}
-.top{padding:calc(16px + env(safe-area-inset-top)) max(4vw,14px) 10px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;border-bottom:4px solid var(--red)}
+.top{padding:calc(16px + var(--sat)) max(4vw,14px) 10px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;border-bottom:4px solid var(--red)}
 h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:800}
 .sub{color:var(--mut);font-size:14px;margin-top:4px}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px}
@@ -86,7 +88,7 @@ input,select,textarea{font-size:16px;padding:10px;border:1px solid var(--line);b
 /* ---- Zazzo's app theme (matches the Darien app) ---- */
 .bb,h1,.mon,.dh,.ld h3,.bday>h3,.lead,.key>b,.pt .sc th{font-family:'Bebas Neue',sans-serif;letter-spacing:.06em;text-transform:uppercase;font-weight:400}
 .money,.n,.stat b,.key strong,.q,.t,.dn span{font-family:'DM Mono',monospace}
-.top{margin:calc(10px + env(safe-area-inset-top)) 12px 4px;padding:16px 16px 14px;border:0;border-radius:14px;background:linear-gradient(135deg,#B50D0D,#E31010);color:#fff;box-shadow:var(--sh);align-items:center}
+.top{margin:calc(10px + var(--sat)) 12px 4px;padding:16px 16px 14px;border:0;border-radius:14px;background:linear-gradient(135deg,#B50D0D,#E31010);color:#fff;box-shadow:var(--sh);align-items:center}
 .top h1{font-size:clamp(30px,7vw,44px);line-height:1;letter-spacing:.08em;color:#fff}
 .top .sub{color:#FFD9D9;font-size:13px;margin-top:2px}
 .top .back{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px}
@@ -143,7 +145,7 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 :root{--bg:#FFFFFF;--ink:#161616;--mut:#555153;--burg:#0D0D0D}
 body{background:#fff;color:#161616}
 .seg button,input,select,textarea,.btn{font-family:'DM Sans',sans-serif}
-.top{background:#0D0D0D;border-radius:0;margin:0;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;box-shadow:none;border-bottom:4px solid var(--red)}
+.top{background:#0D0D0D;border-radius:0;margin:0;padding:calc(12px + var(--sat)) 16px 14px;box-shadow:none;border-bottom:4px solid var(--red)}
 .top .logo{height:64px;width:auto;display:block;flex:none}
 .top .hd{gap:12px}
 .top h1{font-size:clamp(26px,6vw,36px);letter-spacing:.01em;color:#fff}
@@ -160,7 +162,7 @@ body{background:#fff;color:#161616}
 .tile{border:1px solid #EFEDEA}
 .dh{color:var(--burg)}
 .chkbox{margin:0;padding:10px 14px;background:#fff;border-top:2px solid #E31010;font-size:14px}.chkbox b{display:block;color:var(--burg,#0D0D0D);font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:17px;margin-bottom:2px}.chkbox div{padding:2px 0}
-.top{position:relative}.upbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:600 13px 'DM Sans',sans-serif;letter-spacing:.02em}
+.top{position:relative}.upbtn{position:absolute;top:calc(14px + var(--sat));right:14px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 12px;font:600 13px 'DM Sans',sans-serif;letter-spacing:.02em}
 .upbtn:active{background:rgba(255,255,255,.15)}
 .tbl{border-top:1px solid var(--line)}.tbl>summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;list-style:none;cursor:pointer;min-height:44px;box-sizing:border-box}.tbl>summary::-webkit-details-marker{display:none}.tbl>summary b{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.06em;font-size:17px;color:var(--burg)}.tbl[open]>summary{border-bottom:1px solid var(--line)}
 .kd li.pk{background:var(--g100);border-radius:6px;padding-left:6px;padding-right:6px;font-weight:700}.kd li.pk b{font-weight:700}
@@ -174,7 +176,7 @@ body{background:#fff;color:#161616}
 #cpd{position:fixed;inset:0;z-index:60;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:16px}
 #cpd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:420px;max-height:88vh;display:flex;flex-direction:column;padding:18px;border-top:6px solid #E31010;gap:10px}
 #cpd h2{margin:0;text-align:center;font:400 28px 'Bebas Neue',sans-serif;letter-spacing:.05em}.cpsub{margin:-8px 0 0;text-align:center;color:var(--mut);font-size:13px}
-.cp2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cp2 .btn{width:100%;min-height:46px;justify-content:center}
+.cp2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cp2>:only-child{grid-column:1/-1}.cp2 .btn{width:100%;min-height:46px;justify-content:center}
 .cplist{overflow:auto;border:1px solid var(--line);border-radius:10px}
 .cpday{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-weight:600}.cpday:first-child{border-top:0}
 .cpday input{width:22px;height:22px;accent-color:#E31010}.cpday small{font-family:'DM Mono',monospace;color:var(--mut);font-weight:500}
@@ -186,7 +188,7 @@ body{background:#fff;color:#161616}
 .chg{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;text-align:left;color:var(--ink)}.chg>b{font:400 18px 'Bebas Neue',sans-serif;letter-spacing:.05em;color:#E31010}
 .chr{padding:6px 0;border-top:1px solid var(--line)}.chr:first-of-type{border-top:0}.chr small{display:block;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .chr div{font-size:14px;line-height:1.35;display:grid;grid-template-columns:84px 1fr}.chr div span{font-size:12px;color:var(--mut);font-weight:600}.chr div:not(.nw){color:var(--mut);text-decoration:line-through}.chr div:not(.nw) span{text-decoration:none}.chr .nw{font-weight:700}
-#syncMsg{position:fixed;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));z-index:90;background:#0D0D0D;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;max-width:92vw;text-align:center;box-shadow:var(--sh)}#syncMsg small{font-weight:400;opacity:.8}
+#syncMsg{position:fixed;left:50%;transform:translateX(-50%);top:calc(84px + var(--sat));z-index:90;background:#0D0D0D;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;max-width:92vw;text-align:center;box-shadow:var(--sh)}#syncMsg small{font-weight:400;opacity:.8}
 html,body{touch-action:manipulation}
 header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nwst{font-weight:700;font-size:13px;margin-bottom:4px}.nwst.no{color:#E31010}.nwst.ok{color:#1E8449}
@@ -224,12 +226,13 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
   .ps-r td b,.ps-r td small{display:block}.ps-r td small{font-size:8.5pt;color:#555153}.ps-r tfoot td{border-top:2px solid #161616;font-weight:600}.ps-note{font-size:8.5pt;color:#555153;margin:6px 0 0}
   .pkh{background:#E2E0DC;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pbk{page-break-before:always;break-before:page}
+  .qlist{width:100%;border-collapse:collapse;font-size:13pt}.qlist td{padding:7px 4px;border-bottom:1px dotted #999}.qlist td.r{text-align:right;font-weight:700;white-space:nowrap;font-family:'DM Mono',monospace}.qlist tr{page-break-inside:avoid}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
 #ball{display:grid;grid-template-columns:1fr 1fr;width:100%;flex-basis:100%}#ball button{justify-content:center;text-align:center;width:100%}
 #pbdRow{flex-basis:100%;width:100%}#pbdRow #brange{width:100%;max-width:100%;display:flex}#pbdRow #brange button{flex:1 1 0;text-align:center;padding:0 4px}#pbdRow #brange button[data-r="c"]{flex:2 1 0}#brange{display:flex;flex-wrap:nowrap;overflow-x:auto}#brange button{padding:0 9px;min-width:34px;font-size:15px}#brange{width:max-content;max-width:100%}
-#s-breakdown .bar.rng{padding-top:calc(10px + env(safe-area-inset-top))!important;padding-bottom:8px;position:sticky;top:0;z-index:15;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.05)}
+#s-breakdown .bar.rng{padding-top:10px!important;padding-bottom:8px;position:sticky;top:var(--sat);z-index:15;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.05),0 calc(-1 * var(--sat)) 0 #fff}
 .hidepz{flex-basis:100%;margin-top:2px}
 .dock{position:fixed}.dockpz{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:600;white-space:nowrap;gap:8px;min-height:44px}.dockpz input{width:22px;height:22px;min-height:22px}
 .byh{margin-left:auto;margin-right:10px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font:700 13px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;flex:none}.byh[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -280,7 +283,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bday.pdone>h3{background:#1E8449!important;color:#fff}.bday.pnot>h3{background:var(--red)!important;color:#fff}.bday.pdone>h3 *,.bday.pnot>h3 *{color:#fff}.bday>h3 .newbtn,.bday>h3 .newbtn *{color:#161616!important}.bhd small .prbtn{margin-left:0}.bhd small{gap:6px}.newbtn{padding:4px 8px}.bhd>span{white-space:normal;overflow:visible}.bday.pdone .prbtn,.bday.pnot .prbtn{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
-.bpbar{padding-top:0;padding-bottom:4px}#bPrintBtn{width:100%}
+.bpbar{padding-top:2px;padding-bottom:14px}#bPrintBtn{width:100%}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
 .rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .rb{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:3px}.rb .rh,.rb .rl{display:flex;justify-content:space-between;gap:10px}.rb .rh{font-weight:800;font-size:16px}.rb .rl{font-size:15px;color:var(--mut);padding-left:14px}.rb .rl .money{color:var(--ink)}.rb.rtot{border-top:2px solid var(--ink)}
@@ -522,7 +525,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.43 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.44 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -653,7 +656,8 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
   document.body.insertAdjacentHTML('beforeend',`<div id="cpd"><div><h2>Print prep</h2><p class="cpsub">Pick the days</p>
     <div class="cp2"><button type="button" class="btn ghost" id="cpAll">Select all</button><button type="button" class="btn ghost" id="cpNone">Clear</button></div>
     <div class="cplist">${ks.map(k=>`<label class="cpday"><input type="checkbox" value="${k}"><span>${dLbl(k)}</span><small>${days[k].length} order${days[k].length===1?'':'s'}</small></label>`).join('')}</div>
-    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button><button type="button" class="btn" id="cpGo">Print</button></div></div></div>`);
+    <div class="cp2"><button type="button" class="btn" id="cpGo">By day</button><button type="button" class="btn" id="cpList">List</button></div>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button></div></div></div>`);
   const box=$('#cpd'),cbs=()=>[...box.querySelectorAll('.cplist input')];
   box.addEventListener('click',e=>{const id=e.target.id;
     if(e.target===box||id==='cpX'){box.remove();return}
@@ -661,7 +665,18 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
     if(id==='cpNone'){cbs().forEach(c=>c.checked=false);return}
     if(id==='cpGo'){const sel=cbs().filter(c=>c.checked).map(c=>c.value);if(!sel.length){alertPick();return}box.remove();
       $('#printArea').innerHTML=sel.map((k,i)=>`<div class="${i?'pbk':''}">${printSheet(dayLabel(k),days[k],true)}</div>`).join('');
-      printOut(`Zazzos ${loc} prep ${sel.length} day${sel.length===1?'':'s'}`)}})}
+      printOut(`Zazzos ${loc} prep ${sel.length} day${sel.length===1?'':'s'}`)}
+    if(id==='cpList'){const sel=cbs().filter(c=>c.checked).map(c=>c.value);if(!sel.length){alertPick();return}box.remove();
+      $('#printArea').innerHTML=sel.map((k,i)=>`<div class="${i?'pbk':''}">${quickList(k,days[k])}</div>`).join('');
+      printOut(`Zazzos ${loc} list ${sel.length} day${sel.length===1?'':'s'}`)}})}
+// Quick list: every item to make that day (no pizzas) and how many. Nothing else.
+const QSZ=v=>String(v).replace(/(\d+(?:\.\d+)?) × H\b/g,'$1 Half').replace(/(\d+(?:\.\d+)?) × F\b/g,'$1 Full').replace(/(\d+(?:\.\d+)?) × XL\b/g,'$1 XL').replace(/(\d+(?:\.\d+)?) × S\b/g,'$1 Small').replace(/(\d+(?:\.\d+)?) × L\b/g,'$1 Large').replace(/,\s*/g,' · ');
+function quickList(k,os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forEach(n=>{const x=sName(n);ds[x]=(ds[x]||0)+sauce[n]});
+  const rows=dayTotals(food).concat(Object.keys(ds).map(x=>[x,fq(ds[x])])).filter(([a])=>!/^(❄\s*)?pizza/i.test(a)&&!/^catering package/i.test(a)).sort((a,b)=>a[0].localeCompare(b[0]));
+  const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(dayLabel(k))} · List</h1><p>Zazzo's ${esc(loc)} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
+    <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r">${esc(QSZ(b))}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table></div>`}
+
 $('#bPrintBtn').addEventListener('click',openPrepPrint);
 function alertPick(){const b=$('#cpd .cpsub');if(b){b.textContent='Pick at least one day';b.style.color='#E31010'}}
 function printCal(ks){const all=ks.flatMap(k=>CAL.days[k]);const now=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
