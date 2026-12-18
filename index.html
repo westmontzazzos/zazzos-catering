@@ -13,6 +13,8 @@
 <script>if(/[?&]app=darien/.test(location.search))document.documentElement.classList.add('emb')</script>
 <style>
 :root{--sat:env(safe-area-inset-top)}html.emb{--sat:0px}
+/* header stays at the top (Back always reachable); Prep's day bar sits right under it */
+header.top{position:sticky;top:0;z-index:30}
 :root{color-scheme:light;--bg:#F8F7F5;--card:#FFFFFF;--ink:#2D2926;--blk:#0D0D0D;--mut:#6B6660;--g400:#A8A49E;--line:#E2E0DC;--cell:#FAFAF9;--g100:#F0EFED;--red:#E31010;--red2:#B50D0D;--redbg:#FDECEC;--sl:#2D2926;--slbg:#F0EFED;--acc:#E31010;--dn:#27AE60;--dnbg:#E7F6EE;--tagink:#fff;--sh:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -230,9 +232,9 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
-#ball{display:grid;grid-template-columns:1fr 1fr;width:100%;flex-basis:100%}#ball button{justify-content:center;text-align:center;width:100%}
+#ball{display:grid;grid-template-columns:1fr 1fr;width:100%;flex-basis:100%}#ball.three{grid-template-columns:1fr 1fr 1fr}#ball button[hidden]{display:none}#ball button{justify-content:center;text-align:center;width:100%}
 #pbdRow{flex-basis:100%;width:100%}#pbdRow #brange{width:100%;max-width:100%;display:flex}#pbdRow #brange button{flex:1 1 0;text-align:center;padding:0 4px}#pbdRow #brange button[data-r="c"]{flex:2 1 0}#brange{display:flex;flex-wrap:nowrap;overflow-x:auto}#brange button{padding:0 9px;min-width:34px;font-size:15px}#brange{width:max-content;max-width:100%}
-#s-breakdown .bar.rng{padding-top:10px!important;padding-bottom:8px;position:sticky;top:var(--sat);z-index:15;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.05),0 calc(-1 * var(--sat)) 0 #fff}
+#s-breakdown .bar.rng{padding-top:10px!important;padding-bottom:8px;position:sticky;top:var(--hh,0px);z-index:15;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.05)}
 .hidepz{flex-basis:100%;margin-top:2px}
 .dock{position:fixed}.dockpz{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;font-weight:600;white-space:nowrap;gap:8px;min-height:44px}.dockpz input{width:22px;height:22px;min-height:22px}
 .byh{margin-left:auto;margin-right:10px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font:700 13px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;flex:none}.byh[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -283,7 +285,11 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bday.pdone>h3{background:#1E8449!important;color:#fff}.bday.pnot>h3{background:var(--red)!important;color:#fff}.bday.pdone>h3 *,.bday.pnot>h3 *{color:#fff}.bday>h3 .newbtn,.bday>h3 .newbtn *{color:#161616!important}.bhd small .prbtn{margin-left:0}.bhd small{gap:6px}.newbtn{padding:4px 8px}.bhd>span{white-space:normal;overflow:visible}.bday.pdone .prbtn,.bday.pnot .prbtn{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
-.bpbar{padding-top:2px;padding-bottom:14px}#bPrintBtn{width:100%}
+.bpbar{padding-top:2px;padding-bottom:14px}
+.qday{margin:0 max(4vw,14px) 14px;background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.qdh{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#E31010;color:#fff;padding:12px 14px;font:400 24px 'Bebas Neue',sans-serif;letter-spacing:.04em}.qdh small{font:600 15px 'DM Mono',monospace}
+.qlp{height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
+#s-breakdown .qlist{width:100%;border-collapse:collapse;font-size:16px;table-layout:fixed}#s-breakdown .qlist td{padding:10px 14px;border-bottom:1px solid var(--line)}#s-breakdown .qlist td.r{text-align:right;font-weight:700;font-family:'DM Mono',monospace;width:46%}#s-breakdown .qlist tr:last-child td{border-bottom:0}#bPrintBtn{width:100%}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
 .rw{padding:0 max(4vw,14px) 40px}.rbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .rb{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:3px}.rb .rh,.rb .rl{display:flex;justify-content:space-between;gap:10px}.rb .rh{font-weight:800;font-size:16px}.rb .rl{font-size:15px;color:var(--mut);padding-left:14px}.rb .rl .money{color:var(--ink)}.rb.rtot{border-top:2px solid var(--ink)}
@@ -460,7 +466,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 
 <section class="screen" id="s-breakdown">
 <div class="bar rng">
-  <div class="seg" id="ball"><button id="allBtn" type="button">All days</button><button id="pbdBtn" type="button">Pick by date</button></div>
+  <div class="seg" id="ball"><button id="allBtn" type="button">All days</button><button id="lstBtn" type="button">List</button><button id="pbdBtn" type="button">Pick by date</button></div>
   <div id="pbdRow" hidden><div class="seg" id="brange"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="6">6</button><button data-r="7">7</button><button data-r="c">Range</button></div></div>
   <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
@@ -525,7 +531,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.44 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.46 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -656,8 +662,8 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
   document.body.insertAdjacentHTML('beforeend',`<div id="cpd"><div><h2>Print prep</h2><p class="cpsub">Pick the days</p>
     <div class="cp2"><button type="button" class="btn ghost" id="cpAll">Select all</button><button type="button" class="btn ghost" id="cpNone">Clear</button></div>
     <div class="cplist">${ks.map(k=>`<label class="cpday"><input type="checkbox" value="${k}"><span>${dLbl(k)}</span><small>${days[k].length} order${days[k].length===1?'':'s'}</small></label>`).join('')}</div>
-    <div class="cp2"><button type="button" class="btn" id="cpGo">By day</button><button type="button" class="btn" id="cpList">List</button></div>
-    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button></div></div></div>`);
+    ${loc==='Darien'?`<div class="cp2"><button type="button" class="btn" id="cpGo">By day</button><button type="button" class="btn" id="cpList">List</button></div>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button></div>`:`<div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button><button type="button" class="btn" id="cpGo">Print</button></div>`}</div></div>`);
   const box=$('#cpd'),cbs=()=>[...box.querySelectorAll('.cplist input')];
   box.addEventListener('click',e=>{const id=e.target.id;
     if(e.target===box||id==='cpX'){box.remove();return}
@@ -671,8 +677,9 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
       printOut(`Zazzos ${loc} list ${sel.length} day${sel.length===1?'':'s'}`)}})}
 // Quick list: every item to make that day (no pizzas) and how many. Nothing else.
 const QSZ=v=>String(v).replace(/(\d+(?:\.\d+)?) × H\b/g,'$1 Half').replace(/(\d+(?:\.\d+)?) × F\b/g,'$1 Full').replace(/(\d+(?:\.\d+)?) × XL\b/g,'$1 XL').replace(/(\d+(?:\.\d+)?) × S\b/g,'$1 Small').replace(/(\d+(?:\.\d+)?) × L\b/g,'$1 Large').replace(/,\s*/g,' · ');
-function quickList(k,os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forEach(n=>{const x=sName(n);ds[x]=(ds[x]||0)+sauce[n]});
-  const rows=dayTotals(food).concat(Object.keys(ds).map(x=>[x,fq(ds[x])])).filter(([a])=>!/^(❄\s*)?pizza/i.test(a)&&!/^catering package/i.test(a)).sort((a,b)=>a[0].localeCompare(b[0]));
+function quickRows(os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forEach(n=>{const x=sName(n);ds[x]=(ds[x]||0)+sauce[n]});
+  return dayTotals(food).concat(Object.keys(ds).map(x=>[x,fq(ds[x])])).filter(([a])=>!/^(❄\s*)?pizza/i.test(a)&&!/^catering package/i.test(a)).sort((a,b)=>a[0].localeCompare(b[0]))}
+function quickList(k,os){const rows=quickRows(os);
   const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(dayLabel(k))} · List</h1><p>Zazzo's ${esc(loc)} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
     <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r">${esc(QSZ(b))}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table></div>`}
@@ -764,6 +771,7 @@ function openOrder(r,old){
   if(!$('#ov').open)$('#ov').showModal();
 }
 let PTK=null;
+{const h=document.querySelector('header.top'),set=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');set();if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener('resize',set)}
 document.addEventListener('click',e=>{const b=e.target.closest('.qm');if(!b)return;e.preventDefault();e.stopPropagation();viewing=null;$('#ovh').textContent='Question';$('#ovb').innerHTML=b.dataset.q.split('\n').map(l=>`<div class="ovn">${esc(l).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</div>`).join('');if(!$('#ov').open)$('#ov').showModal()},true);
 function madeBtn(r){const b=$('#ovM');$('#ovF').classList.toggle('three',!!r);if(!r||!r.id){b.hidden=true;return}
   const o=OTHER(r.location);b.hidden=false;b.dataset.at=o;b.setAttribute('aria-pressed',String(away(r)));b.textContent=away(r)?'✓ Made at '+o:o}
@@ -1350,7 +1358,7 @@ function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(
 function renderBreakdown(){
   PRINT_SETS=[];$('#bPastBtn').setAttribute('aria-pressed',$('#bpast').checked);$('#bShareBtn').setAttribute('aria-pressed',SHARE);
   document.querySelectorAll('#brange button,#ball button[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
-  $('#pbdRow').hidden=!pbdOpen;$('#pbdBtn').setAttribute('aria-pressed',String(pbdOpen));$('#allBtn').setAttribute('aria-pressed',String(!pbdOpen));
+  $('#pbdRow').hidden=!pbdOpen;$('#pbdBtn').setAttribute('aria-pressed',String(pbdOpen));$('#allBtn').setAttribute('aria-pressed',String(!pbdOpen&&!LST));const LOK=loc==='Darien';$('#lstBtn').hidden=!LOK;$('#ball').classList.toggle('three',LOK);if(!LOK)LST=false;$('#lstBtn').setAttribute('aria-pressed',String(LST));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
   // Pick by day open but nothing chosen yet: wait for a choice
@@ -1374,12 +1382,18 @@ function renderBreakdown(){
   const days=byDay(rows().filter(r=>r.event_date.startsWith(pre)&&(past||r.event_date>=todayK)));
   const ks=Object.keys(days).sort();
   if(!ks.length){$('#bout').innerHTML=`<div class="empty">No ${past?'':'upcoming '}caterings for ${esc(loc)} this month.</div>`;return}
-  $('#bout').innerHTML=ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
+  $('#bout').innerHTML=LST?ks.map(k=>qlDay(k,days[k])).join(''):ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
 }
+// List tab: each day's items (no pizzas) and amounts, on screen
+let LST=false;
+function qlDay(k,os){const rows=quickRows(os);return `<section class="qday${k===todayK?' today':''}"><div class="qdh"><span>${esc(dayLabel(k))} <small>(${os.filter(o=>!away(o)).length})</small></span><button type="button" class="qlp" data-qlp="${k}">Print</button></div>
+  <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r">${esc(QSZ(b))}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table></section>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qlp]');if(!b)return;const k=b.dataset.qlp,os=rows().filter(r=>r.event_date===k);$('#printArea').innerHTML=quickList(k,os);printOut(`Zazzos ${loc} list ${k}`)});
 for(const id of ['#brange','#ball'])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;brange=b.dataset.r;if(brange==='0')pbdOpen=false;renderBreakdown()});
 let pbdOpen=false;
-$('#pbdBtn').addEventListener('click',()=>{if(pbdOpen)return;pbdOpen=true;brange='0';renderBreakdown()});
-$('#allBtn').addEventListener('click',()=>{pbdOpen=false;brange='0';renderBreakdown()});
+$('#pbdBtn').addEventListener('click',()=>{if(pbdOpen)return;pbdOpen=true;LST=false;brange='0';renderBreakdown()});
+$('#allBtn').addEventListener('click',()=>{pbdOpen=false;LST=false;brange='0';renderBreakdown()});
+$('#lstBtn').addEventListener('click',()=>{pbdOpen=false;LST=true;brange='0';renderBreakdown()});
 ['#bfrom','#bto'].forEach(s=>$(s).addEventListener('change',renderBreakdown));
 $('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>0&&v<=366){brange=String(v);renderBreakdown()}});
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
@@ -1643,7 +1657,7 @@ function go(){if(!AUTHED){showLogin();return}
   if(scr==='menu')counts();
   if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
-  if(scr==='breakdown'){brange='0';pbdOpen=false;renderBreakdown()}
+  if(scr==='breakdown'){brange='0';pbdOpen=false;LST=false;renderBreakdown()}
   scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
