@@ -303,7 +303,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 .dock .ver{display:flex;flex-direction:column;line-height:1.35}.dock .ver b{font-weight:500;color:var(--mut)}
-.dockpz{flex-direction:column;gap:0!important;line-height:1.2}.dockpz .row1{display:flex;align-items:center;gap:8px}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
+.dockpz{display:flex;align-items:center;flex-direction:column;gap:0!important;line-height:1.2}.dockpz[hidden]{display:none}.dockpz .row1{display:flex;align-items:center;gap:8px}.pzhit{min-height:40px;padding:0 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
 #upd{position:fixed;inset:0;z-index:60;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:24px}
 #upd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:340px;padding:22px 20px 18px;text-align:center;border-top:6px solid #E31010}
 #upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
@@ -522,7 +522,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.41 · Dec 17</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.42 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -557,7 +557,7 @@ function err(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'non
 /* open timer + "Updated" pop-up (once per upload, per phone) */
 const OPEN_AT=Date.now();
 const openTxt=()=>{const m=Math.floor((Date.now()-OPEN_AT)/60000),h=Math.floor(m/60);return 'Open '+(h?h+'h '+(m%60)+'m':m+'m')};
-const tickOpen=()=>document.querySelectorAll('.openT').forEach(e=>e.textContent=openTxt());
+const tickOpen=()=>{const t=openTxt();document.querySelectorAll('.openT').forEach(e=>{if(e.textContent!==t)e.textContent=t})};
 setInterval(tickOpen,30000);document.addEventListener('visibilitychange',tickOpen);window.addEventListener('pageshow',tickOpen);tickOpen();
 function lastUpload(rows){const c={};(rows||[]).forEach(r=>{if(!r||!r.updated_at)return;const t=new Date(r.updated_at);if(isNaN(t))return;const k=t.toISOString().slice(0,19);c[k]=(c[k]||0)+1});
   const ks=Object.keys(c).filter(k=>c[k]>=2).sort();return ks.length?ks[ks.length-1]:null}
@@ -1206,7 +1206,7 @@ function whereFrom(os){
   return out;
 }
 let PRINT_SETS=[];
-const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^pizza/i.test(Array.isArray(r)?r[0]:catName(r.item,r.sub))):rows;
+const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^(❄\s*)?pizza/i.test(Array.isArray(r)?r[0]:catName(r.item,r.sub))):rows;
 function printSheet(lbl,os,ret){
   const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
   const PGROUPS=(cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]]).map(([gt,gos])=>{const t=tally(gos);const ds={};Object.keys(t.sauce).forEach(n=>{const k=sName(n);ds[k]=(ds[k]||0)+t.sauce[n]});
