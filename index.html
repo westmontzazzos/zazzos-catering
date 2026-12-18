@@ -285,7 +285,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bday.pdone>h3{background:#1E8449!important;color:#fff}.bday.pnot>h3{background:var(--red)!important;color:#fff}.bday.pdone>h3 *,.bday.pnot>h3 *{color:#fff}.bday>h3 .newbtn,.bday>h3 .newbtn *{color:#161616!important}.bhd small .prbtn{margin-left:0}.bhd small{gap:6px}.newbtn{padding:4px 8px}.bhd>span{white-space:normal;overflow:visible}.bday.pdone .prbtn,.bday.pnot .prbtn{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}
 .pbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.pbar .mon{min-width:0;white-space:nowrap;text-align:center}
 .key .kshare{display:grid;grid-template-columns:1fr;justify-content:stretch;gap:4px;padding:6px 0 8px;border-bottom:1px solid var(--line)}.key .kshare .kl{display:flex;justify-content:space-between}.key .kshare select{width:100%}.key .kshare .kl span{max-width:none;flex:1}.kshare .kl{display:flex;justify-content:space-between;gap:10px}.kshare select{min-height:40px;padding:6px 8px;font-size:15px}.kshare small{font-size:12.5px;color:var(--mut)}.kshare small.ch{color:var(--red);font-weight:600}.kshare small.ok{color:var(--ink);font-weight:600}
-.bpbar{padding-top:2px;padding-bottom:14px}
+.bpbar{padding-top:10px;padding-bottom:14px}
 .qday{margin:0 max(4vw,14px) 14px;background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden}
 .qdh{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#E31010;color:#fff;padding:12px 14px;font:400 24px 'Bebas Neue',sans-serif;letter-spacing:.04em}.qdh small{font:600 15px 'DM Mono',monospace}
 .qlp{height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
@@ -312,7 +312,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .ovtot{border-top:2px solid var(--ink);padding-top:10px;font-size:17px}
 .spin{animation:sp .8s linear}@keyframes sp{to{transform:rotate(360deg)}}
 .dock .ver{display:flex;flex-direction:column;line-height:1.35}.dock .ver b{font-weight:500;color:var(--mut)}
-.dockpz{display:flex;align-items:center;flex-direction:column;gap:0!important;line-height:1.2}.dockpz[hidden]{display:none}.dockpz .row1{display:flex;align-items:center;gap:8px}.pzhit{min-height:40px;padding:0 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
+.dockpz{display:flex;align-items:center;flex-direction:column;gap:0!important;line-height:1.2}.dockpz[hidden]{display:none}.pzv{font:500 11px 'DM Mono',monospace;color:var(--mut);white-space:nowrap}.dockpz .row1{display:flex;align-items:center;gap:8px}.pzhit{min-height:40px;padding:0 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
 #upd{position:fixed;inset:0;z-index:60;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:24px}
 #upd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:340px;padding:22px 20px 18px;text-align:center;border-top:6px solid #E31010}
 #upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
@@ -532,7 +532,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.47 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.48 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -771,6 +771,7 @@ function openOrder(r,old){
   PTK=r;$('#ovP').hidden=false;madeBtn(old?null:r);if(!old)markSeen(r);
   if(!$('#ov').open)$('#ov').showModal();
 }
+{const v=document.querySelector('#verTxt>span:last-child, #verTxt span');document.querySelectorAll('.vcopy').forEach(e=>e.textContent=v?' · '+v.textContent.trim():'')}
 let PTK=null;
 {const h=document.querySelector('header.top'),set=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');set();if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener('resize',set)}
 document.addEventListener('click',e=>{const b=e.target.closest('.qm');if(!b)return;e.preventDefault();e.stopPropagation();viewing=null;$('#ovh').textContent='Question';$('#ovb').innerHTML=b.dataset.q.split('\n').map(l=>`<div class="ovn">${esc(l).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</div>`).join('');if(!$('#ov').open)$('#ov').showModal()},true);
