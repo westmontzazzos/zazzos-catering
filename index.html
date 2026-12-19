@@ -288,6 +288,10 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bpbar{padding-top:10px;padding-bottom:14px}
 .qday{margin:0 max(4vw,14px) 14px;background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden}
 .qdh{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#E31010;color:#fff;padding:12px 14px;font:400 24px 'Bebas Neue',sans-serif;letter-spacing:.04em}.qdh small{font:600 15px 'DM Mono',monospace}
+.qday.qall .qdh{background:#1E8449}
+.qrows{display:block}.qrow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}.qrow:last-child{border-bottom:0}
+.qbx{width:26px;height:26px;border:2px solid #0D0D0D;border-radius:6px;display:grid;place-items:center;font-weight:800;color:#fff}.qok .qbx{background:#1E8449;border-color:#1E8449}
+.qnm{font-size:16px}.qnm small{display:block;font-size:12px;color:#1E8449;font-weight:600}.qnm .qchg{color:#E31010}.qrow>b{font:700 16px 'DM Mono',monospace;text-align:right}.qok .qnm{color:#1E8449}
 .qlp{height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 #s-breakdown .qlist{width:100%;border-collapse:collapse;font-size:16px;table-layout:fixed}#s-breakdown .qlist td{padding:10px 14px;border-bottom:1px solid var(--line)}#s-breakdown .qlist td.r{text-align:right;font-weight:700;font-family:'DM Mono',monospace;width:46%}#s-breakdown .qlist tr:last-child td{border-bottom:0}#bPrintBtn{width:100%}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -467,7 +471,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 
 <section class="screen" id="s-breakdown">
 <div class="bar rng">
-  <div class="seg" id="ball"><button id="allBtn" type="button">All days</button><button id="lstBtn" type="button">List</button><button id="pbdBtn" type="button">Pick by date</button></div>
+  <div class="seg" id="ball"><button id="allBtn" type="button">All days</button><button id="lstBtn" type="button">Final ✓</button><button id="pbdBtn" type="button">Pick by date</button></div>
   <div id="pbdRow" hidden><div class="seg" id="brange"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button><button data-r="6">6</button><button data-r="7">7</button><button data-r="c">Range</button></div></div>
   <input type="hidden" id="bn">
   <span id="bcust" hidden><input type="date" id="bfrom" aria-label="From"> to <input type="date" id="bto" aria-label="To"></span>
@@ -532,7 +536,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.48 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.49 · Dec 19</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -663,8 +667,8 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
   document.body.insertAdjacentHTML('beforeend',`<div id="cpd"><div><h2>Print prep</h2><p class="cpsub">Pick the days</p>
     <div class="cp2"><button type="button" class="btn ghost" id="cpAll">Select all</button><button type="button" class="btn ghost" id="cpNone">Clear</button></div>
     <div class="cplist">${ks.map(k=>`<label class="cpday"><input type="checkbox" value="${k}"><span>${dLbl(k)}</span><small>${days[k].length} order${days[k].length===1?'':'s'}</small></label>`).join('')}</div>
-    ${loc==='Darien'?`<div class="cp2"><button type="button" class="btn" id="cpGo">By day</button><button type="button" class="btn" id="cpList">List</button></div>
-    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button></div>`:`<div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button><button type="button" class="btn" id="cpGo">Print</button></div>`}</div></div>`);
+    <div class="cp2"><button type="button" class="btn" id="cpGo">By day</button><button type="button" class="btn" id="cpList">Final ✓</button></div>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button></div></div></div>`);
   const box=$('#cpd'),cbs=()=>[...box.querySelectorAll('.cplist input')];
   box.addEventListener('click',e=>{const id=e.target.id;
     if(e.target===box||id==='cpX'){box.remove();return}
@@ -682,7 +686,7 @@ function quickRows(os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forE
   return dayTotals(food).concat(Object.keys(ds).map(x=>[x,fq(ds[x])])).filter(([a])=>!/^(❄\s*)?pizza/i.test(a)&&!/^catering package/i.test(a)).sort((a,b)=>a[0].localeCompare(b[0]))}
 function quickList(k,os){const rows=quickRows(os);
   const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(dayLabel(k))} · List</h1><p>Zazzo's ${esc(loc)} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
+  return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(dayLabel(k))} · Final check</h1><p>Zazzo's ${esc(loc)} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
     <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r">${esc(QSZ(b))}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table></div>`}
 
 $('#bPrintBtn').addEventListener('click',openPrepPrint);
@@ -1360,7 +1364,7 @@ function addDays(k,n){const[y,m,d]=k.split('-').map(Number);return key(new Date(
 function renderBreakdown(){
   PRINT_SETS=[];$('#bPastBtn').setAttribute('aria-pressed',$('#bpast').checked);$('#bShareBtn').setAttribute('aria-pressed',SHARE);
   document.querySelectorAll('#brange button,#ball button[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===brange));
-  $('#pbdRow').hidden=!pbdOpen;$('#pbdBtn').setAttribute('aria-pressed',String(pbdOpen));$('#allBtn').setAttribute('aria-pressed',String(!pbdOpen&&!LST));const LOK=loc==='Darien';$('#lstBtn').hidden=!LOK;$('#ball').classList.toggle('three',LOK);if(!LOK)LST=false;$('#lstBtn').setAttribute('aria-pressed',String(LST));
+  $('#pbdRow').hidden=!pbdOpen;$('#pbdBtn').setAttribute('aria-pressed',String(pbdOpen));$('#allBtn').setAttribute('aria-pressed',String(!pbdOpen&&!LST));const LOK=true;$('#lstBtn').hidden=false;$('#ball').classList.add('three');if(!LOK)LST=false;$('#lstBtn').setAttribute('aria-pressed',String(LST));
   if(/^\d+$/.test(brange)&&brange!=='0')$('#bn').value=brange;else if(brange==='0')$('#bn').value='';
   $('#bcust').hidden=brange!=='c';
   // Pick by day open but nothing chosen yet: wait for a choice
@@ -1384,18 +1388,32 @@ function renderBreakdown(){
   const days=byDay(rows().filter(r=>r.event_date.startsWith(pre)&&(past||r.event_date>=todayK)));
   const ks=Object.keys(days).sort();
   if(!ks.length){$('#bout').innerHTML=`<div class="empty">No ${past?'':'upcoming '}caterings for ${esc(loc)} this month.</div>`;return}
-  $('#bout').innerHTML=LST?ks.map(k=>qlDay(k,days[k])).join(''):ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
+  $('#bout').innerHTML=LST?(FCERR?`<p class="ovn">${esc(FCERR)}</p>`:'')+ks.map(k=>qlDay(k,days[k])).join(''):ks.map(k=>card(dayLabel(k),days[k],k===todayK?' today':'')).join('');
 }
 // List tab: each day's items (no pizzas) and amounts, on screen
 let LST=false;
-function qlDay(k,os){const rows=quickRows(os);return `<section class="qday${k===todayK?' today':''}"><div class="qdh"><span>${esc(dayLabel(k))} <small>(${os.filter(o=>!away(o)).length})</small></span><button type="button" class="qlp" data-qlp="${k}">Print</button></div>
-  <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="r">${esc(QSZ(b))}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table></section>`}
+function qlDay(k,os){const rows=quickRows(os);const st=rows.map(([a,b])=>{const f=FC[loc+'|'+k+'|'+a];return f&&f.qty===String(b)?{ok:1,f}:f?{chg:1,f}:{}});const all=rows.length&&st.every(x=>x.ok);
+  return `<section class="qday${k===todayK?' today':''}${all?' qall':''}"><div class="qdh"><span>${esc(dayLabel(k))} <small>(${st.filter(x=>x.ok).length} of ${rows.length})</small></span><button type="button" class="qlp" data-qlp="${k}">Print</button></div>
+  <div class="qrows">${rows.map(([a,b],i)=>{const x=st[i];return `<div class="qrow${x.ok?' qok':''}" data-fck="${esc(k)}" data-fci="${esc(a)}" data-fcq="${esc(String(b))}"><span class="qbx">${x.ok?'✓':''}</span><span class="qnm">${esc(a)}${x.ok?`<small>✓ ${esc(x.f.checked_by||'')} · ${esc(new Date(x.f.checked_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</small>`:x.chg?'<small class="qchg">Changed since checked. Check again.</small>':''}</span><b>${esc(QSZ(b))}</b></div>`}).join('')||'<div class="qrow"><span class="qnm">Nothing to make</span></div>'}</div></section>`}
+// Final check saves: who + when, per store/day/item. If the amount changes later, it shows unchecked again.
+let FC={},FCERR='';
+async function loadFC(){const ks=Object.keys(byDay(rows().filter(r=>r.event_date>=todayK)));if(!ks.length)return;
+  const{data,error}=await db.from('cat_final_check').select('*').eq('store',loc).gte('day',ks.sort()[0]);
+  if(error){FCERR='Final check needs its one-time setup in Supabase.';return}FCERR='';FC={};for(const x of data||[])FC[x.store+'|'+x.day+'|'+x.item]=x}
+let fcTap={k:'',t:0};
+document.addEventListener('click',async e=>{const row=e.target.closest('[data-fci]');if(!row)return;const id=row.dataset.fck+'|'+row.dataset.fci,now=Date.now();
+  if(fcTap.k!==id||now-fcTap.t>450){fcTap={k:id,t:now};return}fcTap={k:'',t:0};
+  const key=loc+'|'+id,cur=FC[key],ok=cur&&cur.qty===row.dataset.fcq;
+  const q=ok?db.from('cat_final_check').delete().eq('store',loc).eq('day',row.dataset.fck).eq('item',row.dataset.fci)
+    :db.from('cat_final_check').upsert({store:loc,day:row.dataset.fck,item:row.dataset.fci,qty:row.dataset.fcq,checked_by:ME,checked_at:new Date().toISOString()},{onConflict:'store,day,item'});
+  const{error}=await q;if(error){syncMsg('Could not save. Final check needs its one-time setup in Supabase.',6000);return}
+  if(ok)delete FC[key];else FC[key]={store:loc,day:row.dataset.fck,item:row.dataset.fci,qty:row.dataset.fcq,checked_by:ME,checked_at:new Date().toISOString()};renderBreakdown()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-qlp]');if(!b)return;const k=b.dataset.qlp,os=rows().filter(r=>r.event_date===k);$('#printArea').innerHTML=quickList(k,os);printOut(`Zazzos ${loc} list ${k}`)});
 for(const id of ['#brange','#ball'])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;brange=b.dataset.r;if(brange==='0')pbdOpen=false;renderBreakdown()});
 let pbdOpen=false;
 $('#pbdBtn').addEventListener('click',()=>{if(pbdOpen)return;pbdOpen=true;LST=false;brange='0';renderBreakdown()});
 $('#allBtn').addEventListener('click',()=>{pbdOpen=false;LST=false;brange='0';renderBreakdown()});
-$('#lstBtn').addEventListener('click',()=>{pbdOpen=false;LST=true;brange='0';renderBreakdown()});
+$('#lstBtn').addEventListener('click',async()=>{pbdOpen=false;LST=true;brange='0';renderBreakdown();await loadFC();renderBreakdown()});
 ['#bfrom','#bto'].forEach(s=>$(s).addEventListener('change',renderBreakdown));
 $('#bn').addEventListener('input',()=>{const v=parseInt($('#bn').value,10);if(v>0&&v<=366){brange=String(v);renderBreakdown()}});
 $('#bprev').addEventListener('click',()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];renderBreakdown()});
