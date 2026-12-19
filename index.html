@@ -289,8 +289,8 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .qday{margin:0 max(4vw,14px) 14px;background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden}
 .qdh{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#E31010;color:#fff;padding:12px 14px;font:400 24px 'Bebas Neue',sans-serif;letter-spacing:.04em}.qdh small{font:600 15px 'DM Mono',monospace}
 .qday.qall .qdh{background:#1E8449}
-.qrows{display:block}.qrow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}.qrow:last-child{border-bottom:0}
-.qbx{width:26px;height:26px;border:2px solid #0D0D0D;border-radius:6px;display:grid;place-items:center;font-weight:800;color:#fff}.qok .qbx{background:#1E8449;border-color:#1E8449}
+.qrows{display:block}.qrow{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}.qrow:last-child{border-bottom:0}
+.qbx{width:30px;height:30px;padding:0;border:2px solid #0D0D0D;border-radius:6px;display:grid;place-items:center;font-weight:800;color:#fff;background:#fff;cursor:pointer}.qbx.armed{border-color:#E31010;box-shadow:0 0 0 3px rgba(227,16,16,.3)}.qok .qbx{background:#1E8449;border-color:#1E8449}
 .qnm{font-size:16px}.qnm small{display:block;font-size:12px;color:#1E8449;font-weight:600}.qnm .qchg{color:#E31010}.qrow>b{font:700 16px 'DM Mono',monospace;text-align:right}.qok .qnm{color:#1E8449}
 .qlp{height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 #s-breakdown .qlist{width:100%;border-collapse:collapse;font-size:16px;table-layout:fixed}#s-breakdown .qlist td{padding:10px 14px;border-bottom:1px solid var(--line)}#s-breakdown .qlist td.r{text-align:right;font-weight:700;font-family:'DM Mono',monospace;width:46%}#s-breakdown .qlist tr:last-child td{border-bottom:0}#bPrintBtn{width:100%}
@@ -536,7 +536,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.49 · Dec 19</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.50 · Dec 19</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1394,15 +1394,21 @@ function renderBreakdown(){
 let LST=false;
 function qlDay(k,os){const rows=quickRows(os);const st=rows.map(([a,b])=>{const f=FC[loc+'|'+k+'|'+a];return f&&f.qty===String(b)?{ok:1,f}:f?{chg:1,f}:{}});const all=rows.length&&st.every(x=>x.ok);
   return `<section class="qday${k===todayK?' today':''}${all?' qall':''}"><div class="qdh"><span>${esc(dayLabel(k))} <small>(${st.filter(x=>x.ok).length} of ${rows.length})</small></span><button type="button" class="qlp" data-qlp="${k}">Print</button></div>
-  <div class="qrows">${rows.map(([a,b],i)=>{const x=st[i];return `<div class="qrow${x.ok?' qok':''}" data-fck="${esc(k)}" data-fci="${esc(a)}" data-fcq="${esc(String(b))}"><span class="qbx">${x.ok?'✓':''}</span><span class="qnm">${esc(a)}${x.ok?`<small>✓ ${esc(x.f.checked_by||'')} · ${esc(new Date(x.f.checked_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</small>`:x.chg?'<small class="qchg">Changed since checked. Check again.</small>':''}</span><b>${esc(QSZ(b))}</b></div>`}).join('')||'<div class="qrow"><span class="qnm">Nothing to make</span></div>'}</div></section>`}
+  <div class="qrows">${rows.map(([a,b],i)=>{const x=st[i];return `<div class="qrow${x.ok?' qok':''}" data-fck="${esc(k)}" data-fci="${esc(a)}" data-fcq="${esc(String(b))}"><button type="button" class="qbx${FCARM===row_id(k,a)?' armed':''}" data-fcb="${esc(row_id(k,a))}" aria-label="Check ${esc(a)}">${x.ok?'✓':''}</button><span class="qnm">${esc(a)}${x.ok?`<small>✓ ${esc(x.f.checked_by||'')} · ${esc(new Date(x.f.checked_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</small>`:x.chg?'<small class="qchg">Changed since checked. Check again.</small>':''}</span><b>${esc(QSZ(b))}</b></div>`}).join('')||'<div class="qrow"><span class="qnm">Nothing to make</span></div>'}</div></section>`}
 // Final check saves: who + when, per store/day/item. If the amount changes later, it shows unchecked again.
-let FC={},FCERR='';
+let FC={},FCERR='',FCARM=null,FCT=null;const row_id=(k,a)=>k+'|'+a;
 async function loadFC(){const ks=Object.keys(byDay(rows().filter(r=>r.event_date>=todayK)));if(!ks.length)return;
   const{data,error}=await db.from('cat_final_check').select('*').eq('store',loc).gte('day',ks.sort()[0]);
   if(error){FCERR='Final check needs its one-time setup in Supabase.';return}FCERR='';FC={};for(const x of data||[])FC[x.store+'|'+x.day+'|'+x.item]=x}
 let fcTap={k:'',t:0};
-document.addEventListener('click',async e=>{const row=e.target.closest('[data-fci]');if(!row)return;const id=row.dataset.fck+'|'+row.dataset.fci,now=Date.now();
+// Same as the staff app: tap the box first, then double-tap the item
+document.addEventListener('click',async e=>{const bx=e.target.closest('[data-fcb]');
+  if(bx){e.stopPropagation();FCARM=FCARM===bx.dataset.fcb?null:bx.dataset.fcb;clearTimeout(FCT);
+    if(FCARM){const c=FC[loc+'|'+FCARM];syncMsg(c?'Double-tap the item to undo':'Double-tap the item to check it',3000);FCT=setTimeout(()=>{FCARM=null;renderBreakdown()},8000)}
+    renderBreakdown();return}
+  const row=e.target.closest('[data-fci]');if(!row)return;const id=row.dataset.fck+'|'+row.dataset.fci,now=Date.now();
   if(fcTap.k!==id||now-fcTap.t>450){fcTap={k:id,t:now};return}fcTap={k:'',t:0};
+  if(FCARM!==id){syncMsg('Tap the box first',2000);return}FCARM=null;clearTimeout(FCT);
   const key=loc+'|'+id,cur=FC[key],ok=cur&&cur.qty===row.dataset.fcq;
   const q=ok?db.from('cat_final_check').delete().eq('store',loc).eq('day',row.dataset.fck).eq('item',row.dataset.fci)
     :db.from('cat_final_check').upsert({store:loc,day:row.dataset.fck,item:row.dataset.fci,qty:row.dataset.fcq,checked_by:ME,checked_at:new Date().toISOString()},{onConflict:'store,day,item'});
