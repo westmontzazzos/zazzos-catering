@@ -322,6 +322,11 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 #upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
 #upd button{width:100%;min-height:50px;border:0;border-radius:12px;background:#E31010;color:#fff;font:700 16px 'DM Sans',sans-serif}
 .vdot.vsp{visibility:hidden;pointer-events:none}
+
+/* The page scrolls inside the body, not the phone's window, so the top header and bottom bar stay put on iPhone (also inside the Darien app) */
+html{height:100%;overflow:hidden}
+body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+@media print{html,body{height:auto!important;overflow:visible!important}}
 </style></head><body>
 <style>
 .hd{display:flex;gap:12px;align-items:center}
@@ -536,7 +541,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.52 · Dec 19</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.53 · Dec 19</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -633,10 +638,10 @@ async function printOut(name){
   pdfBox('<h2>Making PDF…</h2><p>One second.</p>');
   const wrap=document.createElement('div');wrap.id='pdfWrap';
   wrap.innerHTML='<style>'+printCss()+'</style><div class="pdfIn">'+document.getElementById('printArea').innerHTML+'</div>';
-  document.body.appendChild(wrap);const sy=window.scrollY;window.scrollTo(0,0);
+  document.body.appendChild(wrap);const sy=document.body.scrollTop;document.body.scrollTop=0;
   try{await loadH2P();
     const blob=await html2pdf().set({margin:[0.5,0.55,0.5,0.55],image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:wrap.scrollWidth,windowHeight:wrap.scrollHeight},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.pb','table.pcal','.ps3 tbody','.tkp>div']}}).from(wrap.querySelector('.pdfIn')).outputPdf('blob');
-    wrap.remove();window.scrollTo(0,sy);const fn=(name||'Zazzos print').replace(/[^A-Za-z0-9 ._-]/g,'')+'.pdf';const file=new File([blob],fn,{type:'application/pdf'});const url=URL.createObjectURL(blob);
+    wrap.remove();document.body.scrollTop=sy;const fn=(name||'Zazzos print').replace(/[^A-Za-z0-9 ._-]/g,'')+'.pdf';const file=new File([blob],fn,{type:'application/pdf'});const url=URL.createObjectURL(blob);
     const can=navigator.canShare&&navigator.canShare({files:[file]});
     const done=()=>{const x=document.getElementById('pdfo');if(x)x.remove();URL.revokeObjectURL(url)};
     // Straight to Apple's print sheet; when it's closed, this closes too. Only if the phone blocks it, one more tap.
@@ -646,7 +651,7 @@ async function printOut(name){
     o.querySelector('#pdfGo').onclick=async()=>{
       if(can){try{await navigator.share({files:[file],title:fn})}catch(e){}done()}
       else{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=fn;document.body.appendChild(a);a.click();a.remove();done()}};
-  }catch(e){wrap.remove();window.scrollTo(0,sy);const o=pdfBox('<h2>Could not make the PDF</h2><p>Check the connection and try again.</p><div class="pdfb"><button type="button" class="btn" id="pdfX2" style="grid-column:1/-1">Close</button></div>');o.querySelector('#pdfX2').onclick=()=>o.remove()}}
+  }catch(e){wrap.remove();document.body.scrollTop=sy;const o=pdfBox('<h2>Could not make the PDF</h2><p>Check the connection and try again.</p><div class="pdfb"><button type="button" class="btn" id="pdfX2" style="grid-column:1/-1">Close</button></div>');o.querySelector('#pdfX2').onclick=()=>o.remove()}}
 let CPAST=false,CAL={ks:[],days:{},lbl:''};
 /* print calendar: pick the days */
 const dLbl=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
@@ -1689,7 +1694,7 @@ function go(){if(!AUTHED){showLogin();return}
   if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
   if(scr==='breakdown'){brange='0';pbdOpen=false;LST=false;renderBreakdown()}
-  scrollTo(0,0);
+  document.body.scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
   location.hash=g==='snew'?Object.keys(STORES).find(k=>STORES[k]===loc)+'-new':g==='schanges'||g==='scancelled'?Object.keys(STORES).find(k=>STORES[k]===loc)+(g==='schanges'?'-changes':'-cancelled'):g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
