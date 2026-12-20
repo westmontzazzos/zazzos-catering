@@ -228,7 +228,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
   .ps-r td b,.ps-r td small{display:block}.ps-r td small{font-size:8.5pt;color:#555153}.ps-r tfoot td{border-top:2px solid #161616;font-weight:600}.ps-note{font-size:8.5pt;color:#555153;margin:6px 0 0}
   .pkh{background:#E2E0DC;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pbk{page-break-before:always;break-before:page}
-  .qlist{width:100%;border-collapse:collapse;font-size:13pt}.qps{display:block;font-size:9pt;color:#333}.qps.not{color:#E31010;font-weight:700}.qps.none{color:#888}.qps.fin{font-weight:700}.qdone .qit{text-decoration:line-through}.qlist td{padding:7px 4px;border-bottom:1px dotted #999}.qlist td.r{text-align:right;font-weight:700;white-space:nowrap;font-family:'DM Mono',monospace}.qlist tr{page-break-inside:avoid}
+  .qlist{width:100%;border-collapse:collapse;font-size:13pt}.sapp{color:#E31010!important;font-weight:700;display:block}.sautp{margin-top:10px}.qps{display:block;font-size:9pt;color:#333}.qps.not{color:#E31010;font-weight:700}.qps.none{color:#888}.qps.fin{font-weight:700}.qdone .qit{text-decoration:line-through}.qlist td{padding:7px 4px;border-bottom:1px dotted #999}.qlist td.r{text-align:right;font-weight:700;white-space:nowrap;font-family:'DM Mono',monospace}.qlist tr{page-break-inside:avoid}
   .ps-chk{margin:0;padding-left:16px;font-size:9pt;color:#161616}
   .ps-f{margin-top:16px;font-size:8pt;color:#A8A49E;border-top:1px solid #E2E0DC;padding-top:5px}
 }
@@ -291,7 +291,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .qday.qall .qdh{background:#1E8449}
 .qrows{display:block}.qrow{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}.qrow:last-child{border-bottom:0}
 .qbx{width:30px;height:30px;padding:0;border:2px solid #0D0D0D;border-radius:6px;display:grid;place-items:center;font-weight:800;color:#fff;background:#fff;cursor:pointer}.qbx.armed{border-color:#E31010;box-shadow:0 0 0 3px rgba(227,16,16,.3)}.qok .qbx{background:#1E8449;border-color:#1E8449}
-.qnm{font-size:16px;min-width:0;overflow-wrap:anywhere}.qnm .qsg{color:#555}.qnm .qsg.not{color:#E31010;font-weight:700}.qnm .qsg.none{color:#999}.qok .qnm .qsg{color:#555}.qrow>b{white-space:nowrap;line-height:1.35}.qnm small{display:block;font-size:12px;color:#1E8449;font-weight:600}.qnm .qchg{color:#E31010}.qrow>b{font:700 16px 'DM Mono',monospace;text-align:right}.qok .qnm{color:#1E8449}
+.qnm{font-size:16px;min-width:0;overflow-wrap:anywhere}.qsau{grid-column:2/4;display:grid;grid-template-columns:1fr auto;gap:0 10px;color:#E31010;font-size:13px;font-weight:600;margin-top:-4px}.qsau b{font:600 13px 'DM Mono',monospace;text-align:right}.qnm .qsg{color:#555}.qnm .qsg.not{color:#E31010;font-weight:700}.qnm .qsg.none{color:#999}.qok .qnm .qsg{color:#555}.qrow>b{white-space:nowrap;line-height:1.35}.qnm small{display:block;font-size:12px;color:#1E8449;font-weight:600}.qnm .qchg{color:#E31010}.qrow>b{font:700 16px 'DM Mono',monospace;text-align:right}.qok .qnm{color:#1E8449}
 .qlp{height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:transparent;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 #s-breakdown .qlist{width:100%;border-collapse:collapse;font-size:16px;table-layout:fixed}#s-breakdown .qlist td{padding:10px 14px;border-bottom:1px solid var(--line)}#s-breakdown .qlist td.r{text-align:right;font-weight:700;font-family:'DM Mono',monospace;width:46%}#s-breakdown .qlist tr:last-child td{border-bottom:0}#bPrintBtn{width:100%}
 .rtile{height:44px;border:1px solid #EFEDEA;background:#fff;border-radius:10px;box-shadow:var(--sh);font:600 14px 'DM Sans',sans-serif;color:var(--ink)}.rtile[aria-pressed=true]{background:#E31010;border-color:#E31010;color:#fff}.rbar .seg button{justify-content:center;text-align:center;width:100%}
@@ -327,6 +327,8 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 html{height:100%;overflow:hidden}
 body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 @media print{html,body{height:auto!important;overflow:visible!important}}
+.key .sap{display:block;color:#E31010;font-size:13px;font-weight:600;margin-top:2px}
+.key div.saut,.saut{display:block;margin-top:10px;padding:0;border:0}.key .saut>div,.saut>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.saut>div span{flex:1}.saut>b{display:block;background:#0D0D0D;color:#fff;border-radius:8px;padding:6px 10px;font:400 18px 'Bebas Neue',sans-serif;letter-spacing:.05em}.saut>div{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}.saut>div strong{font-family:'DM Mono',monospace}.qsaut{margin:4px 14px 12px}
 </style></head><body>
 <style>
 .hd{display:flex;gap:12px;align-items:center}
@@ -541,7 +543,7 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.53 · Dec 19</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.54 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -689,10 +691,10 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
 const QSZ=v=>String(v).replace(/(\d+(?:\.\d+)?) × H\b/g,'$1 Half').replace(/(\d+(?:\.\d+)?) × F\b/g,'$1 Full').replace(/(\d+(?:\.\d+)?) × XL\b/g,'$1 XL').replace(/(\d+(?:\.\d+)?) × S\b/g,'$1 Small').replace(/(\d+(?:\.\d+)?) × L\b/g,'$1 Large').replace(/,\s*/g,' · ');
 function quickRows(os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forEach(n=>{const x=sName(n);ds[x]=(ds[x]||0)+sauce[n]});
   return dayTotals(food).concat(Object.keys(ds).map(x=>[x,fq(ds[x])])).filter(([a])=>!/^(❄\s*)?pizza/i.test(a)&&!/^catering package/i.test(a)).sort((a,b)=>a[0].localeCompare(b[0]))}
-function quickList(k,os){const rows=quickRows(os);const fin=a=>{const f=FC[loc+'|'+k+'|'+a];return f&&rows.find(z=>z[0]===a)&&f.qty===String(rows.find(z=>z[0]===a)[1])?f:null};
+function quickList(k,os){const rows=quickRows(os),qf=tally(os).food;const fin=a=>{const f=FC[loc+'|'+k+'|'+a];return f&&rows.find(z=>z[0]===a)&&f.qty===String(rows.find(z=>z[0]===a)[1])?f:null};
   const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(dayLabel(k))} · Final check</h1><p>Zazzo's ${esc(loc)} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
-    <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr${fin(a)?' class="qdone"':''}><td><span class="qit">${esc(a)}</span>${(g=>`<small class="qps ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${fin(a)?`<small class="qps fin">Final ✓ ${esc(fin(a).checked_by||'')} · ${esc(WHEN(fin(a).checked_at))}</small>`:''}</td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table></div>`}
+    <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr${fin(a)?' class="qdone"':''}><td><span class="qit">${esc(a)}</span>${(g=>`<small class="qps ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${fin(a)?`<small class="qps fin">Final ✓ ${esc(fin(a).checked_by||'')} · ${esc(WHEN(fin(a).checked_at))}</small>`:''}</td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}${sauOf(a,qf).map(([l,g])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(g)}</small>`).join('')}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table>${(L=>L.length?`<table class="qlist sautp"><tbody><tr><td colspan="2"><b>SAUCES · APPX</b></td></tr>${L.map(([l,g])=>`<tr><td>${esc(l)}</td><td class="r">APPX ${esc(g)}</td></tr>`).join('')}</tbody></table>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div>`}
 
 $('#bPrintBtn').addEventListener('click',openPrepPrint);
 function alertPick(){const b=$('#cpd .cpsub');if(b){b.textContent='Pick at least one day';b.style.color='#E31010'}}
@@ -1141,6 +1143,29 @@ function catName(item,sub){
   return it;
 }
 function keyName(r){return catName(r.item,r.sub)}
+// APPX sauce: red sauce, Alfredo, au jus — in ounces, rounded up to the next ½ gallon only when shown
+const PANOZ={Half:42,Full:84,XL:96},GNOZ={Half:24,Full:36,XL:48};
+function sauceOf(r){const it=String(r.item||''),d=String(r.sub||'')+' '+String(r.detail||''),t=it+' '+d,q=+r.qty||0,o={red:0,alf:0,jus:0};
+  if(/mac\s*&?\s*cheese|parm/i.test(it))return o;
+  if(/italian beef/i.test(it)&&/^lb$/i.test(r.size||'')){o.jus=q*32;return o}
+  if(/ravioli/i.test(it)){const pc=PCN(r.size)||30,u=q*pc/30;if(/zazzo/i.test(it))o.alf=u*64;else if(/alfredo/i.test(d))o.alf=u*84;else o.red=u*84;return o}
+  const pm=String(r.size||'').match(/^(Half|Full|XL)\s*pan$/i);if(!pm)return o;const pz=/^xl$/i.test(pm[1])?'XL':pm[1][0].toUpperCase()+pm[1].slice(1).toLowerCase();
+  if(/gnocc/i.test(it)){o.red=q*GNOZ[pz];o.alf=q*GNOZ[pz];return o}
+  const oz=q*PANOZ[pz];
+  if(/vodka/i.test(t)){o.red=oz*.75;o.alf=oz*.25}
+  else if(/tomato\s*alfredo/i.test(t)){o.red=oz/3;o.alf=oz*2/3}
+  else if(/tomato\s*cream/i.test(t)){o.red=oz/2;o.alf=oz/2}
+  else if(/alfredo|fettuc|tetraz/i.test(t))o.alf=oz;
+  else if(/marinara|meat sauce|red sauce|arrab|mostac|mostoc|spaghet|penne|lasag|ziti|rigat/i.test(t))o.red=oz;
+  return o}
+const sauceSum=rows=>rows.reduce((a,r)=>{const x=sauceOf(r);a.red+=x.red;a.alf+=x.alf;a.jus+=x.jus;return a},{red:0,alf:0,jus:0});
+const GAL=oz=>{const h=Math.ceil(oz/64-1e-9)/2;return (h>=1?Math.floor(h):'')+(h%1?'½':'')+' gal'};
+const SAUN=[['red','Red sauce'],['alf','Alfredo'],['jus','Au jus']];
+const sauPairs=x=>SAUN.filter(([k])=>x[k]>0).map(([k,l])=>[l,GAL(x[k])]);
+const sauOf=(a,food)=>sauPairs(sauceSum(food.filter(r=>keyName(r)===a)));
+const sauH=(a,food)=>{const L=sauOf(a,food);return L.length?`<small class="sap">${L.map(([l,g])=>`APPX ${esc(l)} ${esc(g)}`).join('<br>')}</small>`:''};
+const sauTotP=(food,names)=>{const ks=new Set(names);return sauPairs(sauceSum(food.filter(r=>ks.has(keyName(r)))))};
+const sauTot=(food,key)=>{const L=sauTotP(food,key.map(k=>k[0]));return L.length?`<div class="saut"><b>Sauces · APPX</b>${L.map(([l,g])=>`<div><span>${esc(l)}</span><strong>APPX ${esc(g)}</strong></div>`).join('')}</div>`:''};
 function dayTotals(food){
   const g={};
   for(const r of food){if(r.size==='people')continue;(g[keyName(r)]=g[keyName(r)]||[]).push(r)}
@@ -1248,7 +1273,7 @@ const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^(❄\s*)?p
 function printSheet(lbl,os,ret){
   const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
   const PGROUPS=(cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]]).map(([gt,gos])=>{const t=tally(gos);const ds={};Object.keys(t.sauce).forEach(n=>{const k=sName(n);ds[k]=(ds[k]||0)+t.sauce[n]});
-    return [gt,{tot:noPz(dayTotals(t.food).concat(Object.keys(ds).map(k=>[k,fq(ds[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd:whereFrom(gos),sauce:t.sauce,sn:Object.keys(t.sauce).sort((a,b)=>sName(a).localeCompare(sName(b)))}]});
+    return [gt,{tot:noPz(dayTotals(t.food).concat(Object.keys(ds).map(k=>[k,fq(ds[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd:whereFrom(gos),food:t.food,sauce:t.sauce,sn:Object.keys(t.sauce).sort((a,b)=>sName(a).localeCompare(sName(b)))}]});
   const {food,sauce,checks}=tally(os);os.filter(o=>coldOf(o)==='doubt').forEach(o=>checks.push(`#${o.ticket} mentions "cold" but not "cold order". Check whether it's a cold order.`));const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
   const tot=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd=whereFrom(os);
   const ordered=[...os].sort((a,b)=>(a.event_date+a.event_time).localeCompare(b.event_date+b.event_time));
@@ -1270,8 +1295,9 @@ function printSheet(lbl,os,ret){
     ${PGROUPS.map(([gt,g])=>`
     <h2>${gt?esc(gt)+' · ':''}Prep totals</h2>
     <table class="ps-t ps-p"><thead><tr><th>Item</th><th class="r">Total</th><th>From</th></tr></thead><tbody>
-      ${g.tot.map(([k,v])=>{const sg=/^(❄\s*)?pizza/i.test(k)?{st:'pz'}:SIGN(os[0]&&os[0].event_date,k);return `<tr${sg.st==='done'?' class="qdone"':''}><td><b class="qit">${esc(k)}</b>${sg.st==='done'?`<small class="qps">${esc(signTxt(sg))}</small>`:''}</td><td class="r nw"><b>${esc(v)}</b></td><td class="from">${(g.bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`}).join('')}
+      ${g.tot.map(([k,v])=>{const sg=/^(❄\s*)?pizza/i.test(k)?{st:'pz'}:SIGN(os[0]&&os[0].event_date,k);return `<tr${sg.st==='done'?' class="qdone"':''}><td><b class="qit">${esc(k)}</b>${sg.st==='done'?`<small class="qps">${esc(signTxt(sg))}</small>`:''}</td><td class="r nw"><b>${esc(v)}</b>${sauOf(k,g.food).map(([l,gg])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(gg)}</small>`).join('')}</td><td class="from">${(g.bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`}).join('')}
     </tbody></table>
+    ${(L=>L.length?`<h2>${gt?esc(gt)+' · ':''}Sauces · APPX</h2><table class="ps-t"><tbody>${L.map(([l,gg])=>`<tr><td><b>${esc(l)}</b></td><td class="r nw"><b>APPX ${esc(gg)}</b></td><td></td></tr>`).join('')}</tbody></table>`:'')(sauTotP(g.food,g.tot.map(z=>z[0])))}
     `).join('')}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   </div>`;
@@ -1299,7 +1325,7 @@ function card(lbl,os,cls){
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(gos);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a,b);const parts=bd[a]||[];
-      const la=HLRE.test(a)?'hlt':'';const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn&&dn.done?' kdone':''}${dn&&dn.ver?' kver':''}"><summary${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${HLRE.test(a)?'hlt ':''}${dn&&dn.done?'kdone':''}${dn&&dn.ver?' kver':''}"${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}</div>`:'';
+      const la=HLRE.test(a)?'hlt':'';const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn&&dn.done?' kdone':''}${dn&&dn.ver?' kver':''}"><summary${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${sauH(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${HLRE.test(a)?'hlt ':''}${dn&&dn.done?'kdone':''}${dn&&dn.ver?' kver':''}"${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${sauH(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}${sauTot(food,key)}</div>`:'';
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr class="${HLRE.test(nm+' '+(r.sub||''))?'hlt':''}"><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const tk=lbl+(gt||'');
     return `${gt?`<div class="cgrp${gt==='Cold ❄'?' isc':''}">${esc(gt)}</div>`:''}${keyHTML}
@@ -1402,9 +1428,9 @@ function renderBreakdown(){
 }
 // List tab: each day's items (no pizzas) and amounts, on screen
 let LST=false;
-function qlDay(k,os){const rows=quickRows(os);const st=rows.map(([a,b])=>{const f=FC[loc+'|'+k+'|'+a];return f&&f.qty===String(b)?{ok:1,f}:f?{chg:1,f}:{}});const all=rows.length&&st.every(x=>x.ok);
+function qlDay(k,os){const rows=quickRows(os),qf=tally(os).food;const st=rows.map(([a,b])=>{const f=FC[loc+'|'+k+'|'+a];return f&&f.qty===String(b)?{ok:1,f}:f?{chg:1,f}:{}});const all=rows.length&&st.every(x=>x.ok);
   return `<section class="qday${k===todayK?' today':''}${all?' qall':''}"><div class="qdh"><span>${esc(dayLabel(k))} <small>(${st.filter(x=>x.ok).length} of ${rows.length})</small></span><button type="button" class="qlp" data-qlp="${k}">Print</button></div>
-  <div class="qrows">${rows.map(([a,b],i)=>{const x=st[i];return `<div class="qrow${x.ok?' qok':''}" data-fck="${esc(k)}" data-fci="${esc(a)}" data-fcq="${esc(String(b))}"><button type="button" class="qbx${FCARM===row_id(k,a)?' armed':''}" data-fcb="${esc(row_id(k,a))}" aria-label="Check ${esc(a)}">${x.ok?'✓':''}</button><span class="qnm">${esc(a)}${(g=>`<small class="qsg ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${x.ok?`<small>Final ✓ ${esc(x.f.checked_by||'')} · ${esc(WHEN(x.f.checked_at))}</small>`:x.chg?'<small class="qchg">Changed since checked. Check again.</small>':''}</span><b>${QSZ(b).split(' · ').map(esc).join('<br>')}</b></div>`}).join('')||'<div class="qrow"><span class="qnm">Nothing to make</span></div>'}</div></section>`}
+  <div class="qrows">${rows.map(([a,b],i)=>{const x=st[i];return `<div class="qrow${x.ok?' qok':''}" data-fck="${esc(k)}" data-fci="${esc(a)}" data-fcq="${esc(String(b))}"><button type="button" class="qbx${FCARM===row_id(k,a)?' armed':''}" data-fcb="${esc(row_id(k,a))}" aria-label="Check ${esc(a)}">${x.ok?'✓':''}</button><span class="qnm">${esc(a)}${(g=>`<small class="qsg ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${x.ok?`<small>Final ✓ ${esc(x.f.checked_by||'')} · ${esc(WHEN(x.f.checked_at))}</small>`:x.chg?'<small class="qchg">Changed since checked. Check again.</small>':''}</span><b>${QSZ(b).split(' · ').map(esc).join('<br>')}</b>${(L=>L.length?`<span class="qsau">${L.map(([l,g])=>`<span>APPX ${esc(l)}</span><b>${esc(g)}</b>`).join('')}</span>`:'')(sauOf(a,qf))}</div>`}).join('')||'<div class="qrow"><span class="qnm">Nothing to make</span></div>'}${(L=>L.length?`<div class="saut qsaut"><b>Sauces · APPX</b>${L.map(([l,g])=>`<div><span>${esc(l)}</span><strong>APPX ${esc(g)}</strong></div>`).join('')}</div>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div></section>`}
 // Final check saves: who + when, per store/day/item. If the amount changes later, it shows unchecked again.
 let FC={},FCERR='',FCARM=null,FCT=null;const row_id=(k,a)=>k+'|'+a;
 async function loadFC(){const ks=Object.keys(byDay(rows().filter(r=>r.event_date>=todayK)));if(!ks.length)return;
