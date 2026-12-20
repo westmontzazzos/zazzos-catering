@@ -119,10 +119,12 @@
     [/\bChese\b|\bChz\b|\bChez\b/gi, 'Cheese'], [/\bSaus\b/gi, 'Sausage'], [/\bSweet\s+Pep(p|s|pers?)?\b/gi, 'Sweet Peppers'], [/\bPepp?\b|\bPep\b/gi, 'Pepperoni'],
     [/\bStks?\b|\bSTX\b/gi, 'Sticks'], [/\bChx\b/gi, 'Chicken'], [/\bFngrs?\b|\bfing\b/gi, 'Fingers'],
     [/\bPrtzl\b/gi, 'Pretzel'], [/\bItln\b/gi, 'Italian'], [/\bRstd\b/gi, 'Roasted'],
-    [/\bmt bl\b/gi, 'Meatballs'], [/\bChs\b/gi, 'Cheese'], [/\bBrdsticks\b/gi, 'Breadsticks'], [/\bLemn\b/gi, 'Lemon'], [/\bChix\b/gi, 'Chicken'], [/\bBwlng\b/gi, 'Bowling'], [/\bPiza\b/gi, 'Pizza'], [/\bSasg\b/gi, 'Sausage'], [/\bDZN\b/gi, 'Dozen'], [/\bIND\b/g, 'Individual'], [/\bCaprs\b/gi, 'Caprese'], [/\bAcct\b/gi, ''], [/\bSndwch\b/gi, 'Sandwich'], [/\bMac (n|and|&)\b/gi, 'Mac &']
+    [/\bmt bl\b/gi, 'Meatballs'], [/\bChs\b/gi, 'Cheese'], [/\bBrdsticks\b/gi, 'Breadsticks'], [/\bLemn\b/gi, 'Lemon'], [/\bChix\b/gi, 'Chicken'], [/\bBwlng\b/gi, 'Bowling'], [/\bPiza\b/gi, 'Pizza'], [/\bSasg\b/gi, 'Sausage'], [/\bSaug\b/gi, 'Sausage'], [/\bDZN\b/gi, 'Dozen'], [/\bIND\b/g, 'Individual'], [/\bCaprs\b/gi, 'Caprese'], [/\bAcct\b/gi, ''], [/\bSndwch\b/gi, 'Sandwich'], [/\bMac (n|and|&)\b/gi, 'Mac &']
   ];
   const fix = s => { for (const [a, b] of WORDS) s = s.replace(a, b); return s.replace(/\s{2,}/g, ' ').trim(); };
   const cap = s => s.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g, (_, p, c) => p + c.toUpperCase()).replace(/\bN\b/g, 'n').replace(/\bW\//g, 'w/').replace(/\bBbq\b/g, 'BBQ').replace(/\bPd\b/g, 'PD').replace(/\bDgn\b/g, 'DGN').replace(/\bByo\b/g, 'BYO');
+  // items the app already knows how to read (anything else gets a red "?" on Prep)
+  const KNOWN = new Set(['appetizer plate','appetizer tray','baked mostaccioli','blue cheese cup','broasted chicken','calamari','catering package special','catering package','cauliflower crust','cheese fries','cheeseburger','cheesecake','chicken fingers sandwich','chicken parm sandwich','chicken parmesan','chicken sandwich','chicken tetrazzini','chips','chocolate chip cookie','coconut shrimp','dessert tray','dessert tray assorted cookies and brownies','fettuccini alfredo','french fries','fried mushrooms','fried zucchini','fruit tray','garlic bread','gnocchi','grilled veggies','hot pepperoni jar','italian beef','jumbo shrimp','lemon chicken/rice','mac & cheese','meat and cheese tray','meatballs','mini beef','onion rings','pasta sauce','ranch cup','ribs half slab','salmon dinner','sausage','sausage & peppers','soup of the day','sterno/rack','sweet peppers','table cloths','tenderloin','tiramisu','veggie tray',"zazzo's platter"].map(s => s.toLowerCase()));
   const SIZE_MODS = /^(Small|Medium|Large|X-?Large|Half|Full)$/i;
   const PIZZA_SKIP = /^(Thin Crust|Double Dough|Pie Cut|Square Cut|Party Cut|Well Done|Light Bake|Extra Crispy)$/i;
 
@@ -228,7 +230,10 @@
     const lb = name.match(/^per lb\s+(.+)$/i);
     if (lb) { item = cap(fix(lb[1])).replace(/^Beef$/, 'Italian Beef'); size = 'lb'; }
     item = item.replace(/^Sausage Peppers?( Tray)?$/i, 'Sausage & Peppers');
-    return withNote({ item, sub: '', size, qty: it.qty, detail: detail.join(', ') });
+    const out = withNote({ item, sub: '', size, qty: it.qty, detail: detail.join(', ') });
+    // not a known item: red flag it so someone checks what the ticket means
+    if (!KNOWN.has(item.toLowerCase())) out.q = `Ticket reads "${[name, more].filter(Boolean).join(' ')}". Reading it as "${item}${size ? ' (' + size + ')' : ''}". Check with whoever took the order.`;
+    return out;
   }
 
   const api = { parseDeferred, cleanItem };
