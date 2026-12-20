@@ -584,7 +584,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.62 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.63 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -651,7 +651,10 @@ async function markCancelled(ids,ts){let n=0;for(const id of ids){const r=DATA.f
   const items=[...r.raw,...(r.seen?[{__seen:r.seen}]:[]),...(r.prev.length?[{__prev:r.prev}]:[]),{__cancel:{at:ts}}];const{error}=await db.from(T).update({items,updated_at:ts}).eq('id',id);if(!error)n++}return n}
 // cold orders: "COLD ORDER" on the ticket = cold; "cold" anywhere else = flag it
 const SNOW=r=>{const c=coldOf(r);return c==='cold'?'❄ ':c==='doubt'?'❄? ':''};
-const coldOf=r=>{const t=[...(r.tlines||[]),r.notes||'',r.customer||'',JSON.stringify(r.items||[])].join(' ');return /cold\s*order/i.test(t)?'cold':/\bcold\b/i.test(t)?'doubt':''};
+const coldOf=r=>{const t=[...(r.tlines||[]),r.notes||'',r.customer||'',JSON.stringify(r.items||[])].join(' ');return /\bcold\b/i.test(t)?'cold':''};
+// items that have at least one cold ticket get a ❄ at the end of the name
+const coldKeys=os=>{const c=os.filter(o=>coldOf(o)==='cold');const s=new Set();if(!c.length)return s;const{food,sauce}=tally(c);dayTotals(food).forEach(x=>s.add(x[0]));Object.keys(sauce).forEach(n=>s.add(sName(n)));return s};
+const CSF=(a,ks)=>ks&&ks.has(a)?' ❄':'';
 // new tickets: added today = yellow, added yesterday = orange, then normal
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 // only these items get highlighted (yellow), per the sign on the board
@@ -735,7 +738,7 @@ function quickRows(os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forE
 function quickList(k,os){const rows=quickRows(os),qf=tally(os).food;const fin=a=>{const f=FC[loc+'|'+k+'|'+a];return f&&rows.find(z=>z[0]===a)&&f.qty===String(rows.find(z=>z[0]===a)[1])?f:null};
   const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(dayLabel(k))} · Final check</h1><p>Zazzo's ${esc(loc)} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
-    <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr${fin(a)?' class="qdone"':''}><td><span class="qit">${esc(a)}</span>${(g=>`<small class="qps ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${fin(a)?`<small class="qps fin">Final ✓ ${esc(fin(a).checked_by||'')} · ${esc(WHEN(fin(a).checked_at))}</small>`:''}</td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}${sauOf(a,qf).map(([l,g])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(g)}</small>`).join('')}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table>${(L=>L.length?`<table class="qlist sautp"><tbody><tr><td colspan="2"><b>SAUCES · APPX</b></td></tr>${L.map(([l,g])=>`<tr><td>${esc(l)}</td><td class="r">APPX ${esc(g)}</td></tr>`).join('')}</tbody></table>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div>`}
+    <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr${fin(a)?' class="qdone"':''}><td><span class="qit">${esc(a)}${CSF(a,coldKeys(os))}</span>${(g=>`<small class="qps ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${fin(a)?`<small class="qps fin">Final ✓ ${esc(fin(a).checked_by||'')} · ${esc(WHEN(fin(a).checked_at))}</small>`:''}</td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}${sauOf(a,qf).map(([l,g])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(g)}</small>`).join('')}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table>${(L=>L.length?`<table class="qlist sautp"><tbody><tr><td colspan="2"><b>SAUCES · APPX</b></td></tr>${L.map(([l,g])=>`<tr><td>${esc(l)}</td><td class="r">APPX ${esc(g)}</td></tr>`).join('')}</tbody></table>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div>`}
 
 $('#bPrintBtn').addEventListener('click',openPrepPrint);
 function alertPick(){const b=$('#cpd .cpsub');if(b){b.textContent='Pick at least one day';b.style.color='#E31010'}}
@@ -1327,7 +1330,7 @@ function whereFrom(os){
     {let w=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!w||/^[\d(]/.test(w))w='order';
      const g={};dl.forEach(([n,v,how])=>{const k=dressLabel(n);(g[k]=g[k]||[]).push(`${how} = ${fq(v)}`)});
      for(const n of Object.keys(t.sauce)){if(String(n).startsWith('SD|'))continue;const k=sName(n);(g[k]=g[k]||[]).push(fq(t.sauce[n]))}
-     for(const k in g)(out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${w}`,g[k].join(' + ')])}
+     for(const k in g)(out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${w}`,g[k].join(' + ')])}
     const pk=t.food.filter(r=>r.size==='people');if(pk.length)PKT.add('#'+o.ticket);
     let who=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!who||/^[\d(]/.test(who))who='order';
     for(const [k] of tot){
@@ -1340,10 +1343,10 @@ function whereFrom(os){
         if(pm||/^from /.test(r.detail)){const name=pm?pm[2].trim():r.detail.replace(/^from /,'').split(',')[0];(byPkg[name]=byPkg[name]||[]).push(r)}
         if(/ordered/.test(r.detail)||(!pm&&!/^from /.test(r.detail)))own.push(r)}
       for(const [name,rs] of Object.entries(byPkg)){const p=pk.find(x=>x.item.replace(/ \((catering|banquet)\)$/,'')===name);const n=p?p.qty:0;
-        (out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${name.replace(/ Package$/,'')} ${n}`,mathFor(k,rs,name,n,o)])}
-      if(own.length&&/catering package/i.test(k)&&pk.length&&!o.items.some(i=>/^catering package$/i.test(i.name))){const names=pk.map(x=>x.item.replace(/ \((catering|banquet)\)$/,'').replace(/ Package$/,'')+' '+x.qty).join(' + ');(out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${names}`,mathFor(k,own,'',0,o)]);continue}
+        (out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${name.replace(/ Package$/,'')} ${n}`,mathFor(k,rs,name,n,o)])}
+      if(own.length&&/catering package/i.test(k)&&pk.length&&!o.items.some(i=>/^catering package$/i.test(i.name))){const names=pk.map(x=>x.item.replace(/ \((catering|banquet)\)$/,'').replace(/ Package$/,'')+' '+x.qty).join(' + ');(out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${names}`,mathFor(k,own,'',0,o)]);continue}
       if(own.length){const tray=own.find(r=>/tray$/i.test(r.item)&&r.size);
-        (out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket} ${tray?tray.size+' tray':who}`,mathFor(k,own,'',0,o)])}
+        (out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${tray?tray.size+' tray':who}`,mathFor(k,own,'',0,o)])}
     }
   }
   const AGE={};os.forEach(o=>{const a=newAge(o);if(a)AGE['#'+o.ticket]=a});
@@ -1353,8 +1356,8 @@ function whereFrom(os){
 let PRINT_SETS=[];
 const noPz=rows=>$('#hidePz')&&$('#hidePz').checked?rows.filter(r=>!/^(❄\s*)?pizza/i.test(Array.isArray(r)?r[0]:catName(r.item,r.sub))):rows;
 function printSheet(lbl,os,ret){
-  const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
-  const PGROUPS=(cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]]).map(([gt,gos])=>{const t=tally(gos);const ds={};Object.keys(t.sauce).forEach(n=>{const k=sName(n);ds[k]=(ds[k]||0)+t.sauce[n]});
+  const PCK=coldKeys(os);
+  const PGROUPS=[[null,os]].map(([gt,gos])=>{const t=tally(gos);const ds={};Object.keys(t.sauce).forEach(n=>{const k=sName(n);ds[k]=(ds[k]||0)+t.sauce[n]});
     return [gt,{tot:noPz(dayTotals(t.food).concat(Object.keys(ds).map(k=>[k,fq(ds[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd:whereFrom(gos),food:t.food,sauce:t.sauce,sn:Object.keys(t.sauce).sort((a,b)=>sName(a).localeCompare(sName(b)))}]});
   const {food,sauce,checks}=tally(os);os.filter(o=>coldOf(o)==='doubt').forEach(o=>checks.push(`#${o.ticket} mentions "cold" but not "cold order". Check whether it's a cold order.`));const dsum={};Object.keys(sauce).forEach(n=>{const k=sName(n);dsum[k]=(dsum[k]||0)+sauce[n]});
   const tot=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0]))),bd=whereFrom(os);
@@ -1377,7 +1380,7 @@ function printSheet(lbl,os,ret){
     ${PGROUPS.map(([gt,g])=>`
     <h2>${gt?esc(gt)+' · ':''}Prep totals</h2>
     <table class="ps-t ps-p"><thead><tr><th>Item</th><th class="r">Total</th><th>From</th></tr></thead><tbody>
-      ${g.tot.map(([k,v])=>{const sg=/^(❄\s*)?pizza/i.test(k)?{st:'pz'}:SIGN(os[0]&&os[0].event_date,k);return `<tr${sg.st==='done'?' class="qdone"':''}><td><b class="qit">${esc(k)}</b>${sg.st==='done'?`<small class="qps">${esc(signTxt(sg))}</small>`:''}</td><td class="r nw"><b>${esc(v)}</b>${sauOf(k,g.food).map(([l,gg])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(gg)}</small>`).join('')}</td><td class="from">${(g.bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`}).join('')}
+      ${g.tot.map(([k,v])=>{const sg=/^(❄\s*)?pizza/i.test(k)?{st:'pz'}:SIGN(os[0]&&os[0].event_date,k);return `<tr${sg.st==='done'?' class="qdone"':''}><td><b class="qit">${esc(k)}${CSF(k,PCK)}</b>${sg.st==='done'?`<small class="qps">${esc(signTxt(sg))}</small>`:''}</td><td class="r nw"><b>${esc(v)}</b>${sauOf(k,g.food).map(([l,gg])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(gg)}</small>`).join('')}</td><td class="from">${(g.bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`}).join('')}
     </tbody></table>
     ${(L=>L.length?`<h2>${gt?esc(gt)+' · ':''}Sauces · APPX</h2><table class="ps-t"><tbody>${L.map(([l,gg])=>`<tr><td><b>${esc(l)}</b></td><td class="r nw"><b>APPX ${esc(gg)}</b></td><td></td></tr>`).join('')}</tbody></table>`:'')(sauTotP(g.food,g.tot.map(z=>z[0])))}
     `).join('')}
@@ -1393,12 +1396,11 @@ const qBtn=(a,food)=>{const qs=[...new Set(food.filter(r=>r.q&&keyName(r)===a).f
 function card(lbl,os,cls){
     const AW=os.filter(away);
     const awHTML=AW.length?`<div class="awy">${AW.map(o=>`<div class="awh">#${esc(o.ticket)} ${esc(String(o.customer||'').split(',')[0])} · Made at ${esc(o.made.at)}</div>${(o.items||[]).filter(i=>i&&i.name).map(i=>`<div class="awi">${esc(i.qty??'')} ${esc(i.name)}${i.more?' '+esc(i.more):''}${(i.mods||[]).length?' · '+i.mods.map(esc).join(', '):''}</div>`).join('')}`).join('')}</div>`:'';
-    const cold=os.filter(o=>coldOf(o)==='cold'),std=os.filter(o=>coldOf(o)!=='cold');
-    const groups=cold.length?[['Standard',std],['Cold ❄',cold]].filter(g=>g[1].length):[[null,os]];
+    const groups=[[null,os]];
     const {missing,checks}=tally(os);
     os.filter(o=>coldOf(o)==='doubt').forEach(o=>checks.push(`#${o.ticket} mentions "cold" but not "cold order". Check whether it's a cold order.`));
     const secs=groups.map(([gt,gos])=>{
-    const {food,sauce}=tally(gos);
+    const {food,sauce}=tally(gos);const CK=coldKeys(gos);
     food.sort((a,b)=>alpha(catName(a.item,a.sub),catName(b.item,b.sub))||SZ(a.size)-SZ(b.size)||alpha(a.detail,b.detail));
     const pies=food.filter(r=>r.item==='Pizza').reduce((s,r)=>s+r.qty,0);
     const salads=food.filter(r=>r.item==='Salad').reduce((s,r)=>s+r.qty,0),bags=Math.ceil(food.filter(r=>r.item==='Salad'&&!/caprese/i.test(r.sub)).reduce((s,r)=>s+r.qty,0)/2);
@@ -1407,7 +1409,7 @@ function card(lbl,os,cls){
     const key=noPz(dayTotals(food).concat(Object.keys(dsum).map(k=>[k,fq(dsum[k])])).sort((a,b)=>a[0].localeCompare(b[0])));
     const bd=whereFrom(gos);
     const keyHTML=key.length?`<div class="key"><b>${/combo/.test(cls)?'Totals for these days':'Day totals'}</b>${key.map(([a,b])=>{if(SHARE&&!/combo/.test(cls)&&os[0]&&os[0].event_date>=todayK)return shareLine(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a,b);const parts=bd[a]||[];
-      const la=HLRE.test(a)?'hlt':'';const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn&&dn.done?' kdone':''}${dn&&dn.ver?' kver':''}"><summary${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${sauH(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${HLRE.test(a)?'hlt ':''}${dn&&dn.done?'kdone':''}${dn&&dn.ver?' kver':''}"${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}</span>${qBtn(a,food)}${sauH(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}${sauTot(food,key)}</div>`:'';
+      const la=HLRE.test(a)?'hlt':'';const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return parts.length?`<details class="kd ${la}${dn&&dn.done?' kdone':''}${dn&&dn.ver?' kver':''}"><summary${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}${CSF(a,CK)}</span>${qBtn(a,food)}${sauH(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></summary><ul>${parts.map(p=>`<li class="${p[2]?'pk':''}"><span>${esc(p[0]).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</span><b>${esc(p[1])}</b></li>`).join('')}</ul></details>`:(()=>{const dn=!/combo/.test(cls)&&os[0]&&!/^(❄\s*)?pizza/i.test(a)?doneOf(os[0].event_date,gt==='Cold ❄'?'❄ '+a:a):null;return `<div class="${HLRE.test(a)?'hlt ':''}${dn&&dn.done?'kdone':''}${dn&&dn.ver?' kver':''}"${dn?` data-pid="${dn.id}"`:''}><span>${!dn&&!/combo/.test(cls)&&/^(❄\s*)?pizza/i.test(a)?'<span class="vdot vsp" aria-hidden="true"></span>':''}${dn?(dn.past?(dn.ver?`<span class="vdot on ro"></span>`:''):`<button type="button" class="vdot${dn.ver?' on':''}" data-vdot="${dn.id}" aria-label="Verify ${esc(a)}"></button>`):''}<span class="knm">${esc(a)}${CSF(a,CK)}</span>${qBtn(a,food)}${sauH(a,food)}${dn&&(dn.txt||dn.ini)?`<small class="cby">${dn.ini?`<b class="vini">${esc(dn.ini)}</b> `:''}${esc(dn.txt)}</small>`:''}</span><strong>${esc(b)}</strong></div>`})()}).join('')}${sauTot(food,key)}</div>`:'';
     const tr=r=>{const f=feedsFor(r);const nm=catName(r.item,r.sub);const showSub=r.sub&&!/^(salad|pizza)$/i.test(r.item)&&!nm.includes(r.sub);return `<tr class="${HLRE.test(nm+' '+(r.sub||''))?'hlt':''}"><td>${esc(nm)}${showSub?' – '+esc(r.sub):''}${r.detail?`<small>${esc(r.detail)}</small>`:''}</td><td class="sz">${esc(String(r.size).replace(/^(XL|Full|Half) pan$/i,(m,a)=>PAB[a[0].toUpperCase()+a.slice(1).toLowerCase()]||a).replace(/\s*pan$/i,'').replace(/^bundles of 10$/,'').replace(/^dozen$/,'DZ'))}</td><td class="n">${fq(r.qty)}</td><td class="t">${esc(totalFor(r))}${f?`<small>feeds ~${f}</small>`:''}</td></tr>`};
     const tk=lbl+(gt||'');
     return `${gt?`<div class="cgrp${gt==='Cold ❄'?' isc':''}">${esc(gt)}</div>`:''}${keyHTML}
@@ -1430,14 +1432,21 @@ PREP_SYNC=()=>{clearTimeout(prepT);prepT=setTimeout(syncPrep,1200)};
 async function syncPrep(){if(prepBusy){PREP_SYNC();return}
   const want={};
   for(const L of ['Darien','Westmont']){const os=DATA.filter(r=>r.location===L&&r.event_date>=todayK);const days={};os.forEach(o=>(days[o.event_date]=days[o.event_date]||[]).push(o));
-    for(const d in days){const c=days[d].filter(o=>coldOf(o)==='cold'),s=days[d].filter(o=>coldOf(o)!=='cold');
-      for(const [g,pre] of [[s,''],[c,'❄ ']])if(g.length)for(const [item,qty] of keyLines(g))want[L+'|'+d+'|'+pre+item]={store:L,prep_date:d,item:pre+item,qty:String(qty)}}}
+    for(const d in days){const ck=coldKeys(days[d]);
+      for(const [item,qty] of keyLines(days[d]))want[L+'|'+d+'|'+item]={store:L,prep_date:d,item,qty:String(qty)+(ck.has(item)?' ❄':'')}}}
   const sig=JSON.stringify(want);if(sig===prepSig)return;prepBusy=true;
-  try{const{data,error}=await db.from(PT).select('id,store,prep_date,item,qty,assigned_to,done_at').gte('prep_date',todayK);if(error)return;
+  try{const{data,error}=await db.from(PT).select('id,store,prep_date,item,qty,assigned_to,done_at,done_by,verified_at,verified_by').gte('prep_date',todayK);if(error)return;
     const have={};(data||[]).forEach(r=>have[r.store+'|'+r.prep_date+'|'+r.item]=r);const now=new Date().toISOString();
-    const ins=Object.keys(want).filter(k=>!have[k]).map(k=>want[k]);
+    // old separate cold rows ("❄ item"): carry who did it / when onto the combined row
+    const oldC=k=>{const w=want[k];return have[w.store+'|'+w.prep_date+'|❄ '+w.item]};
+    const later=(a,b,f)=>!a[f+'_at']?b:!b[f+'_at']?a:a[f+'_at']>b[f+'_at']?a:b;
+    const ins=Object.keys(want).filter(k=>!have[k]).map(k=>{const c=oldC(k);return c&&(c.done_at||c.verified_at)?{...want[k],done_at:c.done_at,done_by:c.done_by,verified_at:c.verified_at,verified_by:c.verified_by,assigned_to:c.assigned_to}:want[k]});
     if(ins.length){const{error:e}=await db.from(PT).upsert(ins,{onConflict:'store,prep_date,item',ignoreDuplicates:true});if(e)return}
-    for(const k in want){const e=have[k];if(e&&e.qty!==want[k].qty)await db.from(PT).update({qty:want[k].qty,prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now}).eq('id',e.id)}
+    for(const k in want){const e=have[k];if(!e||e.qty===want[k].qty)continue;const c=oldC(k);
+      const up={qty:want[k].qty,prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now};
+      if(c){const dn=e.done_at&&c.done_at?later(e,c,'done'):null,vr=e.verified_at&&c.verified_at?later(e,c,'verified'):null;
+        if(dn){up.done_at=dn.done_at;up.done_by=dn.done_by}if(vr){up.verified_at=vr.verified_at;up.verified_by=vr.verified_by}delete up.prev_qty;delete up.changed_at}
+      await db.from(PT).update(up).eq('id',e.id)}
     for(const k in have){if(want[k])continue;const e=have[k];
       if(!e.done_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
       else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now}).eq('id',e.id)}
@@ -1477,7 +1486,7 @@ function shareLine(d,a,b){const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x
   const when=s=>new Date(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   return `<div class="kshare"><div class="kl"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>
     <select data-asg="${esc(d)}|${esc(a)}" aria-label="Assign ${esc(a)}"><option value="">Not assigned</option>${staff.map(s=>`<option value="${s.id}"${r&&r.assigned_to===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select>
-    ${r&&r.done_at?`<small class="ok">✓ Done by ${esc(nm(r.done_by))} · ${esc(when(r.done_at))}</small>`:''}${r&&r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(r.prev_qty)}</small>`:''}</div>`}
+    ${r&&r.done_at?`<small class="ok">✓ Done by ${esc(nm(r.done_by))} · ${esc(when(r.done_at))}</small>`:''}${r&&r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(String(r.prev_qty).replace(/ ❄$/,''))}</small>`:''}</div>`}
 document.addEventListener('change',async e=>{const s=e.target.closest('[data-asg]');if(!s)return;const i=s.dataset.asg.indexOf('|'),d=s.dataset.asg.slice(0,i),item=s.dataset.asg.slice(i+1);
   const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===item);const v=s.value||null;s.disabled=true;
   const q=r?db.from(PT).update({assigned_to:v,updated_at:new Date().toISOString()}).eq('id',r.id):db.from(PT).upsert({store:loc,prep_date:d,item,qty:'',assigned_to:v},{onConflict:'store,prep_date,item'});
@@ -1518,7 +1527,7 @@ function renderBreakdown(){
 let LST=false;
 function qlDay(k,os){const rows=quickRows(os),qf=tally(os).food;const st=rows.map(([a,b])=>{const f=FC[loc+'|'+k+'|'+a];return f&&f.qty===String(b)?{ok:1,f}:f?{chg:1,f}:{}});const all=rows.length&&st.every(x=>x.ok);
   return `<section class="qday${k===todayK?' today':''}${all?' qall':''}"><div class="qdh"><span>${esc(dayLabel(k))} <small>(${st.filter(x=>x.ok).length} of ${rows.length})</small></span><button type="button" class="qlp" data-qlp="${k}">Print</button></div>
-  <div class="qrows">${rows.map(([a,b],i)=>{const x=st[i];return `<div class="qrow${x.ok?' qok':''}" data-fck="${esc(k)}" data-fci="${esc(a)}" data-fcq="${esc(String(b))}"><button type="button" class="qbx${FCARM===row_id(k,a)?' armed':''}" data-fcb="${esc(row_id(k,a))}" aria-label="Check ${esc(a)}">${x.ok?'✓':''}</button><span class="qnm">${esc(a)}${(g=>`<small class="qsg ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${x.ok?`<small>Final ✓ ${esc(x.f.checked_by||'')} · ${esc(WHEN(x.f.checked_at))}</small>`:x.chg?'<small class="qchg">Changed since checked. Check again.</small>':''}</span><b>${QSZ(b).split(' · ').map(esc).join('<br>')}</b>${(L=>L.length?`<span class="qsau">${L.map(([l,g])=>`<span>APPX ${esc(l)}</span><b>${esc(g)}</b>`).join('')}</span>`:'')(sauOf(a,qf))}</div>`}).join('')||'<div class="qrow"><span class="qnm">Nothing to make</span></div>'}${(L=>L.length?`<div class="saut qsaut"><b>Sauces · APPX</b>${L.map(([l,g])=>`<div><span>${esc(l)}</span><strong>APPX ${esc(g)}</strong></div>`).join('')}</div>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div></section>`}
+  <div class="qrows">${rows.map(([a,b],i)=>{const x=st[i];return `<div class="qrow${x.ok?' qok':''}" data-fck="${esc(k)}" data-fci="${esc(a)}" data-fcq="${esc(String(b))}"><button type="button" class="qbx${FCARM===row_id(k,a)?' armed':''}" data-fcb="${esc(row_id(k,a))}" aria-label="Check ${esc(a)}">${x.ok?'✓':''}</button><span class="qnm">${esc(a)}${CSF(a,coldKeys(os))}${(g=>`<small class="qsg ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${x.ok?`<small>Final ✓ ${esc(x.f.checked_by||'')} · ${esc(WHEN(x.f.checked_at))}</small>`:x.chg?'<small class="qchg">Changed since checked. Check again.</small>':''}</span><b>${QSZ(b).split(' · ').map(esc).join('<br>')}</b>${(L=>L.length?`<span class="qsau">${L.map(([l,g])=>`<span>APPX ${esc(l)}</span><b>${esc(g)}</b>`).join('')}</span>`:'')(sauOf(a,qf))}</div>`}).join('')||'<div class="qrow"><span class="qnm">Nothing to make</span></div>'}${(L=>L.length?`<div class="saut qsaut"><b>Sauces · APPX</b>${L.map(([l,g])=>`<div><span>${esc(l)}</span><strong>APPX ${esc(g)}</strong></div>`).join('')}</div>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div></section>`}
 // Final check saves: who + when, per store/day/item. If the amount changes later, it shows unchecked again.
 let FC={},FCERR='',FCARM=null,FCT=null;const row_id=(k,a)=>k+'|'+a;
 async function loadFC(){const ks=Object.keys(byDay(rows().filter(r=>r.event_date>=todayK)));if(!ks.length)return;
