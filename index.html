@@ -348,7 +348,13 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 .dpr{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--line);font-weight:600}.dpr span:last-child{font-family:'DM Mono',monospace}
 .dpd{padding:8px 14px;color:#E31010;font-weight:600;font-size:14px}.dph{margin:0;padding:0 14px 12px;font-size:13px;color:var(--mut)}
 .upw>.lead{margin-left:0!important;margin-right:0!important}
-#apvBtn{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7)}#apvBtn[aria-pressed=true]{background:#E31010;border-color:#E31010}
+.hdt{flex:1;min-width:0}.hdt h1,.hdt .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#subS{display:none}
+@media(max-width:440px){.hdt #sub{display:none}.hdt #subS{display:block}.top .hd{gap:10px}.top .hb{width:86px!important;font-size:12px}.hbt{gap:6px}.hdt .sub{font-size:11px;letter-spacing:.05em}.hdt h1{font-size:28px}}
+.hbt{display:flex;gap:8px;align-items:center;flex:none}
+.top .hb{width:96px;min-height:40px;height:40px;padding:0;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;font:600 13px 'DM Sans',sans-serif;letter-spacing:.02em;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.top .hb[hidden]{display:none}.top .hb:active{background:rgba(255,255,255,.15)}
+#apvBtn[aria-pressed=true]{background:#E31010;border-color:#E31010}
 body.apvlock .vdot:not(.on){opacity:.45}
 </style></head><body>
 <style>
@@ -371,9 +377,8 @@ body.apvlock .vdot:not(.on){opacity:.45}
 .lgn{border-left:5px solid #E31010}
 </style>
 <header class="top">
-  <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><button class="back" id="back" hidden>‹ Back</button><div><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div></div></div>
+  <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><div class="hdt"><h1 id="ttl">Zazzo's Catering</h1><div class="sub" id="sub">Pick a store</div><div class="sub" id="subS" aria-hidden="true"></div></div><div class="hbt"><button class="back hb" id="back" hidden>‹ Back</button><button class="hb apv" id="apvBtn" type="button" hidden aria-pressed="false">🔒 Approval</button></div></div>
   <button class="upbtn" id="upBtn" data-go="upload" aria-label="Upload a report">⬆ Upload</button>
-  <button class="upbtn apv" id="apvBtn" type="button" hidden aria-pressed="false">🔒 Approval</button>
 </header>
 <div class="msg" id="msg"></div>
 
@@ -570,7 +575,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.60 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.61 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1445,9 +1450,11 @@ function doneOf(d,item){if(!d)return null;const r=PREP.find(x=>x.store===loc&&x.
   const ini=r.verified_at&&r.verified_by?({Dom:'D',Alex:'A',Ely:'E',Mike:'M'}[r.verified_by]||String(r.verified_by)[0]):'';
   return {id:r.id,past:r.prep_date<todayK,done:!!r.done_at,ini,ver:!!r.verified_at,txt:r.done_at?'Completed by '+nm+' · '+w(r.done_at):r.verified_at?w(r.verified_at):''}}
 const VERIFIERS=['Ely','Dom','Mike','Alex'];// tap the dot on a completed line to verify it
+// Phones: the line under the title shows just the store name (no room next to Back + Approval)
+(()=>{const a=$('#sub'),b=$('#subS');const f=()=>{const t=a.textContent;const m=t.match(/^Zazzo['’]s\s+([^·]+?)\s*(·.*)?$/i);b.textContent=m?m[1]:t};f();new MutationObserver(f).observe(a,{childList:true,characterData:true,subtree:true})})();
 // Darien: manager check-offs on Prep are locked until Approval is turned on at the top (stops stray taps)
 let APV=false;const APVON=()=>loc==='Darien';
-function apvSet(on){APV=!!on;const b=$('#apvBtn');b.setAttribute('aria-pressed',String(APV));b.textContent=APV?'✓ Approval ON':'🔒 Approval';document.body.classList.toggle('apvlock',APVON()&&!APV)}
+function apvSet(on){APV=!!on;const b=$('#apvBtn');b.setAttribute('aria-pressed',String(APV));b.textContent=APV?'✓ Approval':'🔒 Approval';document.body.classList.toggle('apvlock',APVON()&&!APV)}
 $('#apvBtn').addEventListener('click',()=>{apvSet(!APV);syncMsg(APV?'Approval on. Tap circles to check off. Tap Approval again when done.':'Approval off. Circles are locked.',3000)});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-vdot]');if(!d)return;e.preventDefault();e.stopPropagation();if(APVON()&&!APV){syncMsg('Locked. Tap Approval at the top first.',2500);return}verifyPrep(d.dataset.vdot)},true);
 async function verifyPrep(id,who){const r=PREP.find(x=>x.id===id);if(!r||r.prep_date<todayK)return;
@@ -1801,7 +1808,7 @@ function go(){if(!AUTHED){showLogin();return}
   if(scr==='dups')renderDp();
   if(scr==='menu')counts();
   if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
-  $('#apvBtn').hidden=!(scr==='breakdown'&&loc==='Darien');apvSet(false);
+  $('#apvBtn').hidden=scr!=='breakdown';apvSet(false);
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
   if(scr==='breakdown'){brange='0';pbdOpen=false;LST=false;renderBreakdown()}
   document.body.scrollTop=0;
