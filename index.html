@@ -329,6 +329,18 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 @media print{html,body{height:auto!important;overflow:visible!important}}
 .key .sap{display:block;color:#E31010;font-size:13px;font-weight:600;margin-top:2px}
 .key div.saut,.saut{display:block;margin-top:10px;padding:0;border:0}.key .saut>div,.saut>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.saut>div span{flex:1}.saut>b{display:block;background:#0D0D0D;color:#fff;border-radius:8px;padding:6px 10px;font:400 18px 'Bebas Neue',sans-serif;letter-spacing:.05em}.saut>div{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}.saut>div strong{font-family:'DM Mono',monospace}.qsaut{margin:4px 14px 12px}
+#mvd{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff;color:#161616}#mvd::backdrop{background:#fff}
+.mvw{min-height:100%;box-sizing:border-box;padding:calc(36px + var(--sat)) 22px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;max-width:520px;margin:0 auto}
+.mvi{width:64px;height:64px;border-radius:50%;background:#E31010;color:#fff;display:grid;place-items:center;font:700 36px 'DM Sans',sans-serif}
+.mvh{margin-top:14px;font:400 48px 'Bebas Neue',sans-serif;letter-spacing:.06em;color:#E31010;line-height:1}
+.mvp{margin:14px 0 0;font-size:19px;font-weight:600;line-height:1.4}.mvp b{color:#E31010}.mvno{color:#E31010}
+.mvb{margin-top:18px;width:100%;box-sizing:border-box;border:1.5px solid #161616;border-radius:12px;padding:12px;font-size:15px;line-height:1.6}.mvt{font:400 24px 'Bebas Neue',sans-serif;letter-spacing:.04em}.mvr{margin-top:6px;color:#E31010;font-weight:600}
+.mvp2{margin:20px 0 0;font-size:15px}.mvp2 b{font-family:'DM Mono',monospace}
+.mvl{margin-top:8px;width:100%;display:grid;gap:8px}.mvm{width:100%;text-align:left;padding:12px 14px;border:2px solid #E31010;border-radius:12px;background:#fff;color:#161616;cursor:pointer;display:grid;gap:2px}.mvm b{font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.04em}.mvm span{font-size:14px}
+#mvIn{margin-top:8px;width:100%;height:52px;font:600 20px 'DM Mono',monospace;text-align:center;letter-spacing:.2em;border:2px solid #161616;border-radius:10px;box-sizing:border-box;text-transform:uppercase}
+.mvg{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.mvg.one{grid-template-columns:1fr}.mvg button{height:54px;border-radius:12px;font:600 17px 'DM Sans',sans-serif;cursor:pointer}
+.mvc{border:2px solid #161616;background:#fff;color:#161616}.mvgo{border:0;background:#E31010;color:#fff}.mvgo:disabled{background:#D1D1D1;color:#5E5E5E;cursor:not-allowed}
+.mvf{margin-top:auto;padding-top:24px;font-size:13px;color:#5E5E5E}
 </style></head><body>
 <style>
 .hd{display:flex;gap:12px;align-items:center}
@@ -543,7 +555,7 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.54 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.55 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -788,14 +800,52 @@ let PTK=null;
 document.addEventListener('click',e=>{const b=e.target.closest('.qm');if(!b)return;e.preventDefault();e.stopPropagation();viewing=null;$('#ovh').textContent='Question';$('#ovb').innerHTML=b.dataset.q.split('\n').map(l=>`<div class="ovn">${esc(l).replace(/#(\d+)/,'<button type="button" class="tklink" data-tk="$1">#$1</button>')}</div>`).join('');if(!$('#ov').open)$('#ov').showModal()},true);
 function madeBtn(r){const b=$('#ovM');$('#ovF').classList.toggle('three',!!r);if(!r||!r.id){b.hidden=true;return}
   const o=OTHER(r.location);b.hidden=false;b.dataset.at=o;b.setAttribute('aria-pressed',String(away(r)));b.textContent=away(r)?'✓ Made at '+o:o}
-$('#ovM').addEventListener('click',async()=>{const r=PTK;if(!r||!r.id)return;const b=$('#ovM');b.disabled=true;
-  const made=away(r)?null:{at:b.dataset.at,by:ME,ts:new Date().toISOString()};
+// Moving a ticket's prep to the other store: 1) pick the matching ticket entered at the other store, 2) CAUTION + type MOVE, 3) ARE YOU SURE. Double-tap the screen to cancel.
+const MVD=document.createElement('dialog');MVD.id='mvd';document.body.appendChild(MVD);
+let MVT=0;MVD.addEventListener('click',e=>{if(e.target.closest('button,input'))return;const n=Date.now();if(n-MVT<450){MVD.close();MVT=0}else MVT=n});
+const mvName=r=>String(r.customer||'').split(',')[0].trim();
+const mvWhen=r=>new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+ft(r.event_time)+' '+String(r.order_type||'').toLowerCase();
+const nmKey=t=>String(t||'').toLowerCase().replace(/[^a-z]/g,' ').split(/\s+/).filter(w=>w.length>2&&!/^(house|account|the|and|inc|llc|school|order)$/.test(w));
+function mvMatches(r){const to=OTHER(r.location),mine=nmKey(r.customer),a=+r.amount||0;
+  return DATA.filter(x=>x.location===to&&x.event_date===r.event_date&&!x.cancelled&&!(x._all||[]).some(i=>i&&i.__cancel))
+    .filter(x=>{const n=nmKey(x.customer);return mine.some(w=>n.includes(w))})
+    .filter(x=>{const b=+x.amount||0;return !a||!b||Math.abs(a-b)/Math.max(a,b)<=0.2})
+    .sort((x,y)=>Math.abs((+x.amount||0)-a)-Math.abs((+y.amount||0)-a))}
+function mvStep0(r){const to=OTHER(r.location),m=mvMatches(r);
+  MVD.innerHTML=`<div class="mvw"><div class="mvi">?</div><div class="mvh">CONFIRM</div>
+    <p class="mvp">Is this ticket entered at <b>${esc(to)}</b>?</p>
+    <div class="mvb"><div class="mvt">#${esc(r.ticket)} · ${esc(mvName(r))}</div><div>${esc(mvWhen(r))} · ${fm(r.amount)}</div><div class="mvr">at ${esc(r.location)}</div></div>
+    ${m.length?`<p class="mvp2">Tap the matching ${esc(to)} ticket</p><div class="mvl">${m.map(x=>`<button type="button" class="mvm" data-mvm="${esc(x.id)}"><b>#${esc(x.ticket)} · ${esc(mvName(x))}</b><span>${esc(mvWhen(x))} · ${fm(x.amount)}</span></button>`).join('')}</div>
+      <div class="mvg one"><button type="button" class="mvc" id="mvX">Cancel</button></div>`
+     :`<p class="mvp mvno">No matching ticket at ${esc(to)}.<br>Enter it at ${esc(to)} first.</p><div class="mvg one"><button type="button" class="mvc" id="mvX">Cancel</button></div>`}
+    <div class="mvf">Double-tap anywhere to cancel</div></div>`;
+  MVD.querySelector('#mvX').onclick=()=>MVD.close();
+  MVD.querySelectorAll('[data-mvm]').forEach(b=>b.onclick=()=>mvStep1(r,DATA.find(x=>x.id===b.dataset.mvm)));
+  if(!MVD.open)MVD.showModal()}
+function mvStep1(r,match){const back=away(r),from=back?r.made.at:r.location,to=back?r.location:OTHER(r.location),wh=mvName(r);
+  MVD.innerHTML=`<div class="mvw"><div class="mvi">!</div><div class="mvh">CAUTION</div>
+    <p class="mvp">You are about to move this ticket's prep away from <b>${esc(from)}</b> to <b>${esc(to)}</b>.</p>
+    <div class="mvb"><div class="mvt">#${esc(r.ticket)} · ${esc(wh)}</div><div>${esc(mvWhen(r))}</div>${match?`<div>Matches ${esc(to)} #${esc(match.ticket)} · ${fm(match.amount)}</div>`:''}<div class="mvr">${esc(from)} will NOT prep it. ${esc(to)} makes it.</div></div>
+    <p class="mvp2">Type <b>MOVE</b> to confirm</p><input id="mvIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MOVE" aria-label="Type MOVE to confirm">
+    <div class="mvg"><button type="button" class="mvc" id="mvX">Cancel</button><button type="button" class="mvgo" id="mvGo" disabled>Move to ${esc(to)}</button></div>
+    <div class="mvf">Double-tap anywhere to cancel</div></div>`;
+  const inp=MVD.querySelector('#mvIn'),go=MVD.querySelector('#mvGo');inp.addEventListener('input',()=>{go.disabled=inp.value.trim().toUpperCase()!=='MOVE'});
+  MVD.querySelector('#mvX').onclick=()=>MVD.close();go.onclick=()=>{if(!go.disabled)mvStep2(r,from,to,wh,match)};
+  if(!MVD.open)MVD.showModal();setTimeout(()=>inp.focus(),50)}
+function mvStep2(r,from,to,wh,match){MVD.innerHTML=`<div class="mvw"><div class="mvi">?</div><div class="mvh">ARE YOU SURE?</div>
+    <div class="mvb"><div class="mvt">#${esc(r.ticket)} · ${esc(wh)}</div><div class="mvr">will be made at ${esc(to)}. ${esc(from)} will not prep it.</div></div>
+    <div class="mvg"><button type="button" class="mvc" id="mvBk">Go back</button><button type="button" class="mvgo" id="mvYes">Yes, move it</button></div>
+    <div class="mvf">Double-tap anywhere to cancel</div></div>`;
+  MVD.querySelector('#mvBk').onclick=()=>mvStep1(r,match);MVD.querySelector('#mvYes').onclick=async()=>{MVD.close();await doMove(r,match)}}
+$('#ovM').addEventListener('click',()=>{const r=PTK;if(!r||!r.id)return;away(r)?mvStep1(r):mvStep0(r)});
+async function doMove(r,match){if(!r||!r.id)return;const b=$('#ovM');b.disabled=true;
+  const made=away(r)?null:{at:OTHER(r.location),by:ME,ts:new Date().toISOString(),...(match?{match:match.ticket}:{})};
   const all=[...(r._all||[]).filter(i=>!(i&&i.__made)),...(made?[{__made:made}]:[])];
   const{error}=await db.from(T).update({items:all}).eq('id',r.id);b.disabled=false;
   if(error){syncMsg('Could not save that. Check the connection.',6000);return}
   r._all=all;r.made=made;r.raw=all.filter(i=>!(i&&(i.__prev||i.__cancel||i.__seen)));madeBtn(r);
   const d=DATA.find(x=>x.id===r.id);if(d&&d!==r){d._all=all;d.made=made;d.raw=r.raw}
-  render();if(route==='breakdown')renderBreakdown();PREP_SYNC()});
+  render();if(route==='breakdown')renderBreakdown();PREP_SYNC();syncMsg(made?'Moved to '+made.at+'.':'Back at '+r.location+'.',3000)}
 // opening a new ticket (anywhere, by anyone) marks it seen; the New tickets tile stops flashing once all of today's are opened
 let ME='';
 async function markSeen(r){if(!r||!r.id||r.seen||newAge(r)!=='n1')return;const seen={at:new Date().toISOString(),by:ME};r.seen=seen;
