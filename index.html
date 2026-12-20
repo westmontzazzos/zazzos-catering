@@ -268,7 +268,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .dnb{cursor:pointer;text-decoration:underline}
 .rbar{display:grid;grid-template-columns:44px 6.4em 44px 1fr 1fr;gap:8px;align-items:center}.rbar .seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);width:100%}.rcust{grid-column:1/-1;display:flex;align-items:center;gap:8px}.rcust input{min-height:44px;flex:1;min-width:0}
 .rbar .nav:disabled{opacity:.35}
-@media(min-width:900px){#s-home,#s-menu,#s-calendar,#s-report,#s-upload,#s-cancelled,#s-changes,#s-new,#s-breakdown{max-width:900px;margin-left:auto;margin-right:auto}#s-calendar .list,#s-calendar .empty{max-width:none}}
+@media(min-width:900px){#s-home,#s-menu,#s-calendar,#s-report,#s-upload,#s-cancelled,#s-changes,#s-new,#s-dups,#s-breakdown{max-width:900px;margin-left:auto;margin-right:auto}#s-calendar .list,#s-calendar .empty{max-width:none}}
 .cgrp{padding:10px 14px 4px;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:.05em;border-top:2px solid var(--ink)}.cgrp:first-of-type{border-top:0}
 .row.cdoubt{background:var(--g100)}
 .dcnt{font-family:'DM Mono',monospace;font-size:.72em;letter-spacing:0;font-weight:500;white-space:nowrap}
@@ -341,6 +341,12 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 .mvg{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.mvg.one{grid-template-columns:1fr}.mvg button{height:54px;border-radius:12px;font:600 17px 'DM Sans',sans-serif;cursor:pointer}
 .mvc{border:2px solid #161616;background:#fff;color:#161616}.mvgo{border:0;background:#E31010;color:#fff}.mvgo:disabled{background:#D1D1D1;color:#5E5E5E;cursor:not-allowed}
 .mvf{margin-top:auto;padding-top:24px;font-size:13px;color:#5E5E5E}
+.pick .tile,.menu .tile{min-height:0!important;aspect-ratio:auto!important;display:grid!important;grid-template-columns:40px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:12px;row-gap:2px;padding:12px 14px!important;justify-content:stretch}
+.pick .tile>i,.menu .tile>i{grid-row:1/3;font-style:normal;font-size:26px;line-height:1;text-align:center}
+.pick .tile>b,.menu .tile>b{grid-column:2;font-size:24px}.pick .tile>span,.menu .tile>span{grid-column:2}
+.pick .tile:not(:has(>i))>b,.pick .tile:not(:has(>i))>span,.menu .tile:not(:has(>i))>b,.menu .tile:not(:has(>i))>span{grid-column:1/3}
+.dpr{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--line);font-weight:600}.dpr span:last-child{font-family:'DM Mono',monospace}
+.dpd{padding:8px 14px;color:#E31010;font-weight:600;font-size:14px}.dph{margin:0;padding:0 14px 12px;font-size:13px;color:var(--mut)}
 </style></head><body>
 <style>
 .hd{display:flex;gap:12px;align-items:center}
@@ -422,6 +428,10 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
   <div class="upw" id="cxOut"></div>
 </section>
 
+<section class="screen" id="s-dups">
+  <div class="upw" id="dpOut"></div>
+</section>
+
 <section class="screen" id="s-new">
   <div class="upw" id="nwOut"></div>
 </section>
@@ -438,6 +448,7 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
     <button class="tile cx" id="cxTileS" data-go="scancelled"><i>✖</i><b>Cancelled tickets</b><span id="cntCxS">&nbsp;</span></button>
     <button class="tile cx" id="chTileS" data-go="schanges"><i>✎</i><b>Ticket changes</b><span id="cntChS">&nbsp;</span></button>
     <button class="tile nw" id="nwTileS" data-go="snew"><i>★</i><b>New tickets</b><span id="cntNwS">&nbsp;</span></button>
+    <button class="tile cx" id="dpTileS" data-go="sdups"><i>⧉</i><b>Duplicates</b><span id="cntDpS">&nbsp;</span></button>
   </div>
 </section>
 
@@ -555,7 +566,7 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.57 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.58 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -1589,8 +1600,18 @@ function counts(){{const P=chPend(),n=P.length,t=$('#chTile');const ss=['Darien'
   const pend=CXL.filter(r=>!r.cancel.vAt).length;const t=$('#cxTile');if(t){t.classList.toggle('alert',pend>0);$('#cntCx').textContent=pend?pend+' to verify':'None to verify'}
   {const ts=$('#cxTileS');if(ts){const m=CXL.filter(r=>!r.cancel.vAt&&r.location===loc).length;ts.classList.toggle('alert',m>0);$('#cntCxS').textContent=m?m+' to verify':'None to verify'}}
   {const ts=$('#nwTileS');if(ts){const L=DATA.filter(r=>r.location===loc&&r.event_date>=todayK);const a=L.filter(r=>newAge(r)==='n1').length,u=L.filter(r=>newAge(r)==='n1'&&!r.seen).length,b2=L.filter(r=>newAge(r)==='n2').length;ts.classList.toggle('alert',u>0);$('#cntNwS').textContent=u?u+' not opened yet':a?a+' new today · all opened':'None new today'}}
-  if(route==='new')renderNw();if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
+  {const ts=$('#dpTileS');if(ts){const n=dupPairs(loc).length;ts.classList.toggle('alert',n>0);$('#cntDpS').textContent=n?n+' to sort out':'None'}}
+  if(route==='dups')renderDp();if(route==='new')renderNw();if(route==='cancelled')renderCx();for(const L of ['Darien','Westmont']){const n=DATA.filter(r=>r.location===L&&r.event_date>=todayK).length;const e=$('#cnt'+L);if(e)e.textContent=n?n+' upcoming caterings':'No upcoming caterings'}}
 let cxOpen=null,chOpen=null;
+// Duplicates: same name + same day + mostly the same items at both stores, and neither one moved yet
+function dupPairs(L){const out=[];for(const r of DATA.filter(x=>x.location===L&&x.event_date>=todayK&&!away(x)&&!(x._all||[]).some(i=>i&&i.__cancel))){
+  for(const m of mvMatches(r)){if(!away(m.x))out.push({r,...m})}}return out}
+function renderDp(){const P=dupPairs(loc);const to=OTHER(loc);
+  $('#dpOut').innerHTML=`<p class="lead">To sort out (${P.length})</p>`+(P.length?P.map(({r,x,onlyHere,onlyThere})=>`<div class="ucard"><h3><span>${SNOW(r)}${esc(mvName(r))}</span><small>${esc(mvWhen(r))}</small></h3>
+    <div class="dpr"><button type="button" class="tklink" data-tk="${esc(r.ticket)}">${esc(loc)} #${esc(r.ticket)}</button><span>${fm(r.amount)}</span></div>
+    <div class="dpr"><span>${esc(to)} #${esc(x.ticket)}</span><span>${fm(x.amount)}</span></div>
+    <div class="dpd">${!onlyHere.length&&!onlyThere.length?'Same order':'Differences:'}${onlyHere.map(t=>`<div>${esc(loc)} only: ${esc(t)}</div>`).join('')}${onlyThere.map(t=>`<div>${esc(to)} only: ${esc(t)}</div>`).join('')}</div>
+    <p class="dph">Open the ticket and tap the store button to pick where it's made.</p></div>`).join(''):'<p class="ovn">No duplicates. Nothing is entered at both stores.</p>')}
 
 // What changed between two versions of a ticket: [[label, old, new]]
 function tkBlocks(L){const items=realLines(L)[1];const out=[];let q=null,pan='';
@@ -1755,20 +1776,21 @@ function go(){if(!AUTHED){showLogin();return}
   const store=STORES[s];
   let scr='home';
   chStore=null;cxStore=null;
-  if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:page==='changes'?'changes':page==='cancelled'?'cancelled':page==='new'?'new':'menu';if(scr==='changes')chStore=store;if(scr==='cancelled')cxStore=store}
+  if(store){loc=store;scr=page==='calendar'||page==='breakdown'||page==='report'?page:page==='changes'?'changes':page==='cancelled'?'cancelled':page==='new'?'new':page==='dups'?'dups':'menu';if(scr==='changes')chStore=store;if(scr==='cancelled')cxStore=store}
   if(h==='upload')scr='upload';
   if(h==='cancelled')scr='cancelled';
   if(h==='changes')scr='changes';
   route=scr;
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+scr));
   $('#back').hidden=scr==='home'&&!EMBED;$('#upBtn').hidden=scr!=='home';
-  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='new'?'New tickets':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
-  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):scr==='new'?"Zazzo's "+store+' · added today':"Zazzo's "+store;
+  $('#ttl').textContent=scr==='home'?'Catering':scr==='upload'?'Upload':scr==='cancelled'?'Cancelled':scr==='changes'?'Ticket changes':scr==='new'?'New tickets':scr==='dups'?'Duplicates':scr==='calendar'?'Calendar':scr==='breakdown'?'Prep':scr==='report'?'Report':store;
+  $('#sub').textContent=scr==='home'?'Pick a store':scr==='upload'?'Deferred Tickets report':scr==='cancelled'?(cxStore?"Zazzo's "+cxStore+' · verify with who took the order':'Verify with who took the order'):scr==='changes'?(chStore?"Zazzo's "+chStore+' · review each change':'Review each change'):scr==='new'?"Zazzo's "+store+' · added today':scr==='dups'?"Zazzo's "+store+' · same order at both stores':"Zazzo's "+store;
   if(scr==='calendar')render();
   if(scr==='report'){ryr=null;renderReport()}
   if(scr==='cancelled')renderCx();
   if(scr==='changes')renderCh();
   if(scr==='new')renderNw();
+  if(scr==='dups')renderDp();
   if(scr==='menu')counts();
   if(scr==='upload'){upSets=[];$('#upOut').innerHTML='';$('#upGo').hidden=true;$('#upFile').value='';setUpStore('')}
   $('#dockPz').hidden=scr!=='breakdown';$('#verTxt').hidden=scr==='breakdown';
@@ -1776,8 +1798,8 @@ function go(){if(!AUTHED){showLogin();return}
   document.body.scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  location.hash=g==='snew'?Object.keys(STORES).find(k=>STORES[k]===loc)+'-new':g==='schanges'||g==='scancelled'?Object.keys(STORES).find(k=>STORES[k]===loc)+(g==='schanges'?'-changes':'-cancelled'):g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
-$('#back').addEventListener('click',()=>{if(EMBED&&route==='home'){leaveToDarien();return}const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='new'||(route==='changes'&&chStore)||(route==='cancelled'&&cxStore)?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
+  location.hash=g==='snew'?Object.keys(STORES).find(k=>STORES[k]===loc)+'-new':g==='sdups'?Object.keys(STORES).find(k=>STORES[k]===loc)+'-dups':g==='schanges'||g==='scancelled'?Object.keys(STORES).find(k=>STORES[k]===loc)+(g==='schanges'?'-changes':'-cancelled'):g==='upload'||g==='cancelled'||g==='changes'?g:STORES[g]?g:Object.keys(STORES).find(k=>STORES[k]===loc)+'-'+g});
+$('#back').addEventListener('click',()=>{if(EMBED&&route==='home'){leaveToDarien();return}const sk=Object.keys(STORES).find(k=>STORES[k]===loc);location.hash=route==='new'||route==='dups'||(route==='changes'&&chStore)||(route==='cancelled'&&cxStore)?sk:route==='menu'||route==='upload'||route==='cancelled'||route==='changes'?'':route==='report'?sk+'-calendar':sk});
 addEventListener('hashchange',go);
 $('#dHome').addEventListener('click',()=>{if(EMBED){leaveToDarien();return}location.hash=''});
 $('#dRef').addEventListener('click',async()=>{const b=$('#dRef');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');await load();});
