@@ -555,7 +555,7 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.56 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.57 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js"></script>
@@ -806,20 +806,21 @@ let MVT=0;MVD.addEventListener('click',e=>{if(e.target.closest('button,input'))r
 const mvName=r=>String(r.customer||'').split(',')[0].trim();
 const mvWhen=r=>new Date(r.event_date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+ft(r.event_time)+' '+String(r.order_type||'').toLowerCase();
 const nmKey=t=>String(t||'').toLowerCase().replace(/[^a-z]/g,' ').split(/\s+/).filter(w=>w.length>2&&!/^(house|account|the|and|inc|llc|school|order)$/.test(w));
-// Same order = same day at the other store, with mostly the same items (amount doesn't matter — tax differs)
+// Match = same name and same day at the other store (amount doesn't matter — tax differs); items shown so you can see what's different
 const mvItems=r=>(r.items||[]).filter(i=>i&&i.name).map(i=>(String(i.name)+' '+String(i.more||'')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim());
 function mvMatches(r){const to=OTHER(r.location),A=mvItems(r);if(!A.length)return[];
-  return DATA.filter(x=>x.location===to&&x.event_date===r.event_date&&!(x._all||[]).some(i=>i&&i.__cancel))
+  const mine=nmKey(r.customer);
+  return DATA.filter(x=>x.location===to&&x.event_date===r.event_date&&!(x._all||[]).some(i=>i&&i.__cancel)&&mine.length&&nmKey(x.customer).some(w=>mine.includes(w)))
     .map(x=>{const B=mvItems(x),sa=new Set(A),sb=new Set(B),same=[...sa].filter(k=>sb.has(k)).length;
       return {x,score:same/Math.max(sa.size,sb.size),onlyHere:(r.items||[]).filter(i=>i&&i.name&&!sb.has((String(i.name)+' '+String(i.more||'')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim())).map(i=>(i.name+' '+(i.more||'')).trim()),onlyThere:(x.items||[]).filter(i=>i&&i.name&&!sa.has((String(i.name)+' '+String(i.more||'')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim())).map(i=>(i.name+' '+(i.more||'')).trim())}})
-    .filter(m=>m.score>=0.6).sort((a,b)=>b.score-a.score)}
+    .sort((a,b)=>b.score-a.score)}
 function mvStep0(r){const to=OTHER(r.location),m=mvMatches(r);
   MVD.innerHTML=`<div class="mvw"><div class="mvi">?</div><div class="mvh">CONFIRM</div>
     <p class="mvp">Is this ticket entered at <b>${esc(to)}</b>?</p>
     <div class="mvb"><div class="mvt">#${esc(r.ticket)} · ${esc(mvName(r))}</div><div>${esc(mvWhen(r))} · ${fm(r.amount)}</div><div class="mvr">at ${esc(r.location)}</div></div>
-    ${m.length?`<p class="mvp2">Tap the matching ${esc(to)} ticket</p><div class="mvl">${m.map(({x,onlyHere,onlyThere})=>`<button type="button" class="mvm" data-mvm="${esc(x.id)}"><b>#${esc(x.ticket)} · ${esc(mvName(x))}</b><span>${esc(mvWhen(x))} · ${fm(x.amount)}</span><span class="mvs">${!onlyHere.length&&!onlyThere.length?'Same order':'Same order except:'}</span>${onlyHere.map(t=>`<span class="mvd">${esc(r.location)} only: ${esc(t)}</span>`).join('')}${onlyThere.map(t=>`<span class="mvd">${esc(to)} only: ${esc(t)}</span>`).join('')}</button>`).join('')}</div>
+    ${m.length?`<p class="mvp2">Tap the matching ${esc(to)} ticket</p><div class="mvl">${m.map(({x,onlyHere,onlyThere})=>`<button type="button" class="mvm" data-mvm="${esc(x.id)}"><b>#${esc(x.ticket)} · ${esc(mvName(x))}</b><span>${esc(mvWhen(x))} · ${fm(x.amount)}</span><span class="mvs">${!onlyHere.length&&!onlyThere.length?'Same name · same order':'Same name · order differs:'}</span>${onlyHere.map(t=>`<span class="mvd">${esc(r.location)} only: ${esc(t)}</span>`).join('')}${onlyThere.map(t=>`<span class="mvd">${esc(to)} only: ${esc(t)}</span>`).join('')}</button>`).join('')}</div>
       <div class="mvg one"><button type="button" class="mvc" id="mvX">Cancel</button></div>`
-     :`<p class="mvp mvno">No matching order at ${esc(to)} that day.<br>Enter it at ${esc(to)} first.</p><div class="mvg one"><button type="button" class="mvc" id="mvX">Cancel</button></div>`}
+     :`<p class="mvp mvno">No ticket with this name at ${esc(to)} that day.<br>Enter it at ${esc(to)} first.</p><div class="mvg one"><button type="button" class="mvc" id="mvX">Cancel</button></div>`}
     <div class="mvf">Double-tap anywhere to cancel</div></div>`;
   MVD.querySelector('#mvX').onclick=()=>MVD.close();
   MVD.querySelectorAll('[data-mvm]').forEach(b=>b.onclick=()=>mvStep1(r,DATA.find(x=>x.id===b.dataset.mvm)));
