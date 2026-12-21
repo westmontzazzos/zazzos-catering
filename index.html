@@ -278,7 +278,7 @@ header .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .newbtn{border:1px solid var(--ink);border-radius:8px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:var(--ink);cursor:pointer;min-height:30px}.newbtn.n1{background:#FFF176}.newbtn.n2{background:#FFB74D}
 .nkey{padding:0;background:#fff!important}.nkey .kd>summary{display:flex;justify-content:space-between;gap:10px;padding:6px;border-radius:6px}
 .kdone>summary>span,.kdone>summary>strong,.key div.kdone>span,.key div.kdone>strong{color:#1E8449}.cby{display:block;font-size:11px;color:var(--mut);font-weight:400;line-height:1.3;margin-top:1px}
-.kver .knm,.kver>summary>strong,.kver>summary>strong,.key div.kver>strong{text-decoration:line-through;text-decoration-thickness:2px}.kdone [data-pid],[data-pid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.vdot{display:inline-block;vertical-align:-2px;width:16px;height:16px;border:2px solid #1E8449;border-radius:50%;background:#fff;margin-right:8px;padding:0;cursor:pointer;position:relative}.vdot::after{content:'';position:absolute;inset:-12px}.vdot.ro{cursor:default}.vdot.ro::after{display:none}
+.kver .knm,.kver>summary>strong,.kver>summary>strong,.key div.kver>strong{text-decoration:line-through;text-decoration-thickness:2px}.kdone [data-pid],[data-pid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.vdot{display:inline-block;vertical-align:middle;flex:none;width:16px;height:16px;border:2px solid #1E8449;border-radius:50%;background:#fff;margin-right:8px;padding:0;cursor:pointer;position:relative}.vdot::after{content:'';position:absolute;inset:-12px}.vdot.ro{cursor:default}.vdot.ro::after{display:none}
 .vdot.on{background:#1E8449;box-shadow:0 0 0 3px rgba(30,132,73,.25)}
 .vini{font-weight:800;color:var(--ink)}.vpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vpick .btn{min-height:48px}
 .pbar.cbar{grid-template-columns:44px minmax(0,1fr) 44px}.ctiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cbar .stats{grid-column:1/-1;flex-wrap:nowrap;justify-content:space-between;gap:10px}.cbar .stat{min-width:0}.cbar .mon{overflow:hidden;text-overflow:ellipsis}
@@ -365,6 +365,9 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 body.apvlock .vdot:not(.on){opacity:.45}
 @media(max-width:400px){.top .hb{width:78px!important;font-size:12px;letter-spacing:0}.hbt{gap:6px}.hdt.st #subS{font-size:24px!important}}
 @media(max-width:370px){.top .hb{width:74px!important;font-size:11.5px}.hdt.st #subS{font-size:21px!important}.hdt.st #ttl{font-size:10px!important}}
+/* circle sits level with the first line of the item name (same on iPhone) */
+.key div>span:first-child,.kd summary>span:first-child{line-height:1.3}
+.vdot{vertical-align:top!important;font-size:inherit;margin-top:calc(.65em - 10px)!important}
 </style></head><body>
 <style>
 .hd{display:flex;gap:12px;align-items:center}
@@ -584,7 +587,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.66 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.67 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -1330,7 +1333,7 @@ function whereFrom(os){
     {let w=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!w||/^[\d(]/.test(w))w='order';
      const g={};dl.forEach(([n,v,how])=>{const k=dressLabel(n);(g[k]=g[k]||[]).push(`${how} = ${fq(v)}`)});
      for(const n of Object.keys(t.sauce)){if(String(n).startsWith('SD|'))continue;const k=sName(n);(g[k]=g[k]||[]).push(fq(t.sauce[n]))}
-     for(const k in g)(out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${w}`,g[k].join(' + ')])}
+     for(const k in g)(out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket}${coldOf(o)==='cold'?' ❄':''} ${w}`,g[k].join(' + ')])}
     const pk=t.food.filter(r=>r.size==='people');if(pk.length)PKT.add('#'+o.ticket);
     let who=String(o.customer||'').split(',')[0].replace(/house account/i,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());if(!who||/^[\d(]/.test(who))who='order';
     for(const [k] of tot){
@@ -1343,10 +1346,10 @@ function whereFrom(os){
         if(pm||/^from /.test(r.detail)){const name=pm?pm[2].trim():r.detail.replace(/^from /,'').split(',')[0];(byPkg[name]=byPkg[name]||[]).push(r)}
         if(/ordered/.test(r.detail)||(!pm&&!/^from /.test(r.detail)))own.push(r)}
       for(const [name,rs] of Object.entries(byPkg)){const p=pk.find(x=>x.item.replace(/ \((catering|banquet)\)$/,'')===name);const n=p?p.qty:0;
-        (out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${name.replace(/ Package$/,'')} ${n}`,mathFor(k,rs,name,n,o)])}
-      if(own.length&&/catering package/i.test(k)&&pk.length&&!o.items.some(i=>/^catering package$/i.test(i.name))){const names=pk.map(x=>x.item.replace(/ \((catering|banquet)\)$/,'').replace(/ Package$/,'')+' '+x.qty).join(' + ');(out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${names}`,mathFor(k,own,'',0,o)]);continue}
+        (out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket}${coldOf(o)==='cold'?' ❄':''} ${name.replace(/ Package$/,'')} ${n}`,mathFor(k,rs,name,n,o)])}
+      if(own.length&&/catering package/i.test(k)&&pk.length&&!o.items.some(i=>/^catering package$/i.test(i.name))){const names=pk.map(x=>x.item.replace(/ \((catering|banquet)\)$/,'').replace(/ Package$/,'')+' '+x.qty).join(' + ');(out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket}${coldOf(o)==='cold'?' ❄':''} ${names}`,mathFor(k,own,'',0,o)]);continue}
       if(own.length){const tray=own.find(r=>/tray$/i.test(r.item)&&r.size);
-        (out[k]=out[k]||[]).push([`${dt(o)}${coldOf(o)==='cold'?'❄ ':''}#${o.ticket} ${tray?tray.size+' tray':who}`,mathFor(k,own,'',0,o)])}
+        (out[k]=out[k]||[]).push([`${dt(o)}#${o.ticket}${coldOf(o)==='cold'?' ❄':''} ${tray?tray.size+' tray':who}`,mathFor(k,own,'',0,o)])}
     }
   }
   const AGE={};os.forEach(o=>{const a=newAge(o);if(a)AGE['#'+o.ticket]=a});
