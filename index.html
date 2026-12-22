@@ -588,7 +588,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.72 · Dec 22</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.73 · Dec 22</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -725,7 +725,8 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
     <div class="cp2"><button type="button" class="btn ghost" id="cpAll">Select all</button><button type="button" class="btn ghost" id="cpNone">Clear</button></div>
     <div class="cplist">${ks.map(k=>days[k]?`<label class="cpday"><input type="checkbox" value="${k}"><span>${dLbl(k)}</span><small>${days[k].length} order${days[k].length===1?'':'s'}</small></label>`:`<label class="cpday cpnone"><input type="checkbox" disabled><span>${dLbl(k)}</span><small>no orders</small></label>`).join('')}</div>
     <div class="cp2"><button type="button" class="btn" id="cpGo">By day</button><button type="button" class="btn" id="cpList">Final ✓</button></div>
-    <div class="cp2"><button type="button" class="btn" id="cpSum">List</button><button type="button" class="btn ghost" id="cpX">Cancel</button></div></div></div>`);
+    <div class="cp2"><button type="button" class="btn" id="cpSum">List</button><button type="button" class="btn" id="cpOth">Order</button></div>
+    <div class="cp2"><button type="button" class="btn ghost" id="cpX">Cancel</button></div></div></div>`);
   const box=$('#cpd'),cbs=()=>[...box.querySelectorAll('.cplist input:not(:disabled)')];
   box.addEventListener('click',async e=>{const id=e.target.id;
     if(e.target===box||id==='cpX'){box.remove();return}
@@ -734,6 +735,20 @@ function openPrepPrint(){const days=byDay(rows().filter(r=>r.event_date>=todayK)
     if(id==='cpGo'){const sel=cbs().filter(c=>c.checked).map(c=>c.value);if(!sel.length){alertPick();return}box.remove();
       $('#printArea').innerHTML=sel.map((k,i)=>`<div class="${i?'pbk':''}">${printSheet(dayLabel(k),days[k],true)}</div>`).join('');
       printOut(`Zazzos ${loc} prep ${sel.length} day${sel.length===1?'':'s'}`)}
+    // items to get from the other store: pick days, then pick the items, print only those
+    if(id==='cpOth'){const sel=cbs().filter(c=>c.checked).map(c=>c.value).sort();if(!sel.length){alertPick();return}
+      const os=sel.flatMap(k=>days[k]),its=quickRows(os),qf=tally(os).food,CK=coldKeys(os),pan=box.firstElementChild;
+      pan.innerHTML=`<h2>Order</h2><p class="cpsub">Check the items to order</p>
+        <div class="cp2"><button type="button" class="btn ghost" id="ciAll">Select all</button><button type="button" class="btn ghost" id="ciNone">Clear</button></div>
+        <div class="cplist">${its.map(([a,b],i)=>`<label class="cpday"><input type="checkbox" value="${i}"><span>${CSF(a,CK)}${esc(a)}</span><small>${esc(QSZ(b))}</small></label>`).join('')||'<p class="cpsub">Nothing to make</p>'}</div>
+        <div class="cp2"><button type="button" class="btn" id="ciGo">Print</button><button type="button" class="btn ghost" id="ciX">Cancel</button></div>`;
+      const ib=()=>[...pan.querySelectorAll('.cplist input')];
+      pan.addEventListener('click',ev=>{const t=ev.target.id;
+        if(t==='ciAll'){ib().forEach(c=>c.checked=true);return}if(t==='ciNone'){ib().forEach(c=>c.checked=false);return}
+        if(t==='ciX'){box.remove();return}
+        if(t==='ciGo'){const pick=ib().filter(c=>c.checked).map(c=>its[+c.value]);if(!pick.length){const p=pan.querySelector('.cpsub');p.textContent='Pick at least one item';p.style.color='#E31010';return}
+          box.remove();$('#printArea').innerHTML=othList(sel,os,pick,qf,CK);printOut(`Zazzos ${loc} order`)}});
+      return}
     if(id==='cpSum'){const sel=cbs().filter(c=>c.checked).map(c=>c.value).sort();if(!sel.length){alertPick();return}box.remove();
       $('#printArea').innerHTML=sumList(sel,sel.flatMap(k=>days[k]));printOut(`Zazzos ${loc} items ${sel.length} day${sel.length===1?'':'s'}`)}
     if(id==='cpList'){const sel=cbs().filter(c=>c.checked).map(c=>c.value);if(!sel.length){alertPick();return}box.remove();await loadFC();
@@ -744,6 +759,10 @@ function sumList(ks,os){const rows=quickRows(os),qf=tally(os).food,CK=coldKeys(o
   const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>Items · ${esc(ks.length===1?dayLabel(ks[0]):dayLabel(ks[0])+' – '+dayLabel(ks[ks.length-1]))}</h1><p>Zazzo's ${esc(loc)} · ${ks.length} day${ks.length===1?'':'s'}: ${ks.map(k=>esc(dLbl(k))).join(', ')} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
     <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr><td><span class="qit">${CSF(a,CK)}${esc(a)}</span></td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}${sauOf(a,qf).map(([l,g])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(g)}</small>`).join('')}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table>${(L=>L.length?`<table class="qlist sautp"><tbody><tr><td colspan="2"><b>SAUCES · APPX</b></td></tr>${L.map(([l,g])=>`<tr><td>${esc(l)}</td><td class="r">APPX ${esc(g)}</td></tr>`).join('')}</tbody></table>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div>`}
+// Items to get from the other store: only the items picked, for the picked days
+function othList(ks,os,pick,qf,CK){const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>Order · ${esc(loc)}</h1><p>${ks.length} day${ks.length===1?'':'s'}: ${ks.map(k=>esc(dLbl(k))).join(', ')} · ${pick.length} item${pick.length===1?'':'s'} · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
+    <table class="qlist"><tbody>${pick.map(([a,b])=>`<tr><td><span class="qit">${CSF(a,CK)}${esc(a)}</span></td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}${sauOf(a,qf).map(([l,g])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(g)}</small>`).join('')}</td></tr>`).join('')}</tbody></table></div>`}
 // Quick list: every item to make that day (no pizzas) and how many. Nothing else.
 const QSZ=v=>String(v).replace(/(\d+(?:\.\d+)?) × H\b/g,'$1 Half').replace(/(\d+(?:\.\d+)?) × F\b/g,'$1 Full').replace(/(\d+(?:\.\d+)?) × XL\b/g,'$1 XL').replace(/(\d+(?:\.\d+)?) × S\b/g,'$1 Small').replace(/(\d+(?:\.\d+)?) × L\b/g,'$1 Large').replace(/,\s*/g,' · ');
 function quickRows(os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forEach(n=>{const x=sName(n);ds[x]=(ds[x]||0)+sauce[n]});
