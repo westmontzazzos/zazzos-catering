@@ -587,7 +587,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.67 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.68 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -741,7 +741,7 @@ function quickRows(os){const{food,sauce}=tally(os),ds={};Object.keys(sauce).forE
 function quickList(k,os){const rows=quickRows(os),qf=tally(os).food;const fin=a=>{const f=FC[loc+'|'+k+'|'+a];return f&&rows.find(z=>z[0]===a)&&f.qty===String(rows.find(z=>z[0]===a)[1])?f:null};
   const pnow=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   return `<div class="ps"><header class="ps-h"><img src="zazzos-logo.png" alt=""><div><h1>${esc(dayLabel(k))} · Final check</h1><p>Zazzo's ${esc(loc)} · ${os.filter(o=>!away(o)).length} caterings · no pizzas · Printed ${esc(pnow)}</p></div></header><div class="ps-rule"></div>
-    <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr${fin(a)?' class="qdone"':''}><td><span class="qit">${CSF(a,coldKeys(os))}${esc(a)}</span>${(g=>`<small class="qps ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${fin(a)?`<small class="qps fin">Final ✓ ${esc(fin(a).checked_by||'')} · ${esc(WHEN(fin(a).checked_at))}</small>`:''}</td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}${sauOf(a,qf).map(([l,g])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(g)}</small>`).join('')}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table>${(L=>L.length?`<table class="qlist sautp"><tbody><tr><td colspan="2"><b>SAUCES · APPX</b></td></tr>${L.map(([l,g])=>`<tr><td>${esc(l)}</td><td class="r">APPX ${esc(g)}</td></tr>`).join('')}</tbody></table>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div>`}
+    <table class="qlist"><tbody>${rows.map(([a,b])=>`<tr${fin(a)||SIGN(k,a).st==='done'?' class="qdone"':''}><td><span class="qit">${CSF(a,coldKeys(os))}${esc(a)}</span>${(g=>`<small class="qps ${g.st}">${esc(signTxt(g))}</small>`)(SIGN(k,a))}${fin(a)?`<small class="qps fin">Final ✓ ${esc(fin(a).checked_by||'')} · ${esc(WHEN(fin(a).checked_at))}</small>`:''}</td><td class="r">${QSZ(b).split(' · ').map(esc).join('<br>')}${sauOf(a,qf).map(([l,g])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(g)}</small>`).join('')}</td></tr>`).join('')||'<tr><td>Nothing to make</td><td></td></tr>'}</tbody></table>${(L=>L.length?`<table class="qlist sautp"><tbody><tr><td colspan="2"><b>SAUCES · APPX</b></td></tr>${L.map(([l,g])=>`<tr><td>${esc(l)}</td><td class="r">APPX ${esc(g)}</td></tr>`).join('')}</tbody></table>`:'')(sauTotP(qf,rows.map(z=>z[0])))}</div>`}
 
 $('#bPrintBtn').addEventListener('click',openPrepPrint);
 function alertPick(){const b=$('#cpd .cpsub');if(b){b.textContent='Pick at least one day';b.style.color='#E31010'}}
@@ -1451,7 +1451,7 @@ async function syncPrep(){if(prepBusy){PREP_SYNC();return}
         if(dn){up.done_at=dn.done_at;up.done_by=dn.done_by}if(vr){up.verified_at=vr.verified_at;up.verified_by=vr.verified_by}delete up.prev_qty;delete up.changed_at}
       await db.from(PT).update(up).eq('id',e.id)}
     for(const k in have){if(want[k])continue;const e=have[k];
-      if(!e.done_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
+      if(!e.done_at&&!e.verified_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
       else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now}).eq('id',e.id)}
     prepSig=sig;await loadPrep();if(route==='breakdown')renderBreakdown()}
   finally{prepBusy=false}}
@@ -1464,8 +1464,9 @@ prepLive();
 // Who signed off the prep in the staff app (for Final check + prints)
 const WHEN=s=>{const t=new Date(s);return t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 function SIGN(d,item){const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&(x.item===item||x.item==='❄ '+item)&&x.qty!=='0');if(!r)return{st:'none'};
-  if(!r.done_at)return{st:'not'};return{st:'done',nm:(PSTAFF.find(s=>s.id===r.done_by)||{}).name||'—',at:r.done_at}}
-const signTxt=g=>g.st==='done'?`Done by ${g.nm} · ${WHEN(g.at)}`:g.st==='not'?'Not done':'No sign-off';
+  // done = staff signed it off in Cat Prep OR a manager checked it off on Prep
+  if(!r.done_at&&!r.verified_at)return{st:'not'};return{st:'done',nm:r.done_at?((PSTAFF.find(s=>s.id===r.done_by)||{}).name||'—'):'',at:r.done_at,ver:r.verified_at?r.verified_by||'—':'',vat:r.verified_at}}
+const signTxt=g=>g.st==='done'?[g.at?`Done by ${g.nm} · ${WHEN(g.at)}`:'',g.vat?`Approved by ${g.ver} · ${WHEN(g.vat)}`:''].filter(Boolean).join(' · '):g.st==='not'?'Not done':'No sign-off';
 function doneOf(d,item){if(!d)return null;const r=PREP.find(x=>x.store===loc&&x.prep_date===d&&x.item===item);if(!r)return null;
   const nm=(PSTAFF.find(s=>s.id===r.done_by)||{}).name||'—';const w=s=>{const t=new Date(s);return t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
   const ini=r.verified_at&&r.verified_by?({Dom:'D',Alex:'A',Ely:'E',Mike:'M'}[r.verified_by]||String(r.verified_by)[0]):'';
