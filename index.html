@@ -587,7 +587,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.70 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.71 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -1059,7 +1059,9 @@ function tally(os){
       const row={item:c.item,sub:c.sub,size:c.size,detail:det.join(', ')};
       const id=[row.item,row.sub,row.size,row.detail].join('|');(food[id]=food[id]||{...row,qty:0}).qty+=c.qty;
       if(c.q)(food[id].q=food[id].q||[]).push('#'+o.ticket+': '+c.q);
-      if(/^mini beef/i.test(c.item))food[id].din=(food[id].din??true)&&o.order_type==='Dine-in'}
+      if(/^mini beef/i.test(c.item)){food[id].din=(food[id].din??true)&&o.order_type==='Dine-in';
+        // 1 four-inch roll per mini beef, rounded up to the next dozen (30 -> 3 dozen)
+        const bd={item:'4" Bread',sub:'',size:'dozen',detail:'from Mini Beef'};const bid=[bd.item,bd.sub,bd.size,bd.detail].join('|');(food[bid]=food[bid]||{...bd,qty:0}).qty+=UPDZ(c.qty)}}
   }
   // merge into one line per item / type / size so packages and regular orders add up
   const SAUCE_SUB=/^(marinara|vodka|alfredo|meat sauce)$/i,merged={};
@@ -1296,6 +1298,7 @@ const PAB={XL:'XL',Full:'F',Half:'H'};
 function panMath(n){const p=pans(n);const parts=[];if(p.xl)parts.push(`${p.xl} × XL`);if(p.full)parts.push(`${p.full} × F`);if(p.half)parts.push(`${p.half} × H`);return `${n} people → ${parts.join(' + ')}`}
 function mathFor(k,rows,pkgName,n,o){
   const q=rows.reduce((s,r)=>s+r.qty,0);
+  if(!pkgName&&/^bread/i.test(k)&&rows.every(r=>/mini beef/i.test(r.detail||''))){const mb=(o&&o.items||[]).filter(i=>i&&/mini\s*beef/i.test(i.name||'')).reduce((s,i)=>s+(+i.qty||0),0);if(mb)return `${mb} mini beef → 1 roll each = ${mb} ÷ 12 → ${q} DZ`}
   if(pkgName){
     const fam=/family style/i.test(pkgName),t=Math.ceil(n/10);
     if(fam&&/broasted|sausage/i.test(k))return `${t} tables × (10 + 5) + 10 = ${n+5*t+10}`;
