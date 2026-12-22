@@ -587,7 +587,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.68 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.69 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -1433,6 +1433,8 @@ function keyLines(os){const {food,sauce}=tally(os);const dsum={};Object.keys(sau
 const PT='cat_prep_items',PS='cat_prep_staff';let prepSig='',prepT=null,prepBusy=false;
 PREP_SYNC=()=>{clearTimeout(prepT);prepT=setTimeout(syncPrep,1200)};
 async function syncPrep(){if(prepBusy){PREP_SYNC();return}
+  // safety: never rebuild the prep list from an empty or half-loaded ticket list (e.g. expired login)
+  if(!AUTHED||!DATA.length)return;
   const want={};
   for(const L of ['Darien','Westmont']){const os=DATA.filter(r=>r.location===L&&r.event_date>=todayK);const days={};os.forEach(o=>(days[o.event_date]=days[o.event_date]||[]).push(o));
     for(const d in days){const ck=coldKeys(days[d]);
@@ -1450,7 +1452,8 @@ async function syncPrep(){if(prepBusy){PREP_SYNC();return}
       if(c){const dn=e.done_at&&c.done_at?later(e,c,'done'):null,vr=e.verified_at&&c.verified_at?later(e,c,'verified'):null;
         if(dn){up.done_at=dn.done_at;up.done_by=dn.done_by}if(vr){up.verified_at=vr.verified_at;up.verified_by=vr.verified_by}delete up.prev_qty;delete up.changed_at}
       await db.from(PT).update(up).eq('id',e.id)}
-    for(const k in have){if(want[k])continue;const e=have[k];
+    const wantStores=new Set(Object.values(want).map(w=>w.store));
+    for(const k in have){if(want[k])continue;const e=have[k];if(!wantStores.has(e.store))continue;
       if(!e.done_at&&!e.verified_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
       else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now}).eq('id',e.id)}
     prepSig=sig;await loadPrep();if(route==='breakdown')renderBreakdown()}
