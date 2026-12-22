@@ -587,7 +587,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.69 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.70 · Dec 21</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -1440,22 +1440,30 @@ async function syncPrep(){if(prepBusy){PREP_SYNC();return}
     for(const d in days){const ck=coldKeys(days[d]);
       for(const [item,qty] of keyLines(days[d]))want[L+'|'+d+'|'+item]={store:L,prep_date:d,item,qty:String(qty)+(ck.has(item)?' ❄':'')}}}
   const sig=JSON.stringify(want);if(sig===prepSig)return;prepBusy=true;
-  try{const{data,error}=await db.from(PT).select('id,store,prep_date,item,qty,assigned_to,done_at,done_by,verified_at,verified_by').gte('prep_date',todayK);if(error)return;
+  try{const{data,error}=await db.from(PT).select('id,store,prep_date,item,qty,prev_qty,assigned_to,done_at,done_by,verified_at,verified_by').gte('prep_date',todayK);if(error)return;
     const have={};(data||[]).forEach(r=>have[r.store+'|'+r.prep_date+'|'+r.item]=r);const now=new Date().toISOString();
     // old separate cold rows ("❄ item"): carry who did it / when onto the combined row
     const oldC=k=>{const w=want[k];return have[w.store+'|'+w.prep_date+'|❄ '+w.item]};
     const later=(a,b,f)=>!a[f+'_at']?b:!b[f+'_at']?a:a[f+'_at']>b[f+'_at']?a:b;
     const ins=Object.keys(want).filter(k=>!have[k]).map(k=>{const c=oldC(k);return c&&(c.done_at||c.verified_at)?{...want[k],done_at:c.done_at,done_by:c.done_by,verified_at:c.verified_at,verified_by:c.verified_by,assigned_to:c.assigned_to}:want[k]});
     if(ins.length){const{error:e}=await db.from(PT).upsert(ins,{onConflict:'store,prep_date,item',ignoreDuplicates:true});if(e)return}
-    for(const k in want){const e=have[k];if(!e||e.qty===want[k].qty)continue;const c=oldC(k);
+    // same amounts listed in a different order ("2 Small, 2 Large" vs "2 Large, 2 Small") is NOT a change
+    const QC=q=>{const m=String(q||'').match(/^(.*?)(\s*\([^)]*\))?(\s*❄)?$/);return m[1].split(/,\s*/).map(x=>x.trim()).sort().join(', ')+(m[2]||'').trim()+(m[3]||'').trim()};
+    const sameQ=(a,b)=>a===b||QC(a)===QC(b);
+    // emergency brake: count what this sync would hide or reset; refuse if it's a lot at once
+    const wantStores=new Set(Object.values(want).map(w=>w.store));
+    const gone=Object.keys(have).filter(k=>!want[k]&&wantStores.has(have[k].store)&&have[k].qty!=='0');
+    const resets=Object.keys(want).filter(k=>{const e=have[k];return e&&!sameQ(e.qty,want[k].qty)&&e.qty!=='0'&&(e.done_at||e.verified_at)});
+    const live=Object.values(have).filter(e=>e.qty!=='0').length;
+    if(gone.length+resets.length>10&&gone.length+resets.length>live*0.25){syncMsg('Prep sync stopped: too many changes at once. Nothing was changed.',8000);return}
+    for(const k in want){const e=have[k];if(!e||sameQ(e.qty,want[k].qty))continue;const c=oldC(k);
+      if(e.qty==='0'&&e.prev_qty===want[k].qty){await db.from(PT).update({qty:want[k].qty,prev_qty:null,changed_at:null,updated_at:now}).eq('id',e.id);continue}
       const up={qty:want[k].qty,prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now};
       if(c){const dn=e.done_at&&c.done_at?later(e,c,'done'):null,vr=e.verified_at&&c.verified_at?later(e,c,'verified'):null;
         if(dn){up.done_at=dn.done_at;up.done_by=dn.done_by}if(vr){up.verified_at=vr.verified_at;up.verified_by=vr.verified_by}delete up.prev_qty;delete up.changed_at}
       await db.from(PT).update(up).eq('id',e.id)}
-    const wantStores=new Set(Object.values(want).map(w=>w.store));
-    for(const k in have){if(want[k])continue;const e=have[k];if(!wantStores.has(e.store))continue;
-      if(!e.done_at&&!e.verified_at&&!e.assigned_to)await db.from(PT).delete().eq('id',e.id);
-      else if(e.qty!=='0')await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:now}).eq('id',e.id)}
+    // item dropped off the tickets: hide it (amount 0), never delete, keep who did what
+    for(const k of gone){const e=have[k];await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,updated_at:now}).eq('id',e.id)}
     prepSig=sig;await loadPrep();if(route==='breakdown')renderBreakdown()}
   finally{prepBusy=false}}
 async function loadPrep(){const[a,b]=await Promise.all([db.from(PT).select('*'),db.from(PS).select('id,name,store').order('name')]);
