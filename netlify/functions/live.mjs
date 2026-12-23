@@ -60,7 +60,7 @@ async function loadStore(cache, code, nowMs) {
     if (s.ok && l.ok && s.body?.data && l.body?.data) { c = { ...(c || {}), stats: s.body.data, labor: l.body.data, statsMeta: s.body.meta, notices: [...(s.body.notices || []), ...(l.body.notices || [])], liveAt: nowMs, err: null }; changed = true; }
     else { const e = !s.ok ? s : !l.ok ? l : { status: 'empty', code: null }; c = { ...(c || {}), err: { status: e.status, code: e.code }, blockedUntil: e.status === 429 ? nowMs + (e.retry || 60) * 1000 : (e.status === 401 ? nowMs + 3600000 : c?.blockedUntil) }; changed = true; }
   }
-  if (!c?.err && c?.stats && !fresh(c?.openAt, 300000)) {
+  if (!c?.err && c?.stats && !fresh(c?.openAt, 120000)) { // which catering already fired: checked as often as sales
     const d = await km(`/api/v1/deferred-tickets?store=${code}&required_from=${c.stats.business_date}&required_to=${c.stats.business_date}&view=summary`);
     if (d.ok) { c.openToday = (d.body.data || []).map(t => t.ticket_number).filter(Boolean); c.openAt = nowMs; changed = true; }
   }
@@ -109,7 +109,7 @@ export default async (req) => {
     const firedNet = r2(cat.filter(t => t.fired).reduce((s, t) => s + t.net, 0));
     const dueNet = r2(cat.filter(t => t.due).reduce((s, t) => s + t.net, 0));
     const kmNet = +c.stats.net_sales.amount || 0;
-    const adjNet = r2(kmNet - firedNet + dueNet);
+    const adjNet = Math.max(0, r2(kmNet - firedNet + dueNet)); // never below 0 if the register counted a ticket for less than its receipt
     const lab = c.labor.labor;
     // HOURLY: half-hour rows from the saved snapshots (km-snap), plus right now
     let hourly = [];
@@ -118,7 +118,7 @@ export default async (req) => {
       const loc = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
       const pts = snaps.map(x => x.detail).concat([{ at: new Date(now).toISOString(), km_net: kmNet, orders: c.stats.orders.total || 0, hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, open_today: c.openToday || null, now: true }]);
       const adj = (p) => { const hmP = loc(p.at); const op = p.open_today ? new Set(p.open_today) : open;
-        return r2(p.km_net - cat.filter(t => !op.has(+t.ticket)).reduce((s2, t) => s2 + t.net, 0) + cat.filter(t => (t.time || '99:99').slice(0, 5) <= hmP).reduce((s2, t) => s2 + t.net, 0)); };
+        return Math.max(0, r2(p.km_net - cat.filter(t => !op.has(+t.ticket)).reduce((s2, t) => s2 + t.net, 0) + cat.filter(t => (t.time || '99:99').slice(0, 5) <= hmP).reduce((s2, t) => s2 + t.net, 0))); };
       let prev = { hm: '00:00', net: 0, orders: 0, hourly: 0, mins: 0 };
       for (const p of pts) {
         const hmP = loc(p.at), net = adj(p), mins = (+hmP.slice(0, 2)) * 60 + (+hmP.slice(3, 5));
