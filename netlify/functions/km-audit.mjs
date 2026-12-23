@@ -1,5 +1,5 @@
 // TEMPORARY read-only access test (to be removed right after use).
-// Manager logins only. Calls each Kitchen Magic endpoint once per store, one at a time,
+// Calls each Kitchen Magic endpoint once per store, one at a time,
 // and returns ONLY status codes, error codes, request IDs and field names / counts.
 // Never returns sales amounts, employee names, receipt text or the credentials.
 const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrcmdlZmRkeWN1bGloZmRoandiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNzM0ODEsImV4cCI6MjA5NTk0OTQ4MX0.YhIsgS3IkRyTSeVG011EPqhZvX0UbR-tXcCLGoOSMEI';
@@ -30,19 +30,27 @@ function shape(v, depth = 0) {
   return typeof v;
 }
 
-export default async (req) => {
-  const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!tok) return Response.json({ error: 'sign in' }, { status: 401 });
-  const u = await fetch(SB + '/auth/v1/user', { headers: { apikey: ANON, Authorization: 'Bearer ' + tok } });
-  const user = u.ok ? await u.json() : null;
-  if (!user || !/@zazzos\.local$/i.test(user.email || '')) return Response.json({ error: 'not allowed' }, { status: 403 });
+// Runs ONCE by itself on the timer: if a result is already saved, it does nothing.
+// The result (codes and field names only) goes into km_sync_log as kind 'audit'.
+export default async () => {
+  const H = { apikey: env('SUPABASE_SERVICE_KEY'), Authorization: 'Bearer ' + env('SUPABASE_SERVICE_KEY'), 'Content-Type': 'application/json' };
+  const prev = await fetch(SB + '/rest/v1/km_sync_log?select=id&kind=eq.audit&limit=1', { headers: H }).then(r => r.ok ? r.json() : [{}]).catch(() => [{}]);
+  if (prev.length) return new Response('already done');
+  await fetch(SB + '/rest/v1/km_sync_log', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ kind: 'audit', ok: false, detail: { running: true } }) });
+  const out0 = await audit();
+  await fetch(SB + '/rest/v1/km_sync_log?kind=eq.audit', { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ ok: true, detail: out0 }) });
+  return new Response('done');
+};
+export const config = { schedule: '* * * * *' };
+
+async function audit() {
 
   const out = { at: new Date().toISOString(), calls: [] };
   const add = (name, store, r, extra) => { out.calls.push({ name, store, status: r.status, code: r.code, request_id: r.request_id, remaining: r.remaining, ...extra }); return r; };
 
   const st = await km('/api/v1/stores');
   add('stores', null, st, { stores: (st.body?.data || []).map(s => ({ code: s.store_code, name: s.name, order_types: (s.order_types || []).length, has_last_upload: !!s.last_upload_at })), notices: (st.body?.notices || []).map(n => n.code || n.type || 'notice') });
-  if (st.status === 401) { out.stopped = '401 on stores, stopped'; return Response.json(out); }
+  if (st.status === 401) { out.stopped = '401 on stores, stopped'; return out; }
   const stores = (st.body?.data || []).map(s => s.store_code);
 
   for (const s of stores) {
@@ -61,9 +69,9 @@ export default async (req) => {
         else extra.shape = shape(d ?? r.body);
       } else extra.detail = r.body?.detail ? String(r.body.detail).slice(0, 160) : null;
       add(name, s, r, extra);
-      if (r.status === 401) { out.stopped = `401 on ${name} ${s}, stopped`; return Response.json(out); }
+      if (r.status === 401) { out.stopped = `401 on ${name} ${s}, stopped`; return out; }
       await sleep(2500); // sequential, well under 30/min
     }
   }
-  return Response.json(out);
-};
+  return out;
+}
