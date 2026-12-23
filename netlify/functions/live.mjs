@@ -96,29 +96,43 @@ export default async (req) => {
     const day = c.stats.business_date;
     let cat = [];
     try {
-      const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket,event_time,order_type,amount,customer,items&location=eq.${L}&event_date=eq.${day}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(r => r.ok ? r.json() : []);
+      const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket,event_time,order_type,amount,customer,items,created_at&location=eq.${L}&event_date=eq.${day}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(r => r.ok ? r.json() : []);
       // a ticket made at the other store still rings in this store's register, so it stays here
-      cat = rows.filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: o.ticket, time: o.event_time, type: o.order_type, net: cateringNet(o) }));
+      cat = rows.filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: o.ticket, time: o.event_time, type: o.order_type, net: cateringNet(o), born: o.created_at ? Date.parse(o.created_at) : 0 }));
     } catch {}
     // store-local clock
     const tz = c.statsMeta?.stores?.[0]?.time_zone || 'America/Chicago';
     const hm = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(now));
     const open = new Set(c.openToday || []);
-    for (const t of cat) { t.fired = !open.has(+t.ticket); t.due = (t.time || '99:99').slice(0, 5) <= hm; }
     const r2 = (x) => Math.round(x * 100) / 100;
-    const firedNet = r2(cat.filter(t => t.fired).reduce((s, t) => s + t.net, 0));
-    const dueNet = r2(cat.filter(t => t.due).reduce((s, t) => s + t.net, 0));
     const kmNet = +c.stats.net_sales.amount || 0;
-    const adjNet = Math.max(0, r2(kmNet - firedNet + dueNet)); // never below 0 if the register counted a ticket for less than its receipt
     const lab = c.labor.labor;
+    const loc = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+    let snaps = [];
+    try { snaps = (await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.live_snap&ok=eq.true&detail->>store=eq.${L}&detail->>business_date=eq.${day}&order=id.asc`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(r => r.ok ? r.json() : [])).map(x => x.detail); } catch {}
+    const pts = snaps.concat([{ at: new Date(now).toISOString(), km_net: kmNet, orders: c.stats.orders.total || 0, hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, open_today: c.openToday || null, now: true }]);
+    // a ticket has fired at a point once it existed and is no longer waiting in the register
+    const firedAt = (t, p) => { const op = p.open_today ? new Set(p.open_today) : open; return Date.parse(p.at) >= t.born && !op.has(+t.ticket); };
+    // use what the register actually counted for a ticket: when tickets fire between two notes with no other orders,
+    // the register's jump is exactly what they counted (split by receipt size). Otherwise fall back to the receipt.
+    for (const t of cat) t.km = t.net;
+    { let a = { km_net: 0, orders: 0, at: pts[0]?.at, fired: new Set() };
+      for (const p of pts) {
+        const f = new Set(cat.filter(t => firedAt(t, p)).map(t => t.ticket));
+        const here = cat.filter(t => f.has(t.ticket) && !a.fired.has(t.ticket));
+        const dOrd = (p.orders || 0) - (a.orders || 0), dNet = (+p.km_net || 0) - (+a.km_net || 0);
+        if (here.length && dOrd === here.length && dNet > 0) { const sum = here.reduce((s2, t) => s2 + t.net, 0) || 1; for (const t of here) t.km = r2(dNet * t.net / sum); }
+        a = { km_net: p.km_net, orders: p.orders, fired: f };
+      } }
+    for (const t of cat) { t.fired = firedAt(t, pts[pts.length - 1]); t.due = (t.time || '99:99').slice(0, 5) <= hm; }
+    const firedNet = r2(cat.filter(t => t.fired).reduce((s, t) => s + t.km, 0));
+    const dueNet = r2(cat.filter(t => t.due).reduce((s, t) => s + t.km, 0));
+    const adjNet = Math.max(0, r2(kmNet - firedNet + dueNet));
     // HOURLY: half-hour rows from the saved snapshots (km-snap), plus right now
     let hourly = [];
     try {
-      const snaps = await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.live_snap&ok=eq.true&detail->>store=eq.${L}&detail->>business_date=eq.${day}&order=id.asc`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(r => r.ok ? r.json() : []);
-      const loc = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
-      const pts = snaps.map(x => x.detail).concat([{ at: new Date(now).toISOString(), km_net: kmNet, orders: c.stats.orders.total || 0, hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, open_today: c.openToday || null, now: true }]);
-      const adj = (p) => { const hmP = loc(p.at); const op = p.open_today ? new Set(p.open_today) : open;
-        return Math.max(0, r2(p.km_net - cat.filter(t => !op.has(+t.ticket)).reduce((s2, t) => s2 + t.net, 0) + cat.filter(t => (t.time || '99:99').slice(0, 5) <= hmP).reduce((s2, t) => s2 + t.net, 0))); };
+      const adj = (p) => { const hmP = loc(p.at);
+        return Math.max(0, r2(p.km_net - cat.filter(t => firedAt(t, p)).reduce((s2, t) => s2 + t.km, 0) + cat.filter(t => (t.time || '99:99').slice(0, 5) <= hmP).reduce((s2, t) => s2 + t.km, 0))); };
       let prev = { hm: '00:00', net: 0, orders: 0, hourly: 0, mins: 0 };
       for (const p of pts) {
         const hmP = loc(p.at), net = adj(p), mins = (+hmP.slice(0, 2)) * 60 + (+hmP.slice(3, 5));
@@ -135,7 +149,7 @@ export default async (req) => {
       code, name: L, business_date: day, local_time: hm,
       last_upload_at: c.statsMeta?.stores?.[0]?.last_upload_at || null, fetched_at: new Date(c.liveAt).toISOString(),
       orders: c.stats.orders, voids: { count: c.stats.voids.count, amount: c.stats.voids.amount, by_reason: c.stats.voids.by_reason },
-      sales: { km_net: kmNet, net: adjNet, catering_total: r2(cat.reduce((s, t) => s + t.net, 0)), catering_count: cat.length, catering_counted: dueNet, catering_fired: firedNet },
+      sales: { km_net: kmNet, net: adjNet, catering_total: r2(cat.reduce((s, t) => s + t.km, 0)), catering_count: cat.length, catering_counted: dueNet, catering_fired: firedNet },
       catering: cat.sort((a, b) => (a.time || '').localeCompare(b.time || '')),
       labor: { hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, salaried: lab.salaried_employees,
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
