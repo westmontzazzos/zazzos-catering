@@ -57,10 +57,10 @@ async function loadStore(cache, code, nowMs) {
   if (!fresh(c?.liveAt, 120000)) {
     const s = await km(`/api/v1/stores/${code}/live-stats`);
     const l = s.status === 429 ? s : await km(`/api/v1/stores/${code}/live-labor`);
-    if (s.ok && l.ok) { c = { ...(c || {}), stats: s.body.data, labor: l.body.data, statsMeta: s.body.meta, notices: [...(s.body.notices || []), ...(l.body.notices || [])], liveAt: nowMs, err: null }; changed = true; }
-    else { const e = s.ok ? l : s; c = { ...(c || {}), err: { status: e.status, code: e.code }, blockedUntil: e.status === 429 ? nowMs + (e.retry || 60) * 1000 : (e.status === 401 ? nowMs + 3600000 : c?.blockedUntil) }; changed = true; }
+    if (s.ok && l.ok && s.body?.data && l.body?.data) { c = { ...(c || {}), stats: s.body.data, labor: l.body.data, statsMeta: s.body.meta, notices: [...(s.body.notices || []), ...(l.body.notices || [])], liveAt: nowMs, err: null }; changed = true; }
+    else { const e = !s.ok ? s : !l.ok ? l : { status: 'empty', code: null }; c = { ...(c || {}), err: { status: e.status, code: e.code }, blockedUntil: e.status === 429 ? nowMs + (e.retry || 60) * 1000 : (e.status === 401 ? nowMs + 3600000 : c?.blockedUntil) }; changed = true; }
   }
-  if (!c?.err && !fresh(c?.openAt, 300000)) {
+  if (!c?.err && c?.stats && !fresh(c?.openAt, 300000)) {
     const d = await km(`/api/v1/deferred-tickets?store=${code}&required_from=${c.stats.business_date}&required_to=${c.stats.business_date}&view=summary`);
     if (d.ok) { c.openToday = (d.body.data || []).map(t => t.ticket_number).filter(Boolean); c.openAt = nowMs; changed = true; }
   }
