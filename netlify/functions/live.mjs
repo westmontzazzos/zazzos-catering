@@ -2,12 +2,11 @@
 // - Kitchen Magic key stays here on the server; the apps never see it.
 // - Locked: the request must carry the Private Report PIN (checked here, server-side).
 //   Too many wrong PINs from one address = locked out for an hour.
-// - Shared cache (Netlify Blobs): live-stats / live-labor at most once per 2 minutes per store,
-//   today's open catering list at most once per 5 minutes, no matter how many phones have it open.
+// - Cache: live-stats / live-labor at most once per 2 minutes per store, today's open catering list once per 5 minutes.
+//   Phones only ask while the Live screen is open and visible, and stop on their own after 20 minutes.
 // - Catering: Kitchen Magic counts a catering ticket when it goes live in the morning. We take those out
 //   and add each ticket back at its own order time, so sales follow when the food actually goes out.
 // - Employee names are returned to the PIN holder only and never logged or stored.
-import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 
 const PIN_HASH = '63687b3c8db8b41b4137682a27eb99f14c9e1c8ebe08584537f605846aca2a1f'; // sha256 of the Private Report PIN
@@ -73,7 +72,7 @@ export default async (req) => {
   const origin = req.headers.get('origin') || '';
   const H = cors(origin);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
-  let cache; try { cache = getStore('live'); } catch { cache = MEM; } // fallback: this server's memory
+  const cache = MEM; // shared by every request this server handles; phones only poll while the screen is open (max 20 min)
   const ip = (req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim();
   const now = Date.now();
   // PIN lock with lockout
