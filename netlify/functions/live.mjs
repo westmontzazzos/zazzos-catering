@@ -110,6 +110,26 @@ export default async (req) => {
     const kmNet = +c.stats.net_sales.amount || 0;
     const adjNet = r2(kmNet - firedNet + dueNet);
     const lab = c.labor.labor;
+    // HOURLY: half-hour rows from the saved snapshots (km-snap), plus right now
+    let hourly = [];
+    try {
+      const snaps = await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.live_snap&ok=eq.true&detail->>store=eq.${L}&detail->>business_date=eq.${day}&order=id.asc`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(r => r.ok ? r.json() : []);
+      const loc = (iso) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+      const pts = snaps.map(x => x.detail).concat([{ at: new Date(now).toISOString(), km_net: kmNet, orders: c.stats.orders.total || 0, hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, open_today: c.openToday || null, now: true }]);
+      const adj = (p) => { const hmP = loc(p.at); const op = p.open_today ? new Set(p.open_today) : open;
+        return r2(p.km_net - cat.filter(t => !op.has(+t.ticket)).reduce((s2, t) => s2 + t.net, 0) + cat.filter(t => (t.time || '99:99').slice(0, 5) <= hmP).reduce((s2, t) => s2 + t.net, 0)); };
+      let prev = { hm: '00:00', net: 0, orders: 0, hourly: 0, mins: 0 };
+      for (const p of pts) {
+        const hmP = loc(p.at), net = adj(p), mins = (+hmP.slice(0, 2)) * 60 + (+hmP.slice(3, 5));
+        if (mins <= prev.mins) continue;
+        const span = Math.max(0, mins - prev.mins);
+        hourly.push({ from: prev.hm, to: hmP, now: !!p.now, orders: p.orders - prev.orders, net: r2(net - prev.net),
+          labor: r2((p.hourly - prev.hourly) + (p.salary || 0) * span / 1440), cum_net: net, cum_labor: r2(p.hourly + (p.salary || 0) * mins / 1440) });
+        prev = { hm: hmP, net, orders: p.orders, hourly: p.hourly, mins };
+      }
+      // the first row covers midnight to the first note; mark it when notes started late in the day
+      if (hourly.length && snaps.length === 0) hourly = [];
+    } catch {}
     out.stores.push({
       code, name: L, business_date: day, local_time: hm,
       last_upload_at: c.statsMeta?.stores?.[0]?.last_upload_at || null, fetched_at: new Date(c.liveAt).toISOString(),
@@ -120,7 +140,7 @@ export default async (req) => {
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
       on_the_clock: c.labor.on_the_clock,
       shifts: (c.labor.shifts || []).map(s => ({ name: s.employee_name, job: s.job, in: s.clock_in, out: s.clock_out, on: s.on_the_clock, hours: +s.hours, del: s.delivery_orders, din: s.dinein_orders })),
-      notices: c.notices || [], error: c.err || null,
+      hourly, notices: c.notices || [], error: c.err || null,
     });
   }
   return Response.json(out, { headers: H });
