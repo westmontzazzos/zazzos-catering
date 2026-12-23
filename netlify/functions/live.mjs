@@ -43,7 +43,7 @@ function cateringNet(o) {
   if (Array.isArray(ch)) {
     const get = (re) => ch.filter(([k]) => re.test(k)).reduce((s, [, v]) => s + (+v || 0), 0);
     const sub = get(/^subtotal$/i);
-    if (sub) return Math.round((sub + get(/delivery/i)) * 100) / 100;
+    if (sub) return Math.round((sub + get(/delivery/i) + get(/discount|coupon|comp\b|promo/i)) * 100) / 100; // discounts are negative lines
   }
   return +o.amount || 0;
 }
@@ -97,7 +97,8 @@ export default async (req) => {
     let cat = [];
     try {
       const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket,event_time,order_type,amount,customer,items&location=eq.${L}&event_date=eq.${day}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(r => r.ok ? r.json() : []);
-      cat = rows.filter(o => !(o.items || []).some(i => i && (i.__cancel || i.__made))).map(o => ({ ticket: o.ticket, time: o.event_time, type: o.order_type, net: cateringNet(o) }));
+      // a ticket made at the other store still rings in this store's register, so it stays here
+      cat = rows.filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: o.ticket, time: o.event_time, type: o.order_type, net: cateringNet(o) }));
     } catch {}
     // store-local clock
     const tz = c.statsMeta?.stores?.[0]?.time_zone || 'America/Chicago';
