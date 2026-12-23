@@ -79,7 +79,8 @@ export default async (req) => {
   const failKey = 'fail-' + sha(ip).slice(0, 16);
   const fails = await cache.get(failKey, { type: 'json' }).catch(() => null) || { n: 0, t: now };
   if (fails.n >= 10 && now - fails.t < 3600000) return Response.json({ error: 'locked', message: 'Too many wrong PINs. Try again in an hour.' }, { status: 429, headers: H });
-  const pin = req.headers.get('x-live-pin') || '';
+  // accept the PIN even if a phone sends it with the *667 'remember me' code or spaces in front
+  const pin = (req.headers.get('x-live-pin') || '').replace(/^\s*\*667/, '').replace(/\D/g, '');
   if (sha('zazzos-live|' + pin) !== PIN_HASH) {
     await cache.setJSON(failKey, { n: (now - fails.t < 3600000 ? fails.n : 0) + 1, t: now - fails.t < 3600000 ? fails.t : now }).catch(() => {});
     return Response.json({ error: 'pin' }, { status: 401, headers: H });
