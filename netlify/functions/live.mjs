@@ -16,6 +16,7 @@ const SB = 'https://bkrgefddyculihfdhjwb.supabase.co';
 const env = (k) => (globalThis.Netlify?.env?.get(k) ?? process.env[k] ?? '').trim();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const MEM = (() => { const m = new Map(); return { get: async (k) => m.has(k) ? JSON.parse(m.get(k)) : null, setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); } }; })();
+const VOID_AT = new Map();
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 
 async function km(path) {
@@ -84,6 +85,23 @@ export default async (req) => {
   if (sha('zazzos-live|' + pin) !== PIN_HASH) {
     await cache.setJSON(failKey, { n: (now - fails.t < 3600000 ? fails.n : 0) + 1, t: now - fails.t < 3600000 ? fails.t : now }).catch(() => {});
     return Response.json({ error: 'pin' }, { status: 401, headers: H });
+  }
+
+  // VOID RECEIPTS for one store, asked for only when someone taps Voids. Receipt text has customer details:
+  // it goes straight to the PIN holder and is never logged or saved. At most once a minute per store.
+  const vq = new URL(req.url).searchParams.get('voids');
+  if (vq) {
+    const code = Object.keys(LOC).find(k => LOC[k] === vq || k === vq);
+    if (!code) return Response.json({ error: 'store' }, { status: 400, headers: H });
+    const hit = VOID_AT.get(code);
+    if (hit && now - hit.t < 60000) return Response.json(hit.v, { headers: H }); // held in memory 60 seconds at most
+    const r = await km(`/api/v1/stores/${code}/live-stats?include=void_receipts`);
+    if (!r.ok) return Response.json({ error: r.status === 403 ? 'not_granted' : 'km', status: r.status, code: r.code || null }, { headers: H });
+    const v = r.body?.data?.voids || {};
+    const res = { store: LOC[code], count: v.count || 0, amount: v.amount || 0,
+      tickets: (v.tickets || []).map(t => ({ ticket: t.ticket_number, amount: t.amount, reason: t.reason, receipt: t.text_copy ?? null })) };
+    VOID_AT.set(code, { t: now, v: res });
+    return Response.json(res, { headers: H });
   }
 
   const out = { as_of: new Date(now).toISOString(), stores: [] };
