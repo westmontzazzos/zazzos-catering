@@ -236,6 +236,7 @@ export default async (req) => {
       res.stores.push({ code, name: L, business_date: dq,
         sales: { net: +df.net_sales || 0, pos_net: +df.pos_net_sales || 0, charges: df.charges || null,
           catering_total: r2(cat.reduce((t, c) => t + c.full, 0)), catering_count: cat.length, catering_open: r2(cat.filter(c => c.old).reduce((t, c) => t + c.full, 0)), catering_new: r2(cat.filter(c => !c.old).reduce((t, c) => t + c.full, 0)) },
+        register: df, // the day file as saved (totals only, no names)
         orders: { total: df.orders?.total || 0, by_type: df.orders_by_type || [] }, voids: df.voids || null, credits: df.credits || null, customers: df.customers || null,
         labor: { total: labTot, salary: salDay, hourly: r2(labTot - salDay), detail: df.labor || null },
         on_the_clock: null, open_tickets: null, hourly });
