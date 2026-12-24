@@ -26,7 +26,7 @@ function shapeReceipt(store, num, amount, text) {
 }
 
 const PIN_HASH = '63687b3c8db8b41b4137682a27eb99f14c9e1c8ebe08584537f605846aca2a1f'; // sha256 of the Private Report PIN
-const ORIGINS = ['https://zazzos-schedule-app.netlify.app', 'https://zazzos-scheduling.netlify.app', 'https://darien-schedule-app.netlify.app', 'https://zazzos-catering.netlify.app'];
+const ORIGINS = ['https://zazzos-scheduling.netlify.app', 'https://darien-schedule-app.netlify.app', 'https://zazzos-catering.netlify.app'];
 const LOC = { '14796': 'Westmont', '14866': 'Darien' };
 const SB = 'https://bkrgefddyculihfdhjwb.supabase.co';
 const env = (k) => (globalThis.Netlify?.env?.get(k) ?? process.env[k] ?? '').trim();
