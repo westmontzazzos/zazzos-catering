@@ -75,23 +75,24 @@ function cateringNet(o) {
   return +o.amount || 0;
 }
 
-async function loadStore(cache, code, nowMs) {
+async function loadStore(cache, code, nowMs, force) {
+  const AGE = force ? 60000 : 120000; // a forced refresh still asks Kitchen Magic at most once a minute per store
   const key = 'store-' + code;
   let c = await cache.get(key, { type: 'json' }).catch(() => null);
   if (c?.blockedUntil && nowMs < c.blockedUntil) return c;
   const fresh = (t, ms) => t && nowMs - t < ms;
   let changed = false;
-  if (!fresh(c?.liveAt, 120000)) {
+  if (!fresh(c?.liveAt, AGE)) {
     const s = await km(`/api/v1/stores/${code}/live-stats`);
     const l = s.status === 429 ? s : await km(`/api/v1/stores/${code}/live-labor`);
     if (s.ok && l.ok && s.body?.data && l.body?.data) { c = { ...(c || {}), stats: s.body.data, labor: l.body.data, statsMeta: s.body.meta, notices: [...(s.body.notices || []), ...(l.body.notices || [])], liveAt: nowMs, err: null }; changed = true; }
     else { const e = !s.ok ? s : !l.ok ? l : { status: 'empty', code: null }; c = { ...(c || {}), err: { status: e.status, code: e.code }, blockedUntil: e.status === 429 ? nowMs + (e.retry || 60) * 1000 : (e.status === 401 ? nowMs + 3600000 : c?.blockedUntil) }; changed = true; }
   }
-  if (!c?.err && c?.stats && !fresh(c?.openAt, 120000)) { // which catering already fired: checked as often as sales
+  if (!c?.err && c?.stats && !fresh(c?.openAt, AGE)) { // which catering already fired: checked as often as sales
     const d = await km(`/api/v1/deferred-tickets?store=${code}&required_from=${c.stats.business_date}&required_to=${c.stats.business_date}&view=summary`);
     if (d.ok) { c.openToday = (d.body.data || []).map(t => t.ticket_number).filter(Boolean); c.openAt = nowMs; changed = true; }
   }
-  if (!c?.err && c?.stats && !fresh(c?.otAt, 120000)) { // open tickets: only when they were rung is kept here, never the receipt
+  if (!c?.err && c?.stats && !fresh(c?.otAt, AGE)) { // open tickets: only when they were rung is kept here, never the receipt
     const o = await km(`/api/v1/stores/${code}/open-tickets`);
     if (o.ok) { c.openTk = (o.body.data || []).map(t => ({ n: t.ticket_number, at: tkAt(t), g: t.group || null, timed: isTimed(t) })); c.otAt = nowMs; changed = true; }
     else if (o.status === 403) { c.openTk = null; c.otAt = nowMs; c.otErr = 'not_granted'; changed = true; }
@@ -161,7 +162,7 @@ export default async (req) => {
   // today's catering from our own catering tracker (not cancelled, not made at the other store)
   const svc = env('SUPABASE_SERVICE_KEY');
   for (const code of Object.keys(LOC)) {
-    const c = await loadStore(cache, code, now);
+    const c = await loadStore(cache, code, now, new URL(req.url).searchParams.get('fresh') === '1');
     const L = LOC[code];
     if (!c?.stats) { out.stores.push({ code, name: L, error: c?.err || { status: 'no data' } }); continue; }
     const day = c.stats.business_date;
