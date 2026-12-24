@@ -7,7 +7,7 @@ const SB = 'https://bkrgefddyculihfdhjwb.supabase.co';
 const env = (k) => (globalThis.Netlify?.env?.get(k) ?? process.env[k] ?? '').trim();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const STORES = { '14796': 'Westmont', '14866': 'Darien' };
-const HISTORY_START = '2025-11-01'; // how far back the back-fill tries (Kitchen Magic is loading 400+ days)
+const HISTORY_START = '2025-11-15'; // how far back the back-fill tries (Kitchen Magic is loading 400+ days)
 
 async function km(path) {
   const base = env('KM_BASE_URL').replace(/\/+$/, '');
@@ -73,6 +73,26 @@ export default async () => {
       if (cur[0]) await fetch(`${SB}/rest/v1/km_sync_log?id=eq.${cur[0].id}`, { method: 'PATCH', headers: { ...H(), Prefer: 'return=minimal' }, body: JSON.stringify({ detail: st }) });
       else await fetch(`${SB}/rest/v1/km_sync_log`, { method: 'POST', headers: { ...H(), Prefer: 'return=minimal' }, body: JSON.stringify({ kind: 'day_backfill2', ok: true, detail: st }) });
     }
+  }
+  // 3) fill holes: any missing day between a store's first saved day and yesterday gets pulled again (a month at a time),
+  // up to 3 tries per day so a day the store was closed doesn't keep coming back
+  if (cur) {
+    const meta = (await fetch(`${SB}/rest/v1/km_sync_log?select=id,detail&kind=eq.day_gaps&limit=1`, { headers: H() }).then(x => x.ok ? x.json() : null).catch(() => null)) || [];
+    const tries = meta[0]?.detail?.tries || {};
+    for (const code of Object.keys(STORES)) {
+      const store = STORES[code];
+      const rows = await fetch(`${SB}/rest/v1/km_sync_log?select=detail->>business_date&kind=eq.day_file&detail->>store=eq.${store}&limit=2000`, { headers: H() }).then(x => x.ok ? x.json() : []).catch(() => []);
+      const have = new Set(rows.map(x => x.business_date)); if (!have.size) continue;
+      const first = [...have].sort()[0], last = addDays(today, -1);
+      let gap = null;
+      for (let d = first; d <= last; d = addDays(d, 1)) if (!have.has(d) && (tries[store + '|' + d] || 0) < 3) { gap = d; break; }
+      if (!gap) continue;
+      const to = addDays(gap, 30) > last ? last : addDays(gap, 30);
+      for (let d = gap; d <= to; d = addDays(d, 1)) if (!have.has(d)) tries[store + '|' + d] = (tries[store + '|' + d] || 0) + 1;
+      if (await pull(code, gap, to, out) === 401) break;
+    }
+    if (meta[0]) await fetch(`${SB}/rest/v1/km_sync_log?id=eq.${meta[0].id}`, { method: 'PATCH', headers: { ...H(), Prefer: 'return=minimal' }, body: JSON.stringify({ detail: { tries } }) });
+    else await fetch(`${SB}/rest/v1/km_sync_log`, { method: 'POST', headers: { ...H(), Prefer: 'return=minimal' }, body: JSON.stringify({ kind: 'day_gaps', ok: true, detail: { tries } }) });
   }
   console.log('km-days-save', out.join(' | '));
   return new Response('ok');
