@@ -79,11 +79,13 @@ export default async () => {
   if (cur) {
     const meta = (await fetch(`${SB}/rest/v1/km_sync_log?select=id,detail&kind=eq.day_gaps&limit=1`, { headers: H() }).then(x => x.ok ? x.json() : null).catch(() => null)) || [];
     const tries = meta[0]?.detail?.tries || {};
+    const firstAll = (await fetch(`${SB}/rest/v1/km_sync_log?select=detail->>business_date&kind=eq.day_file&order=detail->>business_date.asc&limit=1`, { headers: H() }).then(x => x.ok ? x.json() : []).catch(() => []))[0]?.business_date;
     for (const code of Object.keys(STORES)) {
       const store = STORES[code];
       const rows = await fetch(`${SB}/rest/v1/km_sync_log?select=detail->>business_date&kind=eq.day_file&detail->>store=eq.${store}&limit=2000`, { headers: H() }).then(x => x.ok ? x.json() : []).catch(() => []);
       const have = new Set(rows.map(x => x.business_date)); if (!have.size) continue;
-      const first = [...have].sort()[0], last = addDays(today, -1);
+      // check from the earliest day saved for EITHER store, so a month one store missed in the back-fill gets refilled too
+      const first = firstAll && firstAll < [...have].sort()[0] ? firstAll : [...have].sort()[0], last = addDays(today, -1);
       let gap = null;
       for (let d = first; d <= last; d = addDays(d, 1)) if (!have.has(d) && (tries[store + '|' + d] || 0) < 3) { gap = d; break; }
       if (!gap) continue;
