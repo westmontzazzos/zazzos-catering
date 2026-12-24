@@ -16,7 +16,15 @@ const SB = 'https://bkrgefddyculihfdhjwb.supabase.co';
 const env = (k) => (globalThis.Netlify?.env?.get(k) ?? process.env[k] ?? '').trim();
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const MEM = (() => { const m = new Map(); return { get: async (k) => m.has(k) ? JSON.parse(m.get(k)) : null, setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); } }; })();
-const VOID_AT = new Map();
+const VOID_AT = new Map(), OPEN_AT = new Map();
+// when an open ticket was rung: the first date and time printed on its receipt, else its last edit (store-local "YYYY-MM-DDTHH:MM")
+const tkAt = (t) => { const m = String(t.text_copy || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*(am|pm)/i);
+  if (m) { let h = +m[4] % 12; if (/pm/i.test(m[6])) h += 12; return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T${String(h).padStart(2, '0')}:${m[5]}`; }
+  return t.last_edited ? String(t.last_edited).slice(0, 16) : null; };
+const localStamp = (ms, tz) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+// overdue: pickup still open after 30 minutes, delivery not out the door after an hour (deferred tickets never count)
+const isLate = (g, m) => m != null && ((g === 'pickup' && m > 30) || (g === 'delivery' && m > 60));
+const minsAgo = (stamp, nowStamp) => stamp ? (Date.parse(nowStamp + ':00Z') - Date.parse(stamp + ':00Z')) / 60000 : null;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 
 async function km(path) {
@@ -65,6 +73,11 @@ async function loadStore(cache, code, nowMs) {
     const d = await km(`/api/v1/deferred-tickets?store=${code}&required_from=${c.stats.business_date}&required_to=${c.stats.business_date}&view=summary`);
     if (d.ok) { c.openToday = (d.body.data || []).map(t => t.ticket_number).filter(Boolean); c.openAt = nowMs; changed = true; }
   }
+  if (!c?.err && c?.stats && !fresh(c?.otAt, 120000)) { // open tickets: only when they were rung is kept here, never the receipt
+    const o = await km(`/api/v1/stores/${code}/open-tickets`);
+    if (o.ok) { c.openTk = (o.body.data || []).map(t => ({ n: t.ticket_number, at: tkAt(t), g: t.group || null })); c.otAt = nowMs; changed = true; }
+    else if (o.status === 403) { c.openTk = null; c.otAt = nowMs; c.otErr = 'not_granted'; changed = true; }
+  }
   if (changed) await cache.setJSON(key, c).catch(() => {});
   return c;
 }
@@ -102,6 +115,27 @@ export default async (req) => {
       tickets: (v.tickets || []).map(t => ({ ticket: t.ticket_number, amount: t.amount, reason: t.reason, receipt: t.text_copy ?? null })) };
     VOID_AT.set(code, { t: now, v: res });
     return Response.json(res, { headers: H });
+  }
+
+  // OPEN TICKET RECEIPTS for one store, only when tapped (win = all, 15 or 60 minutes). Not logged or saved; held 60 s at most.
+  const oq = new URL(req.url).searchParams.get('open');
+  if (oq) {
+    const code = Object.keys(LOC).find(k => LOC[k] === oq || k === oq);
+    if (!code) return Response.json({ error: 'store' }, { status: 400, headers: H });
+    const wq = new URL(req.url).searchParams.get('win'), late = wq === 'late', win = late ? 0 : (+wq || 0);
+    let hit = OPEN_AT.get(code);
+    if (!hit || now - hit.t >= 60000) {
+      const r = await km(`/api/v1/stores/${code}/open-tickets`);
+      if (!r.ok) return Response.json({ error: r.status === 403 ? 'not_granted' : 'km', status: r.status }, { headers: H });
+      hit = { t: now, list: (r.body.data || []).map(t => ({ ticket: t.ticket_number, at: tkAt(t), group: t.group, type: t.order_type_name, net: t.net_sales, status: t.status, receipt: t.text_copy ?? null })) };
+      OPEN_AT.set(code, hit);
+    }
+    const ns = localStamp(now, 'America/Chicago');
+    let def = new Set();
+    if (late) { try { const svc = env('SUPABASE_SERVICE_KEY'); const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket&location=eq.${LOC[code]}&event_date=eq.${ns.slice(0, 10)}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []); def = new Set(rows.map(x => +x.ticket)); } catch {} }
+    const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && isLate(t.group, minsAgo(t.at, ns))) : (!win || (minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win)))
+      .map(t => ({ ...t, mins: minsAgo(t.at, ns) })).sort((a, b) => late ? (b.mins - a.mins) : String(b.at).localeCompare(String(a.at)));
+    return Response.json({ store: LOC[code], win: late ? 'late' : win, tickets: list }, { headers: H });
   }
 
   const out = { as_of: new Date(now).toISOString(), stores: [] };
@@ -175,6 +209,10 @@ export default async (req) => {
       labor: { hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, salaried: lab.salaried_employees,
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
       on_the_clock: c.labor.on_the_clock,
+      open_tickets: c.openTk ? (() => { const ns = localStamp(now, tz), def = new Set(cat.map(t => +t.ticket)); const a = c.openTk.map(t => minsAgo(t.at, ns));
+        const od = c.openTk.filter(t => !def.has(+t.n) && isLate(t.g, minsAgo(t.at, ns)));
+        return { now: c.openTk.length, m15: a.filter(x => x != null && x <= 15).length, m60: a.filter(x => x != null && x <= 60).length,
+          late: od.length, late_pickup: od.filter(t => t.g === 'pickup').length, late_delivery: od.filter(t => t.g === 'delivery').length }; })() : null,
       shifts: (c.labor.shifts || []).map(s => ({ name: s.employee_name, job: s.job, in: s.clock_in, out: s.clock_out, on: s.on_the_clock, hours: +s.hours, del: s.delivery_orders, din: s.dinein_orders })),
       hourly, notices: c.notices || [], error: c.err || null,
     });
