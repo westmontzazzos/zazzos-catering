@@ -41,7 +41,7 @@ const localStamp = (ms, tz) => { const p = Object.fromEntries(new Intl.DateTimeF
 // overdue: pickup still open after 30 minutes, delivery not out the door after an hour, dine-in still open after an hour and a half (deferred tickets never count)
 const isLate = (g, m) => m != null && ((g === 'pickup' && m > 30) || (g === 'delivery' && m > 60) || (g === 'dinein' && m > 90));
 // a ticket the receipt marks as a timed (future) order is never overdue
-const isTimed = (t) => /timed\s*order|future\s*order/i.test(String(t.text_copy || ''));
+const isTimed = (t) => /timed\s*order|future\s*order|was\s+deferred|required\s*:/i.test(String(t.text_copy || ''));
 const minsAgo = (stamp, nowStamp) => stamp ? (Date.parse(nowStamp + ':00Z') - Date.parse(stamp + ':00Z')) / 60000 : null;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 
