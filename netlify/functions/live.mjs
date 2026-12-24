@@ -128,6 +128,9 @@ export default async (req) => {
     const firedNet = r2(cat.filter(t => t.fired).reduce((s, t) => s + t.km, 0));
     const dueNet = r2(cat.filter(t => t.due).reduce((s, t) => s + t.km, 0));
     const adjNet = Math.max(0, r2(kmNet - firedNet + dueNet));
+    // opened with = on the books before midnight (store time); came in today = placed today for today
+    const ldate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+    const catOld = cat.filter(t => t.born && ldate(t.born) < day), catNew = cat.filter(t => !(t.born && ldate(t.born) < day));
     // HOURLY: half-hour rows from the saved snapshots (km-snap), plus right now
     let hourly = [];
     try {
@@ -149,7 +152,7 @@ export default async (req) => {
       code, name: L, business_date: day, local_time: hm,
       last_upload_at: c.statsMeta?.stores?.[0]?.last_upload_at || null, fetched_at: new Date(c.liveAt).toISOString(),
       orders: c.stats.orders, voids: { count: c.stats.voids.count, amount: c.stats.voids.amount, by_reason: c.stats.voids.by_reason },
-      sales: { km_net: kmNet, net: adjNet, catering_total: r2(cat.reduce((s, t) => s + t.km, 0)), catering_count: cat.length, catering_counted: dueNet, catering_fired: firedNet },
+      sales: { km_net: kmNet, net: adjNet, catering_total: r2(cat.reduce((s, t) => s + t.km, 0)), catering_count: cat.length, catering_counted: dueNet, catering_open: r2(catOld.reduce((s, t) => s + t.km, 0)), catering_open_count: catOld.length, catering_new: r2(catNew.reduce((s, t) => s + t.km, 0)), catering_new_count: catNew.length, catering_fired: firedNet },
       catering: cat.sort((a, b) => (a.time || '').localeCompare(b.time || '')),
       labor: { hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, salaried: lab.salaried_employees,
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
