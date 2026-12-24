@@ -62,7 +62,7 @@ async function km(path) {
   }
 }
 
-const cors = (origin) => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'Access-Control-Allow-Headers': 'x-live-pin, content-type', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Vary': 'Origin', 'Cache-Control': 'no-store' });
+const cors = (origin) => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'Access-Control-Allow-Headers': 'x-live-pin, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Vary': 'Origin', 'Cache-Control': 'no-store' });
 
 // net sales of a catering ticket the way Kitchen Magic counts it: subtotal + delivery charge (no tax, fees, tips)
 function cateringNet(o) {
@@ -117,6 +117,21 @@ export default async (req) => {
   if (sha('zazzos-live|' + pin) !== PIN_HASH) {
     await cache.setJSON(failKey, { n: (now - fails.t < 3600000 ? fails.n : 0) + 1, t: now - fails.t < 3600000 ? fails.t : now }).catch(() => {});
     return Response.json({ error: 'pin' }, { status: 401, headers: H });
+  }
+
+  // PROJECTED LABOR sent by a schedule app (PIN holders only): wages per half hour for each day of the week,
+  // worked out there from the schedule with the Heat Map's rates. Kept as numbers only, no names.
+  if (req.method === 'POST') {
+    let b = null; try { b = await req.json(); } catch {}
+    const okDay = (d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Array.isArray(d.slots) && d.slots.length === 48 && d.slots.every(x => typeof x === 'number' && x >= 0 && x < 20000);
+    if (!b || !['Darien', 'Westmont'].includes(b.store) || !/^\d{4}-\d{2}-\d{2}$/.test(b.week_start || '') || !Array.isArray(b.days) || b.days.length !== 7 || !b.days.every(okDay))
+      return Response.json({ error: 'bad' }, { status: 400, headers: H });
+    const svc = env('SUPABASE_SERVICE_KEY'), SH = { apikey: svc, Authorization: 'Bearer ' + svc, 'Content-Type': 'application/json' };
+    const days = b.days.map(d => ({ date: d.date, slots: d.slots.map(x => Math.round(x * 100) / 100) }));
+    const last = await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.live_proj&detail->>store=eq.${b.store}&detail->>week_start=eq.${b.week_start}&order=id.desc&limit=1`, { headers: SH }).then(x => x.ok ? x.json() : []).catch(() => []);
+    if (last[0] && JSON.stringify(last[0].detail.days) === JSON.stringify(days)) return Response.json({ ok: true, same: true }, { headers: H });
+    await fetch(`${SB}/rest/v1/km_sync_log`, { method: 'POST', headers: { ...SH, Prefer: 'return=minimal' }, body: JSON.stringify({ kind: 'live_proj', ok: true, detail: { store: b.store, week_start: b.week_start, at: new Date(now).toISOString(), days } }) }).catch(() => {});
+    return Response.json({ ok: true }, { headers: H });
   }
 
   // VOID RECEIPTS for one store, asked for only when someone taps Voids. Receipt text has customer details:
@@ -203,6 +218,13 @@ export default async (req) => {
     // opened with = on the books before midnight (store time); came in today = placed today for today
     const ldate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
     const catOld = cat.filter(t => t.born && ldate(t.born) < day), catNew = cat.filter(t => !(t.born && ldate(t.born) < day));
+    // PROJECTED labor for today, from the latest schedule the store's app sent (wages per half hour)
+    let projSlots = null;
+    try {
+      const pr = await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.live_proj&detail->>store=eq.${L}&detail->>week_start=lte.${day}&order=id.desc&limit=4`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []);
+      for (const row of pr) { const d = (row.detail.days || []).find(x => x.date === day); if (d) { projSlots = d.slots; break; } }
+    } catch {}
+    const projFor = (a, b) => { let t = 0; for (let k = 0; k < 48; k++) { const lo = Math.max(a, k * 30), hi = Math.min(b, k * 30 + 30); if (hi > lo) t += projSlots[k] * (hi - lo) / 30; } return t; };
     // HOURLY: half-hour rows from the saved snapshots (km-snap), plus right now
     let hourly = [];
     try {
@@ -214,7 +236,8 @@ export default async (req) => {
         if (mins <= prev.mins) continue;
         const span = Math.max(0, mins - prev.mins);
         hourly.push({ from: prev.hm, to: hmP, now: !!p.now, orders: p.orders - prev.orders, net: r2(net - prev.net),
-          labor: r2((p.hourly - prev.hourly) + (p.salary || 0) * span / 1440), cum_net: net, cum_labor: r2(p.hourly + (p.salary || 0) * mins / 1440) });
+          labor: r2((p.hourly - prev.hourly) + (p.salary || 0) * span / 1440), cum_net: net, cum_labor: r2(p.hourly + (p.salary || 0) * mins / 1440),
+          proj: projSlots ? r2(projFor(prev.mins, mins) + (p.salary || 0) * span / 1440) : null, cum_proj: projSlots ? r2(projFor(0, mins) + (p.salary || 0) * mins / 1440) : null });
         prev = { hm: hmP, net, orders: p.orders, hourly: p.hourly, mins };
       }
       // the first row covers midnight to the first note; mark it when notes started late in the day
