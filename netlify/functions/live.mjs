@@ -173,6 +173,47 @@ export default async (req) => {
     return Response.json({ store: LOC[code], win: late ? 'late' : win, tickets: list }, { headers: H });
   }
 
+  // PAST DAY (?day=YYYY-MM-DD): built only from what we saved — the register's end-of-day file and its half-hour report,
+  // plus our catering list and any projected labor. Same shape as today so the apps show it the same way.
+  const dq = new URL(req.url).searchParams.get('day');
+  if (dq && /^\d{4}-\d{2}-\d{2}$/.test(dq)) {
+    const svc0 = env('SUPABASE_SERVICE_KEY'), SH0 = { apikey: svc0, Authorization: 'Bearer ' + svc0 };
+    const get = (q) => fetch(`${SB}/rest/v1/${q}`, { headers: SH0 }).then(x => x.ok ? x.json() : []).catch(() => []);
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const res = { as_of: new Date(now).toISOString(), past: true, day: dq, stores: [] };
+    for (const code of Object.keys(LOC)) {
+      const L = LOC[code];
+      const df = (await get(`km_sync_log?select=detail&kind=eq.day_file&detail->>store=eq.${L}&detail->>business_date=eq.${dq}&order=id.desc&limit=1`))[0]?.detail;
+      const hh = (await get(`km_sync_log?select=detail&kind=eq.day_halfhour&detail->>store=eq.${L}&detail->>business_date=eq.${dq}&order=id.desc&limit=1`))[0]?.detail;
+      if (!df) { res.stores.push({ code, name: L, error: { status: 'not saved' } }); continue; }
+      const cat = (await get(`catering_orders?select=ticket,event_time,amount,items,created_at&location=eq.${L}&event_date=eq.${dq}`))
+        .filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ net: cateringNet(o), old: o.created_at && new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date(o.created_at)) < dq }));
+      let projSlots = null;
+      for (const row of await get(`km_sync_log?select=detail&kind=eq.live_proj&detail->>store=eq.${L}&detail->>week_start=lte.${dq}&order=id.desc&limit=4`)) { const d = (row.detail.days || []).find(x => x.date === dq); if (d) { projSlots = d.slots; break; } }
+      const projFor = (a, b) => { let t = 0; for (let k = 0; k < 48; k++) { const lo = Math.max(a, k * 30), hi = Math.min(b, k * 30 + 30); if (hi > lo) t += projSlots[k] * (hi - lo) / 30; } return t; };
+      // half hours: the report's POS sales, with the day's delivery / card fee / surcharge charges spread by each half hour's share,
+      // so the half hours add up to the day's net sales exactly
+      const rows = (hh?.rows || []).filter(x => x.orders || x.pos_net_sales || x.labor);
+      const pos = rows.reduce((t, x) => t + (+x.pos_net_sales || 0), 0), extra = (+df.net_sales || 0) - (+df.pos_net_sales || 0);
+      const salDay = (+df.labor?.salaried_cost || 0), hm = (iso) => String(iso).slice(11, 16), mins = (h) => (+h.slice(0, 2)) * 60 + (+h.slice(3, 5));
+      let cn = 0, cl = 0, cp = 0;
+      const hourly = rows.map(x => {
+        const net = r2((+x.pos_net_sales || 0) + (pos > 0 ? extra * (+x.pos_net_sales || 0) / pos : 0)); cn += net; cl += (+x.labor || 0);
+        const a = mins(hm(x.start)), b = mins(hm(x.end)) || 1440;
+        const pj = projSlots ? r2(projFor(a, b) + salDay * (b - a) / 1080) : null; if (pj != null) cp += pj;
+        return { from: hm(x.start), to: hm(x.end), orders: x.orders || 0, net, labor: r2(+x.labor || 0), cum_net: r2(cn), cum_labor: r2(cl), proj: pj, cum_proj: projSlots ? r2(cp) : null };
+      });
+      const labTot = +df.labor?.total_cost || r2(cl);
+      res.stores.push({ code, name: L, business_date: dq,
+        sales: { net: +df.net_sales || 0, pos_net: +df.pos_net_sales || 0, charges: df.charges || null,
+          catering_total: r2(cat.reduce((t, c) => t + c.net, 0)), catering_count: cat.length, catering_open: r2(cat.filter(c => c.old).reduce((t, c) => t + c.net, 0)), catering_new: r2(cat.filter(c => !c.old).reduce((t, c) => t + c.net, 0)) },
+        orders: { total: df.orders?.total || 0, by_type: df.orders_by_type || [] }, voids: df.voids || null, credits: df.credits || null, customers: df.customers || null,
+        labor: { total: labTot, salary: salDay, hourly: r2(labTot - salDay), detail: df.labor || null },
+        on_the_clock: null, open_tickets: null, hourly });
+    }
+    return Response.json(res, { headers: H });
+  }
+
   const out = { as_of: new Date(now).toISOString(), stores: [] };
   // today's catering from our own catering tracker (not cancelled, not made at the other store)
   const svc = env('SUPABASE_SERVICE_KEY');
