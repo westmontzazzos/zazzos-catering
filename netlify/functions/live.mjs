@@ -8,6 +8,22 @@
 //   and add each ticket back at its own order time, so sales follow when the food actually goes out.
 // - Employee names are returned to the PIN holder only and never logged or stored.
 import { createHash } from 'node:crypto';
+import parseApi from '../../parse.js';
+const { parseDeferred } = parseApi;
+// card / payment lines never leave the server
+const PAYRE = /^(visa|master\s*card|mastercard|amex|american express|discover|cash|check|house account|gift card|credit|debit)\b|\(balance|^\*{3,}\s*\d*$|^balance owing|^(acct|account|card)\s*(#|no|number)|x{4,}\d{2,4}|\*{4,}\d{2,4}|^auth|^approval|^ref\s*#|^tip\b/i;
+// a receipt laid out the way the catering app shows a ticket: header lines, items, charges, footer
+function shapeReceipt(store, num, amount, text) {
+  if (!text) return null;
+  const clean = String(text).replace(/\r/g, '').split('\n').filter(l => !PAYRE.test(l.trim()) || /fee|surcharge|discount|charge|comp\b/i.test(l)).join('\n');
+  let p = null;
+  try { p = parseDeferred(`Deferred Tickets — Zazzo's ${store}\nWed, Jan 1, 2025 12:00 pm · Ticket #${num} · $${Number(amount || 0).toFixed(2)}\n${clean}\n`)[0] || null; } catch {}
+  const L = clean.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const d1 = L.findIndex(l => /^-{5}/.test(l)), ti = L.findIndex(l => /^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));
+  if (!p || !(p.items || []).length) return { raw: clean };
+  return { type: p.type || null, head: d1 > 0 ? L.slice(0, d1) : [], items: (p.items || []).map(i => ({ qty: i.qty, name: i.name, more: i.more, mods: i.mods, note: i.note, price: i.price })),
+    charges: p.charges || null, foot: ti >= 0 ? L.slice(ti + 1).filter(l => !/^-{5}/.test(l)) : [] };
+}
 
 const PIN_HASH = '63687b3c8db8b41b4137682a27eb99f14c9e1c8ebe08584537f605846aca2a1f'; // sha256 of the Private Report PIN
 const ORIGINS = ['https://zazzos-schedule-app.netlify.app', 'https://zazzos-scheduling.netlify.app', 'https://darien-schedule-app.netlify.app', 'https://zazzos-catering.netlify.app'];
@@ -114,7 +130,7 @@ export default async (req) => {
     if (!r.ok) return Response.json({ error: r.status === 403 ? 'not_granted' : 'km', status: r.status, code: r.code || null }, { headers: H });
     const v = r.body?.data?.voids || {};
     const res = { store: LOC[code], count: v.count || 0, amount: v.amount || 0,
-      tickets: (v.tickets || []).map(t => ({ ticket: t.ticket_number, amount: t.amount, reason: t.reason, receipt: t.text_copy ?? null })) };
+      tickets: (v.tickets || []).map(t => ({ ticket: t.ticket_number, amount: t.amount, reason: t.reason, receipt: shapeReceipt(LOC[code], t.ticket_number, t.amount, t.text_copy) })) };
     VOID_AT.set(code, { t: now, v: res });
     return Response.json(res, { headers: H });
   }
@@ -129,7 +145,7 @@ export default async (req) => {
     if (!hit || now - hit.t >= 60000) {
       const r = await km(`/api/v1/stores/${code}/open-tickets`);
       if (!r.ok) return Response.json({ error: r.status === 403 ? 'not_granted' : 'km', status: r.status }, { headers: H });
-      hit = { t: now, list: (r.body.data || []).map(t => ({ ticket: t.ticket_number, at: tkAt(t), timed: isTimed(t), group: t.group, type: t.order_type_name, net: t.net_sales, status: t.status, receipt: t.text_copy ?? null })) };
+      hit = { t: now, list: (r.body.data || []).map(t => ({ ticket: t.ticket_number, at: tkAt(t), timed: isTimed(t), group: t.group, type: t.order_type_name, net: t.net_sales, status: t.status, receipt: shapeReceipt(LOC[code], t.ticket_number, t.net_sales, t.text_copy) })) };
       OPEN_AT.set(code, hit);
     }
     const ns = localStamp(now, 'America/Chicago');
