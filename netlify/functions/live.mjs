@@ -21,7 +21,7 @@ function shapeReceipt(store, num, amount, text) {
   const L = clean.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const d1 = L.findIndex(l => /^-{5}/.test(l)), ti = L.findIndex(l => /^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));
   if (!p || !(p.items || []).length) return { raw: clean };
-  return { type: p.type || null, head: d1 > 0 ? L.slice(0, d1) : [], items: (p.items || []).map(i => ({ qty: i.qty, name: i.name, more: i.more, mods: i.mods, note: i.note, price: i.price })),
+  return { type: p.type || null, head: d1 > 0 ? L.slice(0, d1) : [], items: (p.items || []).map(i => ({ qty: i.qty, name: i.name, more: i.more, mods: i.mods, note: i.note, price: i.price, parts: (i.comps || []).map(c => (c.qty > 1 ? c.qty + ' × ' : '') + c.name + ((c.mods || []).length ? ' (' + c.mods.join(', ') + ')' : '') + (c.more ? ' ' + c.more : '')) })),
     charges: p.charges || null, foot: ti >= 0 ? L.slice(ti + 1).filter(l => !/^-{5}/.test(l)) : [] };
 }
 
