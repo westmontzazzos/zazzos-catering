@@ -284,7 +284,9 @@ export default async (req) => {
     for (const t of cat) { t.fired = firedAt(t, pts[pts.length - 1]); t.due = (t.time || '99:99').slice(0, 5) <= hm; }
     const firedNet = r2(cat.filter(t => t.fired).reduce((s, t) => s + t.km, 0));
     const dueNet = r2(cat.filter(t => t.due).reduce((s, t) => s + t.km, 0));
-    const adjNet = Math.max(0, r2(kmNet - firedNet + dueNet));
+    // what's left after taking out fired catering: under $1 is just rounding from splitting the register's jump across tickets
+    const left = kmNet - firedNet;
+    const adjNet = Math.max(0, r2((Math.abs(left) < 1 ? 0 : left) + dueNet));
     // opened with = on the books before midnight (store time); came in today = placed today for today
     const ldate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
     const catOld = cat.filter(t => t.born && ldate(t.born) < day), catNew = cat.filter(t => !(t.born && ldate(t.born) < day));
@@ -299,7 +301,8 @@ export default async (req) => {
     let hourly = [];
     try {
       const adj = (p) => { const hmP = loc(p.at);
-        return Math.max(0, r2(p.km_net - cat.filter(t => firedAt(t, p)).reduce((s2, t) => s2 + t.km, 0) + cat.filter(t => (t.time || '99:99').slice(0, 5) <= hmP).reduce((s2, t) => s2 + t.km, 0))); };
+        const lf = p.km_net - cat.filter(t => firedAt(t, p)).reduce((s2, t) => s2 + t.km, 0);
+        return Math.max(0, r2((Math.abs(lf) < 1 ? 0 : lf) + cat.filter(t => (t.time || '99:99').slice(0, 5) <= hmP).reduce((s2, t) => s2 + t.km, 0))); };
       let prev = { hm: '00:00', net: 0, orders: 0, hourly: 0, mins: 0 };
       for (const p of pts) {
         const hmP = loc(p.at), net = adj(p), mins = (+hmP.slice(0, 2)) * 60 + (+hmP.slice(3, 5));
