@@ -234,7 +234,7 @@ export default async (req) => {
       });
       const labTot = +df.labor?.total_cost || r2(cl);
       res.stores.push({ code, name: L, business_date: dq,
-        sales: { net: +df.net_sales || 0, pos_net: +df.pos_net_sales || 0, charges: df.charges || null,
+        sales: { net: +df.net_sales || 0, total: r2((+df.net_sales || 0) + (+df.tax || 0)), tax: +df.tax || 0, pos_net: +df.pos_net_sales || 0, charges: df.charges || null,
           catering_total: r2(cat.reduce((t, c) => t + c.full, 0)), catering_count: cat.length, catering_open: r2(cat.filter(c => c.old).reduce((t, c) => t + c.full, 0)), catering_new: r2(cat.filter(c => !c.old).reduce((t, c) => t + c.full, 0)) },
         orders: { total: df.orders?.total || 0, by_type: df.orders_by_type || [] }, voids: df.voids || null, credits: df.credits || null, customers: df.customers || null,
         labor: { total: labTot, salary: salDay, hourly: r2(labTot - salDay), detail: df.labor || null },
@@ -285,6 +285,11 @@ export default async (req) => {
     const firedNet = r2(cat.filter(t => t.fired).reduce((s, t) => s + t.km, 0));
     const dueNet = r2(cat.filter(t => t.due).reduce((s, t) => s + t.km, 0));
     // what's left after taking out fired catering: under $1 is just rounding from splitting the register's jump across tickets
+    // the register's live feed has no tax, so the total with tax (what customers pay, the catering app's number) uses
+    // this store's tax rate from its last closed day: tax / net sales
+    let taxRate = 0;
+    try { const ld = (await fetch(`${SB}/rest/v1/km_sync_log?select=detail->tax,detail->net_sales&kind=eq.day_file&detail->>store=eq.${L}&order=id.desc&limit=1`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []))[0];
+      if (ld && +ld.net_sales > 0) taxRate = Math.round((+ld.tax / +ld.net_sales) * 10000) / 10000; } catch {}
     const left = kmNet - firedNet;
     const adjNet = Math.max(0, r2((Math.abs(left) < 1 ? 0 : left) + dueNet));
     // opened with = on the books before midnight (store time); came in today = placed today for today
@@ -320,7 +325,7 @@ export default async (req) => {
       code, name: L, business_date: day, local_time: hm,
       last_upload_at: c.statsMeta?.stores?.[0]?.last_upload_at || null, fetched_at: new Date(c.liveAt).toISOString(),
       orders: c.stats.orders, voids: { count: c.stats.voids.count, amount: c.stats.voids.amount, by_reason: c.stats.voids.by_reason },
-      sales: { km_net: kmNet, net: adjNet, catering_total: r2(cat.reduce((s, t) => s + t.full, 0)), catering_count: cat.length, catering_counted: r2(cat.filter(t => t.due).reduce((s, t) => s + t.full, 0)), catering_open: r2(catOld.reduce((s, t) => s + t.full, 0)), catering_open_count: catOld.length, catering_new: r2(catNew.reduce((s, t) => s + t.full, 0)), catering_new_count: catNew.length, catering_fired: firedNet },
+      sales: { km_net: kmNet, net: adjNet, tax_rate: taxRate, total: r2(adjNet * (1 + taxRate)), catering_total: r2(cat.reduce((s, t) => s + t.full, 0)), catering_count: cat.length, catering_counted: r2(cat.filter(t => t.due).reduce((s, t) => s + t.full, 0)), catering_open: r2(catOld.reduce((s, t) => s + t.full, 0)), catering_open_count: catOld.length, catering_new: r2(catNew.reduce((s, t) => s + t.full, 0)), catering_new_count: catNew.length, catering_fired: firedNet },
       catering: cat.map(t => ({ ...t, net: t.full })).sort((a, b) => (a.time || '').localeCompare(b.time || '')), // shown at full ticket total
       labor: { hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, salaried: lab.salaried_employees,
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
