@@ -187,7 +187,7 @@ export default async (req) => {
       const hh = (await get(`km_sync_log?select=detail&kind=eq.day_halfhour&detail->>store=eq.${L}&detail->>business_date=eq.${dq}&order=id.desc&limit=1`))[0]?.detail;
       if (!df) { res.stores.push({ code, name: L, error: { status: 'not saved' } }); continue; }
       const cat = (await get(`catering_orders?select=ticket,event_time,amount,items,created_at&location=eq.${L}&event_date=eq.${dq}`))
-        .filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: +o.ticket, time: (o.event_time || '').slice(0, 5), born: o.created_at ? Date.parse(o.created_at) : 0, net: cateringNet(o), old: o.created_at && new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date(o.created_at)) < dq }));
+        .filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: +o.ticket, time: (o.event_time || '').slice(0, 5), born: o.created_at ? Date.parse(o.created_at) : 0, full: +o.amount || 0, net: cateringNet(o), old: o.created_at && new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date(o.created_at)) < dq }));
       let projSlots = null;
       for (const row of await get(`km_sync_log?select=detail&kind=eq.live_proj&detail->>store=eq.${L}&detail->>week_start=lte.${dq}&order=id.desc&limit=4`)) { const d = (row.detail.days || []).find(x => x.date === dq); if (d) { projSlots = d.slots; break; } }
       const projFor = (a, b) => { let t = 0; for (let k = 0; k < 48; k++) { const lo = Math.max(a, k * 30), hi = Math.min(b, k * 30 + 30); if (hi > lo) t += projSlots[k] * (hi - lo) / 30; } return t; };
@@ -235,7 +235,7 @@ export default async (req) => {
       const labTot = +df.labor?.total_cost || r2(cl);
       res.stores.push({ code, name: L, business_date: dq,
         sales: { net: +df.net_sales || 0, pos_net: +df.pos_net_sales || 0, charges: df.charges || null,
-          catering_total: r2(cat.reduce((t, c) => t + c.net, 0)), catering_count: cat.length, catering_open: r2(cat.filter(c => c.old).reduce((t, c) => t + c.net, 0)), catering_new: r2(cat.filter(c => !c.old).reduce((t, c) => t + c.net, 0)) },
+          catering_total: r2(cat.reduce((t, c) => t + c.full, 0)), catering_count: cat.length, catering_open: r2(cat.filter(c => c.old).reduce((t, c) => t + c.full, 0)), catering_new: r2(cat.filter(c => !c.old).reduce((t, c) => t + c.full, 0)) },
         orders: { total: df.orders?.total || 0, by_type: df.orders_by_type || [] }, voids: df.voids || null, credits: df.credits || null, customers: df.customers || null,
         labor: { total: labTot, salary: salDay, hourly: r2(labTot - salDay), detail: df.labor || null },
         on_the_clock: null, open_tickets: null, hourly });
@@ -255,7 +255,7 @@ export default async (req) => {
     try {
       const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket,event_time,order_type,amount,customer,items,created_at&location=eq.${L}&event_date=eq.${day}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(r => r.ok ? r.json() : []);
       // a ticket made at the other store still rings in this store's register, so it stays here
-      cat = rows.filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: o.ticket, time: o.event_time, type: o.order_type, net: cateringNet(o), born: o.created_at ? Date.parse(o.created_at) : 0 }));
+      cat = rows.filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: o.ticket, time: o.event_time, type: o.order_type, full: +o.amount || 0, net: cateringNet(o), born: o.created_at ? Date.parse(o.created_at) : 0 }));
     } catch {}
     // store-local clock
     const tz = c.statsMeta?.stores?.[0]?.time_zone || 'America/Chicago';
@@ -317,8 +317,8 @@ export default async (req) => {
       code, name: L, business_date: day, local_time: hm,
       last_upload_at: c.statsMeta?.stores?.[0]?.last_upload_at || null, fetched_at: new Date(c.liveAt).toISOString(),
       orders: c.stats.orders, voids: { count: c.stats.voids.count, amount: c.stats.voids.amount, by_reason: c.stats.voids.by_reason },
-      sales: { km_net: kmNet, net: adjNet, catering_total: r2(cat.reduce((s, t) => s + t.km, 0)), catering_count: cat.length, catering_counted: dueNet, catering_open: r2(catOld.reduce((s, t) => s + t.km, 0)), catering_open_count: catOld.length, catering_new: r2(catNew.reduce((s, t) => s + t.km, 0)), catering_new_count: catNew.length, catering_fired: firedNet },
-      catering: cat.sort((a, b) => (a.time || '').localeCompare(b.time || '')),
+      sales: { km_net: kmNet, net: adjNet, catering_total: r2(cat.reduce((s, t) => s + t.full, 0)), catering_count: cat.length, catering_counted: r2(cat.filter(t => t.due).reduce((s, t) => s + t.full, 0)), catering_open: r2(catOld.reduce((s, t) => s + t.full, 0)), catering_open_count: catOld.length, catering_new: r2(catNew.reduce((s, t) => s + t.full, 0)), catering_new_count: catNew.length, catering_fired: firedNet },
+      catering: cat.map(t => ({ ...t, net: t.full })).sort((a, b) => (a.time || '').localeCompare(b.time || '')), // shown at full ticket total
       labor: { hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, salaried: lab.salaried_employees,
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
       on_the_clock: c.labor.on_the_clock,
