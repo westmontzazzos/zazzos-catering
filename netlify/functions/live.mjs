@@ -38,8 +38,8 @@ const tkAt = (t) => { const m = String(t.text_copy || '').match(/(\d{1,2})\/(\d{
   if (m) { let h = +m[4] % 12; if (/pm/i.test(m[6])) h += 12; return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T${String(h).padStart(2, '0')}:${m[5]}`; }
   return t.last_edited ? String(t.last_edited).slice(0, 16) : null; };
 const localStamp = (ms, tz) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
-// overdue: pickup still open after 30 minutes, delivery not out the door after an hour, dine-in still open after an hour (deferred tickets never count)
-const isLate = (g, m) => m != null && ((g === 'pickup' && m > 30) || ((g === 'delivery' || g === 'dinein') && m > 60));
+// overdue: pickup still open after 30 minutes, delivery not out the door after an hour, dine-in still open after an hour and a half (deferred tickets never count)
+const isLate = (g, m) => m != null && ((g === 'pickup' && m > 30) || (g === 'delivery' && m > 60) || (g === 'dinein' && m > 90));
 // a ticket the receipt marks as a timed (future) order is never overdue
 const isTimed = (t) => /timed\s*order|future\s*order/i.test(String(t.text_copy || ''));
 const minsAgo = (stamp, nowStamp) => stamp ? (Date.parse(nowStamp + ':00Z') - Date.parse(stamp + ':00Z')) / 60000 : null;
