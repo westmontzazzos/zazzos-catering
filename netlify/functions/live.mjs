@@ -288,7 +288,7 @@ export default async (req) => {
     // the register's live feed has no tax, so the total with tax (what customers pay, the catering app's number) uses
     // this store's tax rate from its last closed day: tax / net sales
     let taxRate = 0;
-    try { const ld = (await fetch(`${SB}/rest/v1/km_sync_log?select=detail->tax,detail->net_sales&kind=eq.day_file&detail->>store=eq.${L}&order=id.desc&limit=1`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []))[0];
+    try { const ld = (await fetch(`${SB}/rest/v1/km_sync_log?select=detail->tax,detail->net_sales&kind=eq.day_file&detail->>store=eq.${L}&order=detail->>business_date.desc&limit=1`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []))[0];
       if (ld && +ld.net_sales > 0) taxRate = Math.round((+ld.tax / +ld.net_sales) * 10000) / 10000; } catch {}
     const left = kmNet - firedNet;
     const adjNet = Math.max(0, r2((Math.abs(left) < 1 ? 0 : left) + dueNet));
