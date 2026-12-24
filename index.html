@@ -588,7 +588,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.73 · Dec 22</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.74 · Dec 23</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -1472,7 +1472,7 @@ async function syncPrep(){if(prepBusy){PREP_SYNC();return}
     for(const d in days){const ck=coldKeys(days[d]);
       for(const [item,qty] of keyLines(days[d]))want[L+'|'+d+'|'+item]={store:L,prep_date:d,item,qty:String(qty)+(ck.has(item)?' ❄':'')}}}
   const sig=JSON.stringify(want);if(sig===prepSig)return;prepBusy=true;
-  try{const{data,error}=await db.from(PT).select('id,store,prep_date,item,qty,prev_qty,assigned_to,done_at,done_by,verified_at,verified_by').gte('prep_date',todayK);if(error)return;
+  try{const{data,error}=await prepAll(todayK);if(error)return;
     const have={};(data||[]).forEach(r=>have[r.store+'|'+r.prep_date+'|'+r.item]=r);const now=new Date().toISOString();
     // old separate cold rows ("❄ item"): carry who did it / when onto the combined row
     const oldC=k=>{const w=want[k];return have[w.store+'|'+w.prep_date+'|❄ '+w.item]};
@@ -1498,7 +1498,8 @@ async function syncPrep(){if(prepBusy){PREP_SYNC();return}
     for(const k of gone){const e=have[k];await db.from(PT).update({qty:'0',prev_qty:e.qty,changed_at:now,updated_at:now}).eq('id',e.id)}
     prepSig=sig;await loadPrep();if(route==='breakdown')renderBreakdown()}
   finally{prepBusy=false}}
-async function loadPrep(){const[a,b]=await Promise.all([db.from(PT).select('*'),db.from(PS).select('id,name,store').order('name')]);
+async function prepAll(from){let out=[];for(let i=0;i<100;i++){let q=db.from(PT).select('*');if(from)q=q.gte('prep_date',from);const r=await q.order('id').range(i*1000,i*1000+999);if(r.error)return r;out=out.concat(r.data||[]);if(!r.data||r.data.length<1000)break}return{data:out,error:null}}
+async function loadPrep(){const[a,b]=await Promise.all([prepAll(),db.from(PS).select('id,name,store').order('name')]);
   if(a.error||b.error){err('Prep lists are not set up yet. Run the Cat Prep setup in Supabase.');PREP=[];PSTAFF=[];return}
   PREP=a.data||[];PSTAFF=b.data||[]}
 let prepChan=null;
