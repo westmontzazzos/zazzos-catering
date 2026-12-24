@@ -187,7 +187,7 @@ export default async (req) => {
       const hh = (await get(`km_sync_log?select=detail&kind=eq.day_halfhour&detail->>store=eq.${L}&detail->>business_date=eq.${dq}&order=id.desc&limit=1`))[0]?.detail;
       if (!df) { res.stores.push({ code, name: L, error: { status: 'not saved' } }); continue; }
       const cat = (await get(`catering_orders?select=ticket,event_time,amount,items,created_at&location=eq.${L}&event_date=eq.${dq}`))
-        .filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ net: cateringNet(o), old: o.created_at && new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date(o.created_at)) < dq }));
+        .filter(o => !(o.items || []).some(i => i && i.__cancel)).map(o => ({ ticket: +o.ticket, time: (o.event_time || '').slice(0, 5), born: o.created_at ? Date.parse(o.created_at) : 0, net: cateringNet(o), old: o.created_at && new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date(o.created_at)) < dq }));
       let projSlots = null;
       for (const row of await get(`km_sync_log?select=detail&kind=eq.live_proj&detail->>store=eq.${L}&detail->>week_start=lte.${dq}&order=id.desc&limit=4`)) { const d = (row.detail.days || []).find(x => x.date === dq); if (d) { projSlots = d.slots; break; } }
       const projFor = (a, b) => { let t = 0; for (let k = 0; k < 48; k++) { const lo = Math.max(a, k * 30), hi = Math.min(b, k * 30 + 30); if (hi > lo) t += projSlots[k] * (hi - lo) / 30; } return t; };
@@ -196,12 +196,41 @@ export default async (req) => {
       const rows = (hh?.rows || []).filter(x => x.orders || x.pos_net_sales || x.labor);
       const pos = rows.reduce((t, x) => t + (+x.pos_net_sales || 0), 0), extra = (+df.net_sales || 0) - (+df.pos_net_sales || 0);
       const salDay = (+df.labor?.salaried_cost || 0), hm = (iso) => String(iso).slice(11, 16), mins = (h) => (+h.slice(0, 2)) * 60 + (+h.slice(3, 5));
+      const R = rows.map(x => ({ x, a: mins(hm(x.start)), b: mins(hm(x.end)) || 1440, orders: x.orders || 0, net: (+x.pos_net_sales || 0) + (pos > 0 ? extra * (+x.pos_net_sales || 0) / pos : 0) }));
+      // CATERING moves to its event time, same as today's Live: take each deferred ticket out of the half hour the register
+      // counted it (when it fired) and put it back in the half hour of its event time. The day's total doesn't change.
+      const rowAt = (m) => R.find(q => q.a <= m && m < q.b) || (m < (R[0]?.a ?? 0) ? R[0] : R[R.length - 1]);
+      if (R.length && cat.length) {
+        const loc = (iso) => { const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)); return mins(t); };
+        const snaps = (await get(`km_sync_log?select=detail&kind=eq.live_snap&detail->>store=eq.${L}&detail->>business_date=eq.${dq}&order=id.asc`)).map(z => z.detail).filter(z => Array.isArray(z.open_today));
+        const groups = new Map(); // fire row -> tickets
+        for (const t of cat) {
+          // it fired between the last note that still had it waiting and the first that didn't: use the half hour in that
+          // window where the register counted the most orders
+          let fr = null, prev = 0;
+          for (const z of snaps) {
+            const zm = loc(z.at);
+            if (Date.parse(z.at) >= t.born && !z.open_today.includes(t.ticket)) {
+              const win = R.filter(q => q.b > prev && q.a < zm && q.orders > 0);
+              fr = win.sort((p1, p2) => p2.orders - p1.orders)[0] || null; break; }
+            prev = zm;
+          }
+          if (!fr) { // no notes for that day: it fired with the morning catering, before the store was busy
+            const early = R.filter(q => q.orders > 0 && q.b <= 630); fr = early[0] || null; }
+          if (!fr) continue;
+          if (!groups.has(fr)) groups.set(fr, []); groups.get(fr).push(t);
+        }
+        for (const [fr, ts] of groups) {
+          const gNet = ts.reduce((u, t) => u + t.net, 0) || 1;
+          const take = fr.orders <= ts.length ? fr.net : Math.min(fr.net, gNet); // only catering in that half hour: take all of it
+          for (const t of ts) { const amt = take * t.net / gNet, ev = rowAt(t.time ? mins(t.time) : fr.a); fr.net -= amt; ev.net += amt; if (fr.orders > 0) { fr.orders--; ev.orders++; } }
+        }
+      }
       let cn = 0, cl = 0, cp = 0;
-      const hourly = rows.map(x => {
-        const net = r2((+x.pos_net_sales || 0) + (pos > 0 ? extra * (+x.pos_net_sales || 0) / pos : 0)); cn += net; cl += (+x.labor || 0);
-        const a = mins(hm(x.start)), b = mins(hm(x.end)) || 1440;
-        const pj = projSlots ? r2(projFor(a, b) + salDay * (b - a) / 1080) : null; if (pj != null) cp += pj;
-        return { from: hm(x.start), to: hm(x.end), orders: x.orders || 0, net, labor: r2(+x.labor || 0), cum_net: r2(cn), cum_labor: r2(cl), proj: pj, cum_proj: projSlots ? r2(cp) : null };
+      const hourly = R.map(q => {
+        const net = r2(Math.max(0, q.net)); cn += net; cl += (+q.x.labor || 0);
+        const pj = projSlots ? r2(projFor(q.a, q.b) + salDay * (q.b - q.a) / 1080) : null; if (pj != null) cp += pj;
+        return { from: hm(q.x.start), to: hm(q.x.end), orders: q.orders, net, labor: r2(+q.x.labor || 0), cum_net: r2(cn), cum_labor: r2(cl), proj: pj, cum_proj: projSlots ? r2(cp) : null };
       });
       const labTot = +df.labor?.total_cost || r2(cl);
       res.stores.push({ code, name: L, business_date: dq,
