@@ -588,7 +588,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.74 · Dec 23</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.75 · Dec 23</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -838,6 +838,8 @@ $('#out').addEventListener('click',e=>{
   const b=e.target.closest('[data-id]');if(b)openOrder(DATA.find(r=>r.id===b.dataset.id));
 });
 let viewing=null;
+// every part of a package, as printed on the ticket (qty, name, its choices): nothing folded away
+const pkgParts=i=>(i.comps||[]).map(c=>(c.qty>1?c.qty+' × ':'')+c.name+((c.mods||[]).length?' ('+c.mods.join(', ')+')':'')+(c.more?' '+c.more:''));
 function openOrder(r,old){
   if(!r)return;if(!old)viewing=r;
   const vers=viewing&&viewing.prev||[];const vd=s=>new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
@@ -850,7 +852,7 @@ function openOrder(r,old){
   $('#ovb').innerHTML=cxb+banner+`<div class="ovi"><b>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})} · ${ft(r.event_time)}</b><span class="tag ${r.order_type}">${esc(r.order_type)}</span></div>
   ${(()=>{const L=r.tlines||[];const d1=L.findIndex(l=>/^-{5}/.test(l));const head=d1>0?L.slice(0,d1):[];
     return head.length?`<div class="ovhd">${head.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:(r.customer?`<div>${esc(r.customer)}</div>`:'')})()}${r.notes?`<div class="ovn">${esc(r.notes)}</div>`:''}
-  ${its.length?`<table class="ovt">${its.map(i=>`<tr class="${HLRE.test([i.name,i.more,...(i.mods||[])].join(' '))?'hlt':''}"><td class="n">${i.qty??''}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(esc).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td><td class="money">${i.price!=null?fm(i.price):''}</td></tr>`).join('')}</table>`:'<div class="ovn">No item list for this order. Re-upload the report to add it.</div>'}
+  ${its.length?`<table class="ovt">${its.map(i=>`<tr class="${HLRE.test([i.name,i.more,...(i.mods||[])].join(' '))?'hlt':''}"><td class="n">${i.qty??''}</td><td><b>${esc(i.name||'')}</b>${(i.comps||[]).length?`<small>${pkgParts(i).map(esc).join('<br>')}</small>`:`${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(esc).join('<br>')}</small>`:''}`}${i.note?`<small>${esc(i.note)}</small>`:''}</td><td class="money">${i.price!=null?fm(i.price):''}</td></tr>`).join('')}</table>`:'<div class="ovn">No item list for this order. Re-upload the report to add it.</div>'}
   ${(()=>{let c=r.charges;if(!c||!c.length)return `<div class="ovi ovtot"><b>Total</b><span class="money">${fm(r.amount)}</span></div>`;
     if(!c.some(x=>/tax/i.test(x[0])))c=[...c.slice(0,-1),['Sales Tax',0],c[c.length-1]];
     const L=r.tlines||[];const ti=L.findIndex(l=>/^Total -?\(?\$?[\d,]+\.\d{1,2}/i.test(l));const foot=ti>=0?L.slice(ti+1).filter(l=>!/^-{5}/.test(l)):[];
@@ -1430,7 +1432,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');i
 const qBtn=(a,food)=>{const qs=[...new Set(food.filter(r=>r.q&&keyName(r)===a).flatMap(r=>r.q))];return qs.length?` <button type="button" class="qm" data-q="${esc(qs.join('\n'))}" aria-label="Question">?</button>`:''};
 function card(lbl,os,cls){
     const AW=os.filter(away);
-    const awHTML=AW.length?`<div class="awy">${AW.map(o=>`<div class="awh">#${esc(o.ticket)} ${esc(String(o.customer||'').split(',')[0])} · Made at ${esc(o.made.at)}</div>${(o.items||[]).filter(i=>i&&i.name).map(i=>`<div class="awi">${esc(i.qty??'')} ${esc(i.name)}${i.more?' '+esc(i.more):''}${(i.mods||[]).length?' · '+i.mods.map(esc).join(', '):''}</div>`).join('')}`).join('')}</div>`:'';
+    const awHTML=AW.length?`<div class="awy">${AW.map(o=>`<div class="awh">#${esc(o.ticket)} ${esc(String(o.customer||'').split(',')[0])} · Made at ${esc(o.made.at)}</div>${(o.items||[]).filter(i=>i&&i.name).map(i=>`<div class="awi">${esc(i.qty??'')} ${esc(i.name)}${(i.comps||[]).length?' · '+pkgParts(i).map(esc).join(', '):`${i.more?' '+esc(i.more):''}${(i.mods||[]).length?' · '+i.mods.map(esc).join(', '):''}`}</div>`).join('')}`).join('')}</div>`:'';
     const groups=[[null,os]];
     const {missing,checks}=tally(os);
     os.filter(o=>coldOf(o)==='doubt').forEach(o=>checks.push(`#${o.ticket} mentions "cold" but not "cold order". Check whether it's a cold order.`));
