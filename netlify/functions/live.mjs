@@ -166,9 +166,9 @@ export default async (req) => {
     }
     const ns = localStamp(now, 'America/Chicago');
     let def = new Set();
-    if (late) { try { const svc = env('SUPABASE_SERVICE_KEY'); const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket&location=eq.${LOC[code]}&event_date=eq.${ns.slice(0, 10)}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []); def = new Set(rows.map(x => +x.ticket)); } catch {} }
+    if (late || win) { try { const svc = env('SUPABASE_SERVICE_KEY'); const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket&location=eq.${LOC[code]}&event_date=eq.${ns.slice(0, 10)}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []); def = new Set(rows.map(x => +x.ticket)); } catch {} }
     const gq = new URL(req.url).searchParams.get('g');
-    const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && !t.timed && (!gq || t.group === gq) && isLate(t.group, minsAgo(t.at, ns))) : (!win || (minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win)))
+    const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && !t.timed && (!gq || t.group === gq) && isLate(t.group, minsAgo(t.at, ns))) : (!win || (!t.timed && !def.has(+t.ticket) && minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win)))
       .map(t => ({ ...t, mins: minsAgo(t.at, ns) })).sort((a, b) => late ? (b.mins - a.mins) : String(b.at).localeCompare(String(a.at)));
     return Response.json({ store: LOC[code], win: late ? 'late' : win, tickets: list }, { headers: H });
   }
@@ -330,7 +330,7 @@ export default async (req) => {
       labor: { hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, salaried: lab.salaried_employees,
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
       on_the_clock: c.labor.on_the_clock,
-      open_tickets: c.openTk ? (() => { const ns = localStamp(now, tz), def = new Set(cat.map(t => +t.ticket)); const a = c.openTk.map(t => minsAgo(t.at, ns));
+      open_tickets: c.openTk ? (() => { const ns = localStamp(now, tz), def = new Set(cat.map(t => +t.ticket)); const a = c.openTk.filter(t => !t.timed && !def.has(+t.n)).map(t => minsAgo(t.at, ns)); // timed / deferred tickets aren't 'busy right now'
         const od = c.openTk.filter(t => !def.has(+t.n) && !t.timed && isLate(t.g, minsAgo(t.at, ns)));
         return { now: c.openTk.length, m15: a.filter(x => x != null && x <= 15).length, m60: a.filter(x => x != null && x <= 60).length,
           late: od.length, late_pickup: od.filter(t => t.g === 'pickup').length, late_delivery: od.filter(t => t.g === 'delivery').length, late_dinein: od.filter(t => t.g === 'dinein').length }; })() : null,
