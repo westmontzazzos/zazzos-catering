@@ -133,7 +133,8 @@ export default async (req) => {
     const ns = localStamp(now, 'America/Chicago');
     let def = new Set();
     if (late) { try { const svc = env('SUPABASE_SERVICE_KEY'); const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket&location=eq.${LOC[code]}&event_date=eq.${ns.slice(0, 10)}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []); def = new Set(rows.map(x => +x.ticket)); } catch {} }
-    const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && isLate(t.group, minsAgo(t.at, ns))) : (!win || (minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win)))
+    const gq = new URL(req.url).searchParams.get('g');
+    const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && (!gq || t.group === gq) && isLate(t.group, minsAgo(t.at, ns))) : (!win || (minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win)))
       .map(t => ({ ...t, mins: minsAgo(t.at, ns) })).sort((a, b) => late ? (b.mins - a.mins) : String(b.at).localeCompare(String(a.at)));
     return Response.json({ store: LOC[code], win: late ? 'late' : win, tickets: list }, { headers: H });
   }
