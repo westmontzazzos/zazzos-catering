@@ -24,6 +24,8 @@ const tkAt = (t) => { const m = String(t.text_copy || '').match(/(\d{1,2})\/(\d{
 const localStamp = (ms, tz) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
 // overdue: pickup still open after 30 minutes, delivery not out the door after an hour (deferred tickets never count)
 const isLate = (g, m) => m != null && ((g === 'pickup' && m > 30) || (g === 'delivery' && m > 60));
+// a ticket the receipt marks as a timed (future) order is never overdue
+const isTimed = (t) => /timed\s*order|future\s*order/i.test(String(t.text_copy || ''));
 const minsAgo = (stamp, nowStamp) => stamp ? (Date.parse(nowStamp + ':00Z') - Date.parse(stamp + ':00Z')) / 60000 : null;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 
@@ -75,7 +77,7 @@ async function loadStore(cache, code, nowMs) {
   }
   if (!c?.err && c?.stats && !fresh(c?.otAt, 120000)) { // open tickets: only when they were rung is kept here, never the receipt
     const o = await km(`/api/v1/stores/${code}/open-tickets`);
-    if (o.ok) { c.openTk = (o.body.data || []).map(t => ({ n: t.ticket_number, at: tkAt(t), g: t.group || null })); c.otAt = nowMs; changed = true; }
+    if (o.ok) { c.openTk = (o.body.data || []).map(t => ({ n: t.ticket_number, at: tkAt(t), g: t.group || null, timed: isTimed(t) })); c.otAt = nowMs; changed = true; }
     else if (o.status === 403) { c.openTk = null; c.otAt = nowMs; c.otErr = 'not_granted'; changed = true; }
   }
   if (changed) await cache.setJSON(key, c).catch(() => {});
@@ -127,14 +129,14 @@ export default async (req) => {
     if (!hit || now - hit.t >= 60000) {
       const r = await km(`/api/v1/stores/${code}/open-tickets`);
       if (!r.ok) return Response.json({ error: r.status === 403 ? 'not_granted' : 'km', status: r.status }, { headers: H });
-      hit = { t: now, list: (r.body.data || []).map(t => ({ ticket: t.ticket_number, at: tkAt(t), group: t.group, type: t.order_type_name, net: t.net_sales, status: t.status, receipt: t.text_copy ?? null })) };
+      hit = { t: now, list: (r.body.data || []).map(t => ({ ticket: t.ticket_number, at: tkAt(t), timed: isTimed(t), group: t.group, type: t.order_type_name, net: t.net_sales, status: t.status, receipt: t.text_copy ?? null })) };
       OPEN_AT.set(code, hit);
     }
     const ns = localStamp(now, 'America/Chicago');
     let def = new Set();
     if (late) { try { const svc = env('SUPABASE_SERVICE_KEY'); const rows = await fetch(`${SB}/rest/v1/catering_orders?select=ticket&location=eq.${LOC[code]}&event_date=eq.${ns.slice(0, 10)}`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []); def = new Set(rows.map(x => +x.ticket)); } catch {} }
     const gq = new URL(req.url).searchParams.get('g');
-    const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && (!gq || t.group === gq) && isLate(t.group, minsAgo(t.at, ns))) : (!win || (minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win)))
+    const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && !t.timed && (!gq || t.group === gq) && isLate(t.group, minsAgo(t.at, ns))) : (!win || (minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win)))
       .map(t => ({ ...t, mins: minsAgo(t.at, ns) })).sort((a, b) => late ? (b.mins - a.mins) : String(b.at).localeCompare(String(a.at)));
     return Response.json({ store: LOC[code], win: late ? 'late' : win, tickets: list }, { headers: H });
   }
@@ -211,7 +213,7 @@ export default async (req) => {
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
       on_the_clock: c.labor.on_the_clock,
       open_tickets: c.openTk ? (() => { const ns = localStamp(now, tz), def = new Set(cat.map(t => +t.ticket)); const a = c.openTk.map(t => minsAgo(t.at, ns));
-        const od = c.openTk.filter(t => !def.has(+t.n) && isLate(t.g, minsAgo(t.at, ns)));
+        const od = c.openTk.filter(t => !def.has(+t.n) && !t.timed && isLate(t.g, minsAgo(t.at, ns)));
         return { now: c.openTk.length, m15: a.filter(x => x != null && x <= 15).length, m60: a.filter(x => x != null && x <= 60).length,
           late: od.length, late_pickup: od.filter(t => t.g === 'pickup').length, late_delivery: od.filter(t => t.g === 'delivery').length }; })() : null,
       shifts: (c.labor.shifts || []).map(s => ({ name: s.employee_name, job: s.job, in: s.clock_in, out: s.clock_out, on: s.on_the_clock, hours: +s.hours, del: s.delivery_orders, din: s.dinein_orders })),
