@@ -67,7 +67,7 @@ export default async () => {
         if (s === 401) break;
       }
       // a chunk that comes back empty is tried again next hour (history may not be loaded yet); after 2 days of nothing, stop
-      const empty = got === 0 && !out.some(l => /: \+[1-9]/.test(l));
+      const empty = got === 0;
       st = empty ? { ...st, empty_runs: (st.empty_runs || 0) + 1, done: (st.empty_runs || 0) + 1 >= 48, last_run: new Date().toISOString(), last_chunk: `${from}..${to}`, last_saved: 0 }
                  : { next_to: addDays(from, -1), done: from <= HISTORY_START, empty_runs: 0, last_run: new Date().toISOString(), last_chunk: `${from}..${to}`, last_saved: got };
       if (cur[0]) await fetch(`${SB}/rest/v1/km_sync_log?id=eq.${cur[0].id}`, { method: 'PATCH', headers: { ...H(), Prefer: 'return=minimal' }, body: JSON.stringify({ detail: st }) });
