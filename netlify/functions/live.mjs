@@ -233,7 +233,7 @@ export default async (req) => {
         return { from: hm(q.x.start), to: hm(q.x.end), orders: q.orders, net, labor: r2(+q.x.labor || 0), cum_net: r2(cn), cum_labor: r2(cl), proj: pj, cum_proj: projSlots ? r2(cp) : null };
       });
       const labTot = +df.labor?.total_cost || r2(cl);
-      res.stores.push({ code, name: L, business_date: dq,
+      res.stores.push({ code, name: L, business_date: dq, catering: cat.map(c => ({ time: c.time || null, full: c.full })),
         sales: { net: +df.net_sales || 0, total: r2((+df.net_sales || 0) + (+df.tax || 0)), tax: +df.tax || 0, pos_net: +df.pos_net_sales || 0, charges: df.charges || null,
           catering_total: r2(cat.reduce((t, c) => t + c.full, 0)), catering_count: cat.length, catering_open: r2(cat.filter(c => c.old).reduce((t, c) => t + c.full, 0)), catering_open_left: 0, catering_new: r2(cat.filter(c => !c.old).reduce((t, c) => t + c.full, 0)) },
         orders: { total: df.orders?.total || 0, by_type: df.orders_by_type || [] }, voids: df.voids || null, credits: df.credits || null, customers: df.customers || null,
