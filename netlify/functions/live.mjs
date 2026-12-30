@@ -349,6 +349,8 @@ export default async (req) => {
       // the first row covers midnight to the first note; mark it when notes started late in the day
       if (hourly.length && snaps.length === 0) hourly = [];
     } catch {}
+    // pickup tickets a manager marked waiting for pickup (still open in Kitchen Magic)
+    const rdyM = c.openTk ? await readyOf(L, localStamp(now, 'America/Chicago').slice(0, 10)) : {};
     out.stores.push({
       code, name: L, business_date: day, local_time: hm,
       last_upload_at: c.statsMeta?.stores?.[0]?.last_upload_at || null, fetched_at: new Date(c.liveAt).toISOString(),
@@ -361,7 +363,7 @@ export default async (req) => {
       open_tickets: c.openTk ? (() => { const ns = localStamp(now, tz), def = new Set(cat.map(t => +t.ticket)); const a = c.openTk.filter(t => !t.timed && !def.has(+t.n)).map(t => minsAgo(t.at, ns)); // timed / deferred tickets aren't 'busy right now'
         const od = c.openTk.filter(t => !def.has(+t.n) && !t.timed && isLate(t.g, minsAgo(t.at, ns)));
         return { now: c.openTk.length, m15: a.filter(x => x != null && x <= 15).length, m60: a.filter(x => x != null && x <= 60).length,
-          late: od.length, late_pickup: od.filter(t => t.g === 'pickup').length, late_delivery: od.filter(t => t.g === 'delivery').length, late_dinein: od.filter(t => t.g === 'dinein').length }; })() : null,
+          late: od.length, late_pickup: od.filter(t => t.g === 'pickup').length, late_delivery: od.filter(t => t.g === 'delivery').length, late_dinein: od.filter(t => t.g === 'dinein').length, waiting_pickup: c.openTk.filter(t => t.g === 'pickup' && rdyM[String(t.n)]).length }; })() : null,
       shifts: (c.labor.shifts || []).map(s => ({ name: s.employee_name, job: s.job, in: s.clock_in, out: s.clock_out, on: s.on_the_clock, hours: +s.hours, del: s.delivery_orders, din: s.dinein_orders })),
       hourly, notices: c.notices || [], error: c.err || null,
     });
