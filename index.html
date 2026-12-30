@@ -588,7 +588,7 @@ body.apvlock .vdot:not(.on){opacity:.45}
 </div></dialog>
 
 <div id="printArea" aria-hidden="true"></div>
-<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.75 · Dec 23</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><button id="dHome" aria-label="Home">⌂</button><span class="ver" id="verTxt"><b class="openT"></b><span>v7.76 · Dec 23</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="parse.js?v=7.65"></script>
@@ -1266,7 +1266,9 @@ function catName(item,sub){
 function keyName(r){return catName(r.item,r.sub)}
 // APPX sauce: red sauce, Alfredo, au jus — in ounces, rounded up to the next ½ gallon only when shown
 const PANOZ={Half:42,Full:84,XL:96},GNOZ={Half:24,Full:36,XL:48};
-function sauceOf(r){const it=String(r.item||''),d=String(r.sub||'')+' '+String(r.detail||''),t=it+' '+d,q=+r.qty||0,o={red:0,alf:0,jus:0};
+function sauceOf(r){const it=String(r.item||''),d=String(r.sub||'')+' '+String(r.detail||''),t=it+' '+d,q=+r.qty||0,o={red:0,alf:0,jus:0,gp:0};
+  // sausage & peppers tray: sliced green peppers, small = 1/6 pan, large = 1/3 pan (counted in sixths)
+  if(/sausage (&|and) peppers?/i.test(it)){const sz=String(r.size||'').trim();if(/^small$/i.test(sz))o.gp=q;else if(/^(large|x-?large|xl)$/i.test(sz))o.gp=q*2;return o}
   if(/mac\s*&?\s*cheese|parm/i.test(it))return o;
   if(/italian beef/i.test(it)&&/^lb$/i.test(r.size||'')){o.jus=q*32;return o}
   if(/ravioli/i.test(it)){const pc=PCN(r.size)||30,u=q*pc/30;if(/zazzo/i.test(it))o.alf=u*64;else if(/alfredo/i.test(d))o.alf=u*84;else o.red=u*84;return o}
@@ -1279,14 +1281,17 @@ function sauceOf(r){const it=String(r.item||''),d=String(r.sub||'')+' '+String(r
   else if(/alfredo|fettuc|tetraz/i.test(t))o.alf=oz;
   else if(/marinara|meat sauce|red sauce|arrab|mostac|mostoc|spaghet|penne|lasag|ziti|rigat/i.test(t))o.red=oz;
   return o}
-const sauceSum=rows=>rows.reduce((a,r)=>{const x=sauceOf(r);a.red+=x.red;a.alf+=x.alf;a.jus+=x.jus;return a},{red:0,alf:0,jus:0});
+const sauceSum=rows=>rows.reduce((a,r)=>{const x=sauceOf(r);a.red+=x.red;a.alf+=x.alf;a.jus+=x.jus;a.gp+=x.gp;return a},{red:0,alf:0,jus:0,gp:0});
 const GAL=oz=>{const h=Math.ceil(oz/64-1e-9)/2;return (h>=1?Math.floor(h):'')+(h%1?'½':'')+' gal'};
-const SAUN=[['red','Red sauce'],['alf','Alfredo'],['jus','Au jus']];
-const sauPairs=x=>SAUN.filter(([k])=>x[k]>0).map(([k,l])=>[l,GAL(x[k])]);
+const SAUN=[['red','Red sauce'],['alf','Alfredo'],['jus','Au jus'],['gp','Sliced green peppers']];
+// sixths of a pan -> 1/6, 1/3, 1/2, 2/3, 5/6, 1, 1 1/3 ...
+const PAN6=n=>{const w=Math.floor(n/6),f=['','1/6','1/3','1/2','2/3','5/6'][n%6];return (w?w+(f?' ':''):'')+f+' pan'};
+const sauPairs=x=>SAUN.filter(([k])=>x[k]>0).map(([k,l])=>[l,k==='gp'?PAN6(x[k]):GAL(x[k])]);
+const SAUHD=L=>L.some(x=>x[0]==='Sliced green peppers')?'Sauces &amp; peppers':'Sauces';
 const sauOf=(a,food)=>sauPairs(sauceSum(food.filter(r=>keyName(r)===a)));
 const sauH=(a,food)=>{const L=sauOf(a,food);return L.length?`<small class="sap">${L.map(([l,g])=>`APPX ${esc(l)} ${esc(g)}`).join('<br>')}</small>`:''};
 const sauTotP=(food,names)=>{const ks=new Set(names);return sauPairs(sauceSum(food.filter(r=>ks.has(keyName(r)))))};
-const sauTot=(food,key)=>{const L=sauTotP(food,key.map(k=>k[0]));return L.length?`<div class="saut"><b>Sauces · APPX</b>${L.map(([l,g])=>`<div><span>${esc(l)}</span><strong>APPX ${esc(g)}</strong></div>`).join('')}</div>`:''};
+const sauTot=(food,key)=>{const L=sauTotP(food,key.map(k=>k[0]));return L.length?`<div class="saut"><b>${SAUHD(L)} · APPX</b>${L.map(([l,g])=>`<div><span>${esc(l)}</span><strong>APPX ${esc(g)}</strong></div>`).join('')}</div>`:''};
 function dayTotals(food){
   const g={};
   for(const r of food){if(r.size==='people')continue;(g[keyName(r)]=g[keyName(r)]||[]).push(r)}
@@ -1419,7 +1424,7 @@ function printSheet(lbl,os,ret){
     <table class="ps-t ps-p"><thead><tr><th>Item</th><th class="r">Total</th><th>From</th></tr></thead><tbody>
       ${g.tot.map(([k,v])=>{const sg=/^(❄\s*)?pizza/i.test(k)?{st:'pz'}:SIGN(os[0]&&os[0].event_date,k);return `<tr${sg.st==='done'?' class="qdone"':''}><td><b class="qit">${CSF(k,PCK)}${esc(k)}</b>${sg.st==='done'?`<small class="qps">${esc(signTxt(sg))}</small>`:''}</td><td class="r nw"><b>${esc(v)}</b>${sauOf(k,g.food).map(([l,gg])=>`<small class="qps sapp">APPX ${esc(l)} ${esc(gg)}</small>`).join('')}</td><td class="from">${(g.bd[k]||[]).map(p=>p[2]?`<span class="pkh">${esc(p[0])}: ${esc(p[1])}</span>`:`${esc(p[0])}: ${esc(p[1])}`).join('<br>')}</td></tr>`}).join('')}
     </tbody></table>
-    ${(L=>L.length?`<h2>${gt?esc(gt)+' · ':''}Sauces · APPX</h2><table class="ps-t"><tbody>${L.map(([l,gg])=>`<tr><td><b>${esc(l)}</b></td><td class="r nw"><b>APPX ${esc(gg)}</b></td><td></td></tr>`).join('')}</tbody></table>`:'')(sauTotP(g.food,g.tot.map(z=>z[0])))}
+    ${(L=>L.length?`<h2>${gt?esc(gt)+' · ':''}${SAUHD(L)} · APPX</h2><table class="ps-t"><tbody>${L.map(([l,gg])=>`<tr><td><b>${esc(l)}</b></td><td class="r nw"><b>APPX ${esc(gg)}</b></td><td></td></tr>`).join('')}</tbody></table>`:'')(sauTotP(g.food,g.tot.map(z=>z[0])))}
     `).join('')}
     ${checks.length?`<h2>Needs a look</h2><ul class="ps-chk">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   </div>`;
