@@ -165,6 +165,20 @@ export default async (req) => {
   }
 
   // OPEN TICKET RECEIPTS for one store, only when tapped (win = all, 15 or 60 minutes). Not logged or saved; held 60 s at most.
+  // WAITING FOR PICKUP: a manager marks a made pickup ticket as waiting. Saved in our own log only — Kitchen Magic stays read-only.
+  const RSVC = () => { const k = env('SUPABASE_SERVICE_KEY'); return { apikey: k, Authorization: 'Bearer ' + k }; };
+  const readyOf = async (L, day) => { const rows = await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.pickup_ready&detail->>store=eq.${L}&detail->>day=eq.${day}&order=id&limit=2000`, { headers: RSVC() }).then(x => x.ok ? x.json() : []).catch(() => []);
+    const m = {}; rows.forEach(r => { const d = r.detail || {}; if (d.on) m[d.ticket] = d.at; else delete m[d.ticket]; }); return m; };
+  { const u = new URL(req.url).searchParams, mq = u.get('mark');
+    if (mq) {
+      const L = Object.values(LOC).find(x => x === mq), tk = String(u.get('t') || ''), on = u.get('on') === '1';
+      if (!L || !/^\d{1,8}$/.test(tk)) return Response.json({ error: 'bad' }, { status: 400, headers: H });
+      const day = localStamp(now, 'America/Chicago').slice(0, 10), at = new Date(now).toISOString();
+      const w = await fetch(`${SB}/rest/v1/km_sync_log`, { method: 'POST', headers: { ...RSVC(), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ kind: 'pickup_ready', ok: true, detail: { store: L, day, ticket: tk, on, at } }) }).catch(() => null);
+      if (!w || !w.ok) return Response.json({ error: 'save' }, { status: 502, headers: H });
+      return Response.json({ ok: true, ticket: tk, on, at }, { headers: H });
+    } }
+
   const oq = new URL(req.url).searchParams.get('open');
   if (oq) {
     const code = Object.keys(LOC).find(k => LOC[k] === oq || k === oq);
@@ -183,7 +197,8 @@ export default async (req) => {
     const gq = new URL(req.url).searchParams.get('g');
     const list = hit.list.filter(t => late ? (!def.has(+t.ticket) && !t.timed && (!gq || t.group === gq) && isLate(t.group, minsAgo(t.at, ns))) : ((!gq || t.group === gq) && (!win || (!t.timed && !def.has(+t.ticket) && minsAgo(t.at, ns) != null && minsAgo(t.at, ns) <= win))))
       .map(t => ({ ...t, mins: minsAgo(t.at, ns), timed: !!(t.timed || def.has(+t.ticket)) })).sort((a, b) => late ? (b.mins - a.mins) : String(b.at).localeCompare(String(a.at)));
-    return Response.json({ store: LOC[code], win: late ? 'late' : win, tickets: list }, { headers: H });
+    const rdy = late ? {} : await readyOf(LOC[code], ns.slice(0, 10));
+    return Response.json({ store: LOC[code], win: late ? 'late' : win, tickets: list.map(t => rdy[String(t.ticket)] ? { ...t, ready: rdy[String(t.ticket)] } : t) }, { headers: H });
   }
 
   // PAST DAY (?day=YYYY-MM-DD): built only from what we saved — the register's end-of-day file and its half-hour report,
