@@ -290,6 +290,8 @@ export default async (req) => {
           catering_total: r2(cat.reduce((t, c) => t + c.full, 0)), catering_count: cat.length, catering_open: r2(cat.filter(c => c.old).reduce((t, c) => t + c.full, 0)), catering_open_left: 0, catering_new: r2(cat.filter(c => !c.old).reduce((t, c) => t + c.full, 0)) },
         orders: { total: df.orders?.total || 0, by_type: df.orders_by_type || [] }, voids: df.voids || null, credits: df.credits || null, customers: df.customers || null,
         labor: { total: labTot, salary: salDay, hourly: r2(labTot - salDay), detail: df.labor || null },
+        // full-day projected hourly wages from the scheduling app (null when none was saved for that day)
+        proj_hourly: projSlots ? r2(projFor(0, 1440)) : null,
         on_the_clock: null, open_tickets: null, hourly });
     }
     return Response.json(res, { headers: H });
