@@ -120,6 +120,10 @@ export default async (req) => {
         const c = await loadStore(cache, code, now, false, 600000), lab = c?.labor?.labor, day = c?.stats?.business_date;
         if (!lab || !day) return Response.json({ flag: null }, { headers: H });
         const svc = env('SUPABASE_SERVICE_KEY');
+        // CLOSED: nobody on the clock, or the day's end-of-day report is already saved (no extra Kitchen Magic requests)
+        if (!(+c.labor.on_the_clock > 0)) return Response.json({ flag: 'closed' }, { headers: H });
+        const eod = await fetch(`${SB}/rest/v1/km_sync_log?select=id&kind=eq.day_file&detail->>store=eq.${fq}&detail->>business_date=eq.${day}&limit=1`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []).catch(() => []);
+        if (eod.length) return Response.json({ flag: 'closed' }, { headers: H });
         const pr = await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.live_proj&detail->>store=eq.${fq}&detail->>week_start=lte.${day}&order=id.desc&limit=4`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []);
         let slots = null; for (const row of pr) { const d = (row.detail.days || []).find(x => x.date === day); if (d) { slots = d.slots; break; } }
         if (!slots) return Response.json({ flag: null }, { headers: H });
