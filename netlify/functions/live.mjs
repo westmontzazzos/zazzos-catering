@@ -75,8 +75,8 @@ function cateringNet(o) {
   return +o.amount || 0;
 }
 
-async function loadStore(cache, code, nowMs, force) {
-  const AGE = force ? 60000 : 120000; // a forced refresh still asks Kitchen Magic at most once a minute per store
+async function loadStore(cache, code, nowMs, force, age) {
+  const AGE = force ? 60000 : (age || 120000); // a forced refresh still asks Kitchen Magic at most once a minute per store
   const key = 'store-' + code;
   let c = await cache.get(key, { type: 'json' }).catch(() => null);
   if (c?.blockedUntil && nowMs < c.blockedUntil) return c;
@@ -111,6 +111,26 @@ export default async (req) => {
   // PIN lock with lockout
   const failKey = 'fail-' + sha(ip).slice(0, 16);
   const fails = await cache.get(failKey, { type: 'json' }).catch(() => null) || { n: 0, t: now };
+  // LABOR COLOR for the home screen word "Zazzo's" (no PIN): only 'over', 'under' or null — no amounts.
+  // Uses Kitchen Magic numbers up to 10 minutes old so a screen left open all day costs few requests.
+  { const fq = new URL(req.url).searchParams.get('flag');
+    if (fq) {
+      const code = Object.keys(LOC).find(k => LOC[k] === fq); if (!code) return Response.json({ flag: null }, { headers: H });
+      try {
+        const c = await loadStore(cache, code, now, false, 600000), lab = c?.labor?.labor, day = c?.stats?.business_date;
+        if (!lab || !day) return Response.json({ flag: null }, { headers: H });
+        const svc = env('SUPABASE_SERVICE_KEY');
+        const pr = await fetch(`${SB}/rest/v1/km_sync_log?select=detail&kind=eq.live_proj&detail->>store=eq.${fq}&detail->>week_start=lte.${day}&order=id.desc&limit=4`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []);
+        let slots = null; for (const row of pr) { const d = (row.detail.days || []).find(x => x.date === day); if (d) { slots = d.slots; break; } }
+        if (!slots) return Response.json({ flag: null }, { headers: H });
+        const tz = c.statsMeta?.stores?.[0]?.time_zone || 'America/Chicago';
+        const t = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(c.liveAt || now));
+        const m = (+t.slice(0, 2)) * 60 + (+t.slice(3, 5));
+        let proj = 0; for (let k = 0; k < 48; k++) { const lo = Math.max(0, k * 30), hi = Math.min(m, k * 30 + 30); if (hi > lo) proj += (+slots[k] || 0) * (hi - lo) / 30; }
+        // salaried pay counts the same on both sides, so hourly actual vs hourly projected decides it
+        return Response.json({ flag: (+lab.hourly_amount || 0) > proj ? 'over' : 'under' }, { headers: H });
+      } catch { return Response.json({ flag: null }, { headers: H }); }
+    } }
   if (fails.n >= 10 && now - fails.t < 3600000) return Response.json({ error: 'locked', message: 'Too many wrong PINs. Try again in an hour.' }, { status: 429, headers: H });
   // accept the PIN even if a phone sends it with the *667 'remember me' code or spaces in front
   const pin = (req.headers.get('x-live-pin') || '').replace(/^\s*\*6{1,2}7/, '').replace(/\D/g, '');
