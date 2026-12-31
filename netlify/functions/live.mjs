@@ -131,8 +131,9 @@ export default async (req) => {
         const t = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(c.liveAt || now));
         const m = (+t.slice(0, 2)) * 60 + (+t.slice(3, 5));
         let proj = 0; for (let k = 0; k < 48; k++) { const lo = Math.max(0, k * 30), hi = Math.min(m, k * 30 + 30); if (hi > lo) proj += (+slots[k] || 0) * (hi - lo) / 30; }
-        // salaried pay counts the same on both sides, so hourly actual vs hourly projected decides it
-        return Response.json({ flag: (+lab.hourly_amount || 0) > proj ? 'over' : 'under' }, { headers: H });
+        // total labor so far (hourly + salary up to now) vs projected total so far (projected hourly + the same salary up to now)
+        const sal = (+lab.salary_amount || 0) * m / 1440, act = (+lab.hourly_amount || 0) + sal, pj = proj + sal;
+        return Response.json({ flag: act > pj ? 'over' : 'under' }, { headers: H });
       } catch { return Response.json({ flag: null }, { headers: H }); }
     } }
   if (fails.n >= 10 && now - fails.t < 3600000) return Response.json({ error: 'locked', message: 'Too many wrong PINs. Try again in an hour.' }, { status: 429, headers: H });
@@ -292,6 +293,7 @@ export default async (req) => {
         labor: { total: labTot, salary: salDay, hourly: r2(labTot - salDay), detail: df.labor || null },
         // full-day projected hourly wages from the scheduling app (null when none was saved for that day)
         proj_hourly: projSlots ? r2(projFor(0, 1440)) : null,
+        proj_total: projSlots ? r2(projFor(0, 1440) + salDay) : null,
         on_the_clock: null, open_tickets: null, hourly });
     }
     return Response.json(res, { headers: H });
