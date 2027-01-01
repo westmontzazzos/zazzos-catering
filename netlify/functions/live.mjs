@@ -347,7 +347,31 @@ export default async (req) => {
     try { const ld = (await fetch(`${SB}/rest/v1/km_sync_log?select=detail->tax,detail->net_sales&kind=eq.day_file&detail->>store=eq.${L}&order=detail->>business_date.desc&limit=1`, { headers: { apikey: svc, Authorization: 'Bearer ' + svc } }).then(x => x.ok ? x.json() : []))[0];
       if (ld && +ld.net_sales > 0) taxRate = Math.round((+ld.tax / +ld.net_sales) * 10000) / 10000; } catch {}
     const left = kmNet - firedNet;
-    const adjNet = Math.max(0, r2((Math.abs(left) < 1 ? 0 : left) + dueNet));
+    const adjNet0 = Math.max(0, r2((Math.abs(left) < 1 ? 0 : left) + dueNet));
+    // MATCH LY: the register's live net leaves out card fees and some delivery charges that its end-of-day net (what LY and
+    // past days use) includes. Once today's end of day is saved, use its real net; until then add this store's average
+    // gap over its last 14 closed days (end-of-day net vs the last live net we saw that day).
+    let netF = 1, netEst = null, netClosed = false;
+    try {
+      const gk = 'gap-' + L + '-' + day; let g = cache[gk];
+      if (!g || now - g.t > 3600000) {
+        const H2 = { headers: { apikey: svc, Authorization: 'Bearer ' + svc } };
+        const dfs = await fetch(`${SB}/rest/v1/km_sync_log?select=detail->business_date,detail->net_sales&kind=eq.day_file&detail->>store=eq.${L}&detail->>business_date=lte.${day}&order=detail->>business_date.desc&limit=15`, H2).then(x => x.ok ? x.json() : []);
+        const todayDf = dfs.find(d => d.business_date === day), past = dfs.filter(d => d.business_date < day).slice(0, 14);
+        let rate = null;
+        if (past.length) {
+          const lo = past[past.length - 1].business_date;
+          const sn = await fetch(`${SB}/rest/v1/km_sync_log?select=detail->business_date,detail->km_net&kind=eq.live_snap&ok=eq.true&detail->>store=eq.${L}&detail->>business_date=gte.${lo}&detail->>business_date=lt.${day}&order=id.asc&limit=5000`, H2).then(x => x.ok ? x.json() : []);
+          const lastLive = {}; for (const r of sn) if (+r.km_net > 0) lastLive[r.business_date] = +r.km_net;
+          let gap = 0, base = 0; for (const d of past) if (lastLive[d.business_date] && +d.net_sales > 0) { gap += +d.net_sales - lastLive[d.business_date]; base += lastLive[d.business_date]; }
+          if (base > 0) rate = gap / base;
+        }
+        g = cache[gk] = { t: now, rate, closedNet: todayDf ? +todayDf.net_sales : null };
+      }
+      if (g.closedNet && kmNet > 0) { netF = g.closedNet / kmNet; netClosed = true; }
+      else if (g.rate != null && g.rate > 0) { netF = 1 + g.rate; netEst = Math.round(g.rate * 10000) / 100; }
+    } catch {}
+    const adjNet = r2(adjNet0 * netF);
     // opened with = on the books before midnight (store time); came in today = placed today for today
     const ldate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
     const catOld = cat.filter(t => t.born && ldate(t.born) < day), catNew = cat.filter(t => !(t.born && ldate(t.born) < day));
@@ -369,8 +393,8 @@ export default async (req) => {
         const hmP = loc(p.at), net = adj(p), mins = (+hmP.slice(0, 2)) * 60 + (+hmP.slice(3, 5));
         if (mins <= prev.mins) continue;
         const span = Math.max(0, mins - prev.mins);
-        hourly.push({ from: prev.hm, to: hmP, now: !!p.now, orders: p.orders - prev.orders, net: r2(net - prev.net),
-          labor: r2((p.hourly - prev.hourly) + (p.salary || 0) * span / 1440), cum_net: net, cum_labor: r2(p.hourly + (p.salary || 0) * mins / 1440),
+        hourly.push({ from: prev.hm, to: hmP, now: !!p.now, orders: p.orders - prev.orders, net: r2((net - prev.net) * netF),
+          labor: r2((p.hourly - prev.hourly) + (p.salary || 0) * span / 1440), cum_net: r2(net * netF), cum_labor: r2(p.hourly + (p.salary || 0) * mins / 1440),
           proj: projSlots ? r2(projFor(prev.mins, mins) + (p.salary || 0) * span / 1440) : null, cum_proj: projSlots ? r2(projFor(0, mins) + (p.salary || 0) * mins / 1440) : null });
         prev = { hm: hmP, net, orders: p.orders, hourly: p.hourly, mins };
       }
@@ -383,7 +407,7 @@ export default async (req) => {
       code, name: L, business_date: day, local_time: hm,
       last_upload_at: c.statsMeta?.stores?.[0]?.last_upload_at || null, fetched_at: new Date(c.liveAt).toISOString(),
       orders: c.stats.orders, voids: { count: c.stats.voids.count, amount: c.stats.voids.amount, by_reason: c.stats.voids.by_reason },
-      sales: { km_net: kmNet, net: adjNet, tax_rate: taxRate, total: r2(adjNet * (1 + taxRate)), catering_total: r2(cat.reduce((s, t) => s + t.full, 0)), catering_count: cat.length, catering_counted: r2(cat.filter(t => t.due).reduce((s, t) => s + t.full, 0)), catering_open: r2(catOld.reduce((s, t) => s + t.full, 0)), catering_open_count: catOld.length, catering_open_left: r2(catOld.filter(t => !t.due).reduce((s, t) => s + t.full, 0)), catering_new: r2(catNew.reduce((s, t) => s + t.full, 0)), catering_new_count: catNew.length, catering_fired: firedNet },
+      sales: { km_net: kmNet, net: adjNet, net_est_pct: netEst, net_closed: netClosed, tax_rate: taxRate, total: r2(adjNet * (1 + taxRate)), catering_total: r2(cat.reduce((s, t) => s + t.full, 0)), catering_count: cat.length, catering_counted: r2(cat.filter(t => t.due).reduce((s, t) => s + t.full, 0)), catering_open: r2(catOld.reduce((s, t) => s + t.full, 0)), catering_open_count: catOld.length, catering_open_left: r2(catOld.filter(t => !t.due).reduce((s, t) => s + t.full, 0)), catering_new: r2(catNew.reduce((s, t) => s + t.full, 0)), catering_new_count: catNew.length, catering_fired: firedNet },
       catering: cat.map(t => ({ ...t, net: t.full, old: catOld.includes(t), amt: t.due ? t.km : null })).sort((a, b) => (a.time || '').localeCompare(b.time || '')), // shown at full ticket total
       labor: { hourly: +lab.hourly_amount, salary: +lab.salary_amount, total: +lab.total_amount, salaried: lab.salaried_employees,
         pct_km: +lab.total_percent_of_net_sales, pct: adjNet > 0 ? r2(+lab.total_amount / adjNet * 100) : 0 },
